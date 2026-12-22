@@ -10,6 +10,9 @@
     <Folder Include="Models\" />
     <AvaloniaResource Include="Assets\**" />
     <EmbeddedResource Include="Schemas\sing-box.schema.json" LogicalName="TunnelTree.SingBox.Schema.json" />
+    <EmbeddedResource Include="Localization\ru-RU.json" LogicalName="TunnelTree.Localization.ru-RU.json" />
+    <EmbeddedResource Include="Localization\en-US.json" LogicalName="TunnelTree.Localization.en-US.json" />
+    <EmbeddedResource Include="Metadata\sing-box.ui.json" LogicalName="TunnelTree.SingBox.Ui.json" />
   </ItemGroup>
 
   <ItemGroup>
