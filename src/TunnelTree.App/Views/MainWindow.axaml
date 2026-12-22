@@ -24,6 +24,9 @@
                 <MenuItem Header="_Copy" Command="{Binding CopyCommand}" />
                 <MenuItem Header="_Paste" Command="{Binding PasteCommand}" />
             </MenuItem>
+            <MenuItem Header="_Tools">
+                <MenuItem Header="_Schema Inspector" Click="OnSchemaInspectorClick" />
+            </MenuItem>
             <MenuItem Header="_Help">
                 <MenuItem Header="_About" Command="{Binding AboutCommand}" />
             </MenuItem>
