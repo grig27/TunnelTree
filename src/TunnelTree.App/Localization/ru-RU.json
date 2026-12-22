@@ -98,6 +98,9 @@
     "auth_key": {
       "title": "Ключ аутентификации"
     },
+    "auth_methods": {
+      "title": "Методы аутентификации"
+    },
     "auth_retry": {
       "title": "Повтор аутентификации"
     },
@@ -164,6 +167,9 @@
     "brutal_debug": {
       "title": "Отладка Brutal"
     },
+    "buffer_size": {
+      "title": "Размер буфера"
+    },
     "bus_id": {
       "title": "Идентификатор шины"
     },
@@ -181,6 +187,12 @@
     },
     "cache_path": {
       "title": "Путь к кэшу"
+    },
+    "capsule_include_context_id": {
+      "title": "Включать ID контекста в капсулу"
+    },
+    "cert_name": {
+      "title": "Имя сертификата"
     },
     "certificate": {
       "title": "Сертификат"
@@ -209,11 +221,17 @@
     "certificate_public_key_sha256": {
       "title": "SHA-256 открытого ключа сертификата"
     },
+    "certificate_sha256": {
+      "title": "SHA-256 сертификата"
+    },
     "certificates": {
       "title": "Сертификаты"
     },
     "check_virtual_desktop": {
       "title": "Проверять виртуальный рабочий стол"
+    },
+    "child_lifetime": {
+      "title": "Время жизни Child SA"
     },
     "cipher": {
       "title": "Шифр"
@@ -241,6 +259,9 @@
     },
     "client_certificate_public_key_sha256": {
       "title": "SHA-256 открытого ключа сертификата клиента"
+    },
+    "client_certificate_sha256": {
+      "title": "SHA-256 сертификата клиента"
     },
     "client_key": {
       "title": "Ключ клиента"
@@ -292,6 +313,9 @@
     },
     "connection_receive_window": {
       "title": "Окно приёма соединения"
+    },
+    "connection_rotation_interval": {
+      "title": "Интервал смены соединения"
     },
     "content": {
       "title": "Содержимое"
@@ -373,6 +397,18 @@
     },
     "default_server_name": {
       "title": "Имя сервера по умолчанию"
+    },
+    "derp_map_url": {
+      "title": "URL карты DERP"
+    },
+    "derp_port": {
+      "title": "Порт DERP"
+    },
+    "derp_region": {
+      "title": "Регион DERP"
+    },
+    "derp_servers": {
+      "title": "Серверы DERP"
     },
     "destinations": {
       "title": "Назначения"
@@ -459,6 +495,12 @@
     "dns_mode": {
       "title": "Режим DNS"
     },
+    "dns_search_domain": {
+      "title": "Поисковый домен DNS"
+    },
+    "dns_server_address": {
+      "title": "Адрес DNS-сервера"
+    },
     "dns_servers": {
       "title": "DNS-серверы"
     },
@@ -498,6 +540,9 @@
     "duplicate_cn": {
       "title": "Разрешить повторяющийся CN"
     },
+    "eap_tls": {
+      "title": "EAP-TLS"
+    },
     "early_data_header_name": {
       "title": "Имя заголовка ранних данных"
     },
@@ -524,6 +569,9 @@
     },
     "ephemeral": {
       "title": "Временный узел"
+    },
+    "esp_proposals": {
+      "title": "Предложения ESP"
     },
     "exclude_interface": {
       "title": "Исключённые интерфейсы"
@@ -615,6 +663,9 @@
     "flow": {
       "title": "Режим потока"
     },
+    "flush_interval": {
+      "title": "Интервал сброса буфера"
+    },
     "force_cookie": {
       "title": "Принудительный Cookie"
     },
@@ -635,6 +686,9 @@
     },
     "fragment_fallback_delay": {
       "title": "Задержка резервной фрагментации"
+    },
+    "gateway_mac_address": {
+      "title": "MAC-адрес шлюза"
     },
     "gc_percent": {
       "title": "Порог сборки мусора, %"
@@ -696,6 +750,9 @@
     "hostname": {
       "title": "Имя хоста"
     },
+    "http2_connect_mode": {
+      "title": "Режим CONNECT в HTTP/2"
+    },
     "http_client": {
       "title": "HTTP-клиент"
     },
@@ -708,6 +765,9 @@
     "http_proxy": {
       "title": "HTTP-прокси"
     },
+    "identity": {
+      "title": "Идентификатор"
+    },
     "idle_session_check_interval": {
       "title": "Интервал проверки неактивных сессий"
     },
@@ -719,6 +779,12 @@
     },
     "ignore_client_bandwidth": {
       "title": "Игнорировать пропускную способность клиента"
+    },
+    "ike_lifetime": {
+      "title": "Время жизни IKE SA"
+    },
+    "ike_proposals": {
+      "title": "Предложения IKE"
     },
     "inbound": {
       "title": "Вход"
@@ -804,6 +870,12 @@
     "iproute2_table_index": {
       "title": "Индекс таблицы iproute2"
     },
+    "ipv4": {
+      "title": "IPv4"
+    },
+    "ipv6": {
+      "title": "IPv6"
+    },
     "ipv6_disabled": {
       "title": "Отключить IPv6"
     },
@@ -849,6 +921,9 @@
     },
     "local_hostname": {
       "title": "Локальное имя хоста"
+    },
+    "local_id": {
+      "title": "Локальный идентификатор"
     },
     "log": {
       "title": "Журнал"
@@ -964,6 +1039,9 @@
     "mode": {
       "title": "Режим"
     },
+    "mppe": {
+      "title": "MPPE"
+    },
     "mss_fix": {
       "title": "Коррекция MSS"
     },
@@ -977,11 +1055,17 @@
       "title": "MTU",
       "description": "Максимальный размер блока передачи (MTU), в байтах."
     },
+    "multi_queue": {
+      "title": "Несколько очередей"
+    },
     "multiplex": {
       "title": "Мультиплексирование"
     },
     "name": {
       "title": "Имя"
+    },
+    "nat_traversal_port": {
+      "title": "Порт обхода NAT"
     },
     "neighbor_domain": {
       "title": "Домен соседнего узла"
@@ -1033,6 +1117,9 @@
     },
     "obfs_mode": {
       "title": "Режим обфускации"
+    },
+    "on_demand": {
+      "title": "По требованию"
     },
     "oom_killer": {
       "title": "OOM Killer"
@@ -1308,6 +1395,9 @@
     "remote_certificate_tls": {
       "title": "Роль TLS удалённого сертификата"
     },
+    "remote_id": {
+      "title": "Удалённый идентификатор"
+    },
     "remote_port": {
       "title": "Удалённый порт"
     },
@@ -1404,6 +1494,9 @@
     "route_no_pull": {
       "title": "Не принимать маршруты сервера"
     },
+    "route_only": {
+      "title": "Только маршрутизация"
+    },
     "routes": {
       "title": "Маршруты"
     },
@@ -1444,6 +1537,9 @@
       "title": "Сервер",
       "description": "Адрес удалённого сервера. Формат зависит от протокола."
     },
+    "server_disco_key": {
+      "title": "Открытый ключ disco сервера"
+    },
     "server_name": {
       "title": "Имя сервера"
     },
@@ -1456,6 +1552,9 @@
     },
     "server_ports": {
       "title": "Порты сервера"
+    },
+    "server_public_key": {
+      "title": "Открытый ключ сервера"
     },
     "server_url": {
       "title": "URL сервера"
@@ -1504,6 +1603,9 @@
     },
     "speculative": {
       "title": "Спекулятивное выполнение"
+    },
+    "split_dns_domains": {
+      "title": "Домены раздельного DNS"
     },
     "spoof": {
       "title": "Подмена"
@@ -1565,6 +1667,9 @@
     "stun_domain_resolver": {
       "title": "Резолвер доменов STUN"
     },
+    "stun_port": {
+      "title": "Порт STUN"
+    },
     "stun_servers": {
       "title": "STUN-серверы"
     },
@@ -1596,6 +1701,15 @@
     "taildrop_directory": {
       "title": "Каталог Taildrop"
     },
+    "tcp_encapsulation": {
+      "title": "Инкапсуляция TCP"
+    },
+    "tcp_fallback": {
+      "title": "Резервное подключение по TCP"
+    },
+    "tcp_fallback_port": {
+      "title": "Резервный порт TCP"
+    },
     "tcp_fast_open": {
       "title": "TCP Fast Open"
     },
@@ -1610,6 +1724,9 @@
     },
     "tcp_multi_path": {
       "title": "Multipath TCP"
+    },
+    "tcp_port": {
+      "title": "Порт TCP"
     },
     "text": {
       "title": "Текст"
@@ -1757,6 +1874,12 @@
     "verify_client_endpoint": {
       "title": "Узел проверки клиента"
     },
+    "verify_client_inbound": {
+      "title": "Вход для проверки клиента"
+    },
+    "verify_client_key": {
+      "title": "Ключ проверки клиента"
+    },
     "verify_client_url": {
       "title": "URL проверки клиента"
     },
@@ -1778,6 +1901,9 @@
     "wildcard_sni": {
       "title": "SNI с подстановочным символом"
     },
+    "wins": {
+      "title": "WINS"
+    },
     "workers": {
       "title": "Рабочие потоки"
     },
@@ -1798,6 +1924,18 @@
     }
   },
   "endpoints": {
+    "ikev2-client": {
+      "title": "IKEv2/IPsec (клиент)"
+    },
+    "ikev2-server": {
+      "title": "IKEv2/IPsec (сервер)"
+    },
+    "masque-client": {
+      "title": "MASQUE (клиент)"
+    },
+    "masque-server": {
+      "title": "MASQUE (сервер)"
+    },
     "openconnect": {
       "title": "OpenConnect",
       "fields": {
@@ -1831,6 +1969,12 @@
     },
     "openvpn-server": {
       "title": "OpenVPN (сервер)"
+    },
+    "sstp-client": {
+      "title": "SSTP (клиент)"
+    },
+    "sstp-server": {
+      "title": "SSTP (сервер)"
     },
     "tailscale": {
       "title": "Tailscale"
@@ -1896,6 +2040,9 @@
     "socks": {
       "title": "SOCKS"
     },
+    "tailcat": {
+      "title": "Tailcat"
+    },
     "tproxy": {
       "title": "TProxy"
     },
@@ -1957,6 +2104,9 @@
     },
     "ssh": {
       "title": "SSH"
+    },
+    "tailcat": {
+      "title": "Tailcat"
     },
     "tor": {
       "title": "Tor"

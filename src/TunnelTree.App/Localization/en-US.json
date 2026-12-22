@@ -98,6 +98,9 @@
     "auth_key": {
       "title": "Auth key"
     },
+    "auth_methods": {
+      "title": "Authentication methods"
+    },
     "auth_retry": {
       "title": "Auth retry"
     },
@@ -164,6 +167,9 @@
     "brutal_debug": {
       "title": "Brutal debug"
     },
+    "buffer_size": {
+      "title": "Buffer size"
+    },
     "bus_id": {
       "title": "Bus ID"
     },
@@ -181,6 +187,12 @@
     },
     "cache_path": {
       "title": "Cache path"
+    },
+    "capsule_include_context_id": {
+      "title": "Include context ID in capsule"
+    },
+    "cert_name": {
+      "title": "Certificate name"
     },
     "certificate": {
       "title": "Certificate"
@@ -209,11 +221,17 @@
     "certificate_public_key_sha256": {
       "title": "Certificate public key SHA256"
     },
+    "certificate_sha256": {
+      "title": "Certificate SHA-256"
+    },
     "certificates": {
       "title": "Certificates"
     },
     "check_virtual_desktop": {
       "title": "Check virtual desktop"
+    },
+    "child_lifetime": {
+      "title": "Child SA lifetime"
     },
     "cipher": {
       "title": "Cipher"
@@ -241,6 +259,9 @@
     },
     "client_certificate_public_key_sha256": {
       "title": "Client certificate public key SHA256"
+    },
+    "client_certificate_sha256": {
+      "title": "Client certificate SHA-256"
     },
     "client_key": {
       "title": "Client key"
@@ -292,6 +313,9 @@
     },
     "connection_receive_window": {
       "title": "Connection receive window"
+    },
+    "connection_rotation_interval": {
+      "title": "Connection rotation interval"
     },
     "content": {
       "title": "Content"
@@ -373,6 +397,18 @@
     },
     "default_server_name": {
       "title": "Default server name"
+    },
+    "derp_map_url": {
+      "title": "DERP map URL"
+    },
+    "derp_port": {
+      "title": "DERP port"
+    },
+    "derp_region": {
+      "title": "DERP region"
+    },
+    "derp_servers": {
+      "title": "DERP servers"
     },
     "destinations": {
       "title": "Destinations"
@@ -459,6 +495,12 @@
     "dns_mode": {
       "title": "DNS mode"
     },
+    "dns_search_domain": {
+      "title": "DNS search domain"
+    },
+    "dns_server_address": {
+      "title": "DNS server address"
+    },
     "dns_servers": {
       "title": "DNS servers"
     },
@@ -498,6 +540,9 @@
     "duplicate_cn": {
       "title": "Duplicate CN"
     },
+    "eap_tls": {
+      "title": "EAP-TLS"
+    },
     "early_data_header_name": {
       "title": "Early data header name"
     },
@@ -524,6 +569,9 @@
     },
     "ephemeral": {
       "title": "Ephemeral"
+    },
+    "esp_proposals": {
+      "title": "ESP proposals"
     },
     "exclude_interface": {
       "title": "Exclude interface"
@@ -615,6 +663,9 @@
     "flow": {
       "title": "Flow"
     },
+    "flush_interval": {
+      "title": "Flush interval"
+    },
     "force_cookie": {
       "title": "Force cookie"
     },
@@ -635,6 +686,9 @@
     },
     "fragment_fallback_delay": {
       "title": "Fragment fallback delay"
+    },
+    "gateway_mac_address": {
+      "title": "Gateway MAC address"
     },
     "gc_percent": {
       "title": "GC percent"
@@ -696,6 +750,9 @@
     "hostname": {
       "title": "Hostname"
     },
+    "http2_connect_mode": {
+      "title": "HTTP/2 CONNECT mode"
+    },
     "http_client": {
       "title": "HTTP client"
     },
@@ -708,6 +765,9 @@
     "http_proxy": {
       "title": "HTTP proxy"
     },
+    "identity": {
+      "title": "Identity"
+    },
     "idle_session_check_interval": {
       "title": "Idle session check interval"
     },
@@ -719,6 +779,12 @@
     },
     "ignore_client_bandwidth": {
       "title": "Ignore client bandwidth"
+    },
+    "ike_lifetime": {
+      "title": "IKE SA lifetime"
+    },
+    "ike_proposals": {
+      "title": "IKE proposals"
     },
     "inbound": {
       "title": "Inbound"
@@ -804,6 +870,12 @@
     "iproute2_table_index": {
       "title": "Iproute2 table index"
     },
+    "ipv4": {
+      "title": "IPv4"
+    },
+    "ipv6": {
+      "title": "IPv6"
+    },
     "ipv6_disabled": {
       "title": "IPv6 disabled"
     },
@@ -849,6 +921,9 @@
     },
     "local_hostname": {
       "title": "Local hostname"
+    },
+    "local_id": {
+      "title": "Local ID"
     },
     "log": {
       "title": "Log"
@@ -964,6 +1039,9 @@
     "mode": {
       "title": "Mode"
     },
+    "mppe": {
+      "title": "MPPE"
+    },
     "mss_fix": {
       "title": "MSS fix"
     },
@@ -977,11 +1055,17 @@
       "title": "MTU",
       "description": "Maximum transmission unit, in bytes."
     },
+    "multi_queue": {
+      "title": "Multiple queues"
+    },
     "multiplex": {
       "title": "Multiplex"
     },
     "name": {
       "title": "Name"
+    },
+    "nat_traversal_port": {
+      "title": "NAT traversal port"
     },
     "neighbor_domain": {
       "title": "Neighbor domain"
@@ -1033,6 +1117,9 @@
     },
     "obfs_mode": {
       "title": "Obfs mode"
+    },
+    "on_demand": {
+      "title": "On demand"
     },
     "oom_killer": {
       "title": "OOM killer"
@@ -1308,6 +1395,9 @@
     "remote_certificate_tls": {
       "title": "Remote certificate TLS"
     },
+    "remote_id": {
+      "title": "Remote ID"
+    },
     "remote_port": {
       "title": "Remote port"
     },
@@ -1404,6 +1494,9 @@
     "route_no_pull": {
       "title": "Route no pull"
     },
+    "route_only": {
+      "title": "Route only"
+    },
     "routes": {
       "title": "Routes"
     },
@@ -1444,6 +1537,9 @@
       "title": "Server",
       "description": "Remote server address. The format depends on the protocol."
     },
+    "server_disco_key": {
+      "title": "Server disco public key"
+    },
     "server_name": {
       "title": "Server name"
     },
@@ -1456,6 +1552,9 @@
     },
     "server_ports": {
       "title": "Server ports"
+    },
+    "server_public_key": {
+      "title": "Server public key"
     },
     "server_url": {
       "title": "Server URL"
@@ -1504,6 +1603,9 @@
     },
     "speculative": {
       "title": "Speculative"
+    },
+    "split_dns_domains": {
+      "title": "Split DNS domains"
     },
     "spoof": {
       "title": "Spoof"
@@ -1565,6 +1667,9 @@
     "stun_domain_resolver": {
       "title": "STUN domain resolver"
     },
+    "stun_port": {
+      "title": "STUN port"
+    },
     "stun_servers": {
       "title": "STUN servers"
     },
@@ -1596,6 +1701,15 @@
     "taildrop_directory": {
       "title": "Taildrop directory"
     },
+    "tcp_encapsulation": {
+      "title": "TCP encapsulation"
+    },
+    "tcp_fallback": {
+      "title": "TCP fallback"
+    },
+    "tcp_fallback_port": {
+      "title": "TCP fallback port"
+    },
     "tcp_fast_open": {
       "title": "TCP fast open"
     },
@@ -1610,6 +1724,9 @@
     },
     "tcp_multi_path": {
       "title": "TCP multi path"
+    },
+    "tcp_port": {
+      "title": "TCP port"
     },
     "text": {
       "title": "Text"
@@ -1757,6 +1874,12 @@
     "verify_client_endpoint": {
       "title": "Verify client endpoint"
     },
+    "verify_client_inbound": {
+      "title": "Client verification inbound"
+    },
+    "verify_client_key": {
+      "title": "Client verification key"
+    },
     "verify_client_url": {
       "title": "Verify client URL"
     },
@@ -1778,6 +1901,9 @@
     "wildcard_sni": {
       "title": "Wildcard SNI"
     },
+    "wins": {
+      "title": "WINS"
+    },
     "workers": {
       "title": "Workers"
     },
@@ -1798,6 +1924,18 @@
     }
   },
   "endpoints": {
+    "ikev2-client": {
+      "title": "IKEv2/IPsec (client)"
+    },
+    "ikev2-server": {
+      "title": "IKEv2/IPsec (server)"
+    },
+    "masque-client": {
+      "title": "MASQUE (client)"
+    },
+    "masque-server": {
+      "title": "MASQUE (server)"
+    },
     "openconnect": {
       "title": "OpenConnect",
       "fields": {
@@ -1831,6 +1969,12 @@
     },
     "openvpn-server": {
       "title": "OpenVPN Server"
+    },
+    "sstp-client": {
+      "title": "SSTP (client)"
+    },
+    "sstp-server": {
+      "title": "SSTP (server)"
     },
     "tailscale": {
       "title": "Tailscale"
@@ -1896,6 +2040,9 @@
     "socks": {
       "title": "SOCKS"
     },
+    "tailcat": {
+      "title": "Tailcat"
+    },
     "tproxy": {
       "title": "TProxy"
     },
@@ -1957,6 +2104,9 @@
     },
     "ssh": {
       "title": "SSH"
+    },
+    "tailcat": {
+      "title": "Tailcat"
     },
     "tor": {
       "title": "Tor"

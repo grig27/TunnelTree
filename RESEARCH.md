@@ -160,3 +160,26 @@ dotnet run --project src/TunnelTree.App
 ```
 
 - Фактическая .NET-сборка, выполнение тестов и открытие окна ещё не подтверждены (dotnet отсутствует в среде агента). Проверить на Windows через меню. После проверки развивать вложенные редакторы, x-tag-reference, полный JSON editor, проверку ядром и загрузку схемы установленного EXE.
+
+## R009 — переход на sing-box 1.15.0-beta.4
+
+- Дата: 2026-12-22. По согласованию с пользователем берём свежую beta вместо стабильной 1.14.10 для исследования дополнительных протоколов.
+- Официальный релиз https://github.com/SagerNet/sing-box/releases/tag/v1.15.0-beta.4, опубликован 2026-12-19. Скачаны оба официальных архива, SHA-256 фактически проверены по digest GitHub Releases:
+  - Windows amd64 ZIP: `a0503c39f7a873322f4ecb053a74e18465bbc1fa13a397df2824dd984adea994` (31 695 961 байт).
+  - Linux amd64 tar.gz: `33956e3565c410bfe62ed5d31b5eeb201283a48276745403f5900617cb703ce6`.
+- Windows ZIP содержит sing-box.exe, libcronet.dll и LICENSE. Бинарники не добавляем в Git. Из метаданных Windows EXE и фактического Linux version установлено, что совпадают revision `cabe4b2386ce26fac20e9309bc1e59d45e84170d` и набор build tags (порядок различается): with_quic, with_dhcp, with_wireguard, with_utls, with_acme, with_clash_api, with_tailscale, with_cloudflared, with_naive_outbound, with_usbip, with_openvpn, with_openconnect, with_ikev2, with_sstp, badlinkname, tfogo_checklinkname0, with_purego. Linux: Go 1.27.5, CGO disabled. Windows EXE в Linux не запускался.
+- Схема действительно сгенерирована командой `sing-box schema -o schema.json` из проверенного Linux-бинарника. 506097 байт, SHA-256 `dccff7c51451f645efc34e130981de342fa7997d55cf1e650aaba1c4e16c85a8`; импортирована побайтно без обработки. 100 определений, 1068 локальных ссылок, все разрешаются. Это новая встроенная offline-схема, пока не доказано её побайтовое совпадение с Windows-сборкой.
+- В схеме 11 Endpoint, 21 Inbound, 22 Outbound варианта (Snell по версиям отдельно). Добавлены IKEv2/IPsec, SSTP, MASQUE (client/server), Tailcat (inbound/outbound). WireGuard — 36 полей, OpenConnect — 66. Наличие схемы не доказывает работу протоколов или каскадов.
+- В соответствии с агентским протоколом сформированы отчёты для новой схемы. Сохранены прежние переводы, добавлены по 42 общих заголовка и 8 названий типов в каждом языке (технические заголовки без новых описаний; требуют редакторской сверки). Проверены `check --require-complete` для ru-RU/en-US: 627/627, 0 отсутствующих названий типов, по 5 устаревших записей сохранены. Справка: https://sing-box.sagernet.org/configuration/endpoint/ и https://sing-box.sagernet.org/configuration/outbound/tailcat/.
+- Обновлены ожидания консольных тестов и надпись версии в инспекторе. PowerShell/.NET пока не запускались в среде агента. Сетевые подключения не запускались.
+
+### Windows-проверка
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Setup-SingBox.ps1
+dotnet build
+dotnet run --project tests/TunnelTree.Schema.Tests
+dotnet run --project src/TunnelTree.App
+```
+
+Setup-SingBox теперь закрепляет новую beta и её проверенный digest, извлекает реальную Windows-схему и сравнивает её SHA-256 со встроенной. Если Windows-схема отличается, изучить diff; повторный запуск с `-ImportSchema` явно копирует неизменённый оригинал в исходники (после базовой проверки структуры). После импорта пересчитать локализацию и тесты. Старые артефакты остаются в отдельных версионных каталогах.

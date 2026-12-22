@@ -12,11 +12,14 @@ var model = new SchemaEditorModel(document.RootElement);
 var endpoints = model.GetVariants("endpoints");
 var inbounds = model.GetVariants("inbounds");
 var outbounds = model.GetVariants("outbounds");
-Check(endpoints.Count == 5 && inbounds.Count == 20 && outbounds.Count == 21, "Variants in pinned baseline, including Snell versions");
+Check(endpoints.Count == 11 && inbounds.Count == 21 && outbounds.Count == 22, "Variants in pinned baseline, including Snell versions");
 Check(inbounds.Count(v => v.Protocol == "snell") == 2 && outbounds.Count(v => v.Protocol == "snell") == 2, "Snell variants remain separate");
+foreach (string protocol in new[] { "ikev2-client", "ikev2-server", "masque-client", "masque-server", "sstp-client", "sstp-server" })
+    Check(endpoints.Any(v => v.Protocol == protocol), $"New endpoint: {protocol}");
+Check(inbounds.Any(v => v.Protocol == "tailcat") && outbounds.Any(v => v.Protocol == "tailcat"), "Tailcat inbound/outbound");
 var wg = model.GetFields(endpoints.Single(v => v.Protocol == "wireguard").Schema);
 var oc = model.GetFields(endpoints.Single(v => v.Protocol == "openconnect").Schema);
-Check(wg.Count == 35 && oc.Count == 65, "WireGuard/OpenConnect properties");
+Check(wg.Count == 36 && oc.Count == 66, "WireGuard/OpenConnect properties");
 var type = wg.Single(f => f.Name == "type");
 Check(type.Required && type.Kind == SchemaEditorKind.Constant, "Required constant type");
 Check(model.TryParse(type, "\"wireguard\"", out _, out _) && !model.TryParse(type, "\"openconnect\"", out _, out _), "Fixed discriminator");
@@ -46,6 +49,9 @@ Check(ru.ResolveField("address", "endpoints", "wireguard").Title == "Локал�
 Check(ru.ResolveField("address").Title == "Адрес" && en.ResolveField("address").Title == "Address", "Common localization");
 Check(ru.ResolveField("address", "endpoints", "wireguard", "peers[].address").Title == "Адрес сервера пира", "Nested localization path");
 Check(ru.ResolveField("private_key", "endpoints", "wireguard").Sensitive && ru.ResolveField("password").Sensitive, "Sensitive metadata");
+Check(ru.ResolveProtocolTitle("endpoints", "ikev2-client") == "IKEv2/IPsec (клиент)" &&
+    en.ResolveProtocolTitle("endpoints", "sstp-server") == "SSTP (server)", "New endpoint localization");
+Check(ru.ResolveField("on_demand").Title == "По требованию", "On-demand localization");
 Check(ru.ResolveField("future_field").Title == "future_field", "Unknown field fallback");
 Console.WriteLine($"PASS: {passed} schema and presentation assertions");
 

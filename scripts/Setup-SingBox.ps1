@@ -1,29 +1,30 @@
 # Windows PowerShell 5.1+; no administrator rights required.
 [CmdletBinding()]
 param(
-    [string] $Root
+    [string] $Root,
+    [switch] $ImportSchema
 )
 
 $ErrorActionPreference = 'Stop'
 
 # Windows PowerShell may not have PSScriptRoot initialized during
 # parameter-default evaluation. Resolve the default in the script body.
-if ([string]::IsNullOrWhiteSpace($Root)) {
-    $scriptDirectory = $PSScriptRoot
-    if ([string]::IsNullOrWhiteSpace($scriptDirectory)) {
-        $scriptPath = $MyInvocation.MyCommand.Path
-        if ([string]::IsNullOrWhiteSpace($scriptPath)) {
-            throw 'Cannot determine the script directory; specify -Root explicitly.'
-        }
-        $scriptDirectory = [System.IO.Path]::GetDirectoryName($scriptPath)
+$scriptDirectory = $PSScriptRoot
+if ([string]::IsNullOrWhiteSpace($scriptDirectory)) {
+    $scriptPath = $MyInvocation.MyCommand.Path
+    if ([string]::IsNullOrWhiteSpace($scriptPath)) {
+        throw 'Cannot determine the script directory.'
     }
+    $scriptDirectory = [System.IO.Path]::GetDirectoryName($scriptPath)
+}
+if ([string]::IsNullOrWhiteSpace($Root)) {
     $Root = Join-Path $scriptDirectory '..\artifacts\sing-box'
 }
-$version = '1.14.10'
+$version = '1.15.0-beta.4'
 $assetName = "sing-box-$version-windows-amd64"
 $url = "https://github.com/SagerNet/sing-box/releases/download/v$version/$assetName.zip"
-# Pin from https://github.com/ScoopInstaller/Main/blob/master/bucket/sing-box.json
-$expectedHash = 'd7511909646e200c4e37ca518755d9c111d890eb41db7314e88c92c5f8005a77'
+# SHA-256 from the official GitHub release asset digest (verified against the ZIP).
+$expectedHash = 'a0503c39f7a873322f4ecb053a74e18465bbc1fa13a397df2824dd984adea994'
 
 $Root = [System.IO.Path]::GetFullPath($Root)
 New-Item -ItemType Directory -Force -Path $Root | Out-Null
@@ -82,3 +83,27 @@ Write-Host "Executable: $exe"
 Write-Host "Schema: $schema"
 Write-Host "Schema bytes: $((Get-Item -LiteralPath $schema).Length)"
 Write-Host "Schema SHA256: $((Get-FileHash -LiteralPath $schema -Algorithm SHA256).Hash)"
+
+# Compare the real Windows schema with the bundled development snapshot.
+# Import is explicit: never change the tracked source just by downloading the engine.
+$bundled = [System.IO.Path]::GetFullPath((Join-Path $scriptDirectory '..\src\TunnelTree.App\Schemas\sing-box.schema.json'))
+$schemaHash = (Get-FileHash -LiteralPath $schema -Algorithm SHA256).Hash
+$matches = (Test-Path -LiteralPath $bundled -PathType Leaf) -and
+    ((Get-FileHash -LiteralPath $bundled -Algorithm SHA256).Hash -eq $schemaHash)
+if ($matches) {
+    Write-Host 'Windows schema matches the bundled schema byte for byte.'
+}
+elseif ($ImportSchema) {
+    $parsed = Get-Content -LiteralPath $schema -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($parsed.'$schema' -ne 'https://json-schema.org/draft/2020-12/schema' -or
+        $null -eq $parsed.'$defs' -or $null -eq $parsed.properties.endpoints -or
+        $null -eq $parsed.properties.inbounds -or $null -eq $parsed.properties.outbounds) {
+        throw 'Generated file is not a compatible sing-box schema.'
+    }
+    Copy-Item -LiteralPath $schema -Destination $bundled -Force
+    Write-Host "Imported original schema: $bundled"
+    Write-Host 'Review the schema diff and rerun localization checks and tests before committing.'
+}
+else {
+    Write-Warning 'Windows schema differs from the bundled snapshot. Inspect the diff, then use -ImportSchema to replace the bundled source explicitly.'
+}

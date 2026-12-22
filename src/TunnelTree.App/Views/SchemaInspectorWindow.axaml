@@ -8,7 +8,7 @@
     <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="16" RowSpacing="10">
         <StackPanel Spacing="3">
             <TextBlock Text="Инспектор свойств JSON Schema" FontSize="22" FontWeight="SemiBold" />
-            <TextBlock Text="Встроенная схема sing-box · эксперимент без запуска VPN" Opacity="0.7" />
+            <TextBlock Text="Встроенная схема sing-box 1.15.0-beta.4 · эксперимент без запуска VPN" Opacity="0.7" />
         </StackPanel>
         <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="10">
             <StackPanel Spacing="4">
