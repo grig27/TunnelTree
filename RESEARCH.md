@@ -73,3 +73,28 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Measure-Startup.ps
 - https://learn.microsoft.com/dotnet/
 - https://sing-box.sagernet.org/
 - https://github.com/SagerNet/sing-box
+
+
+## R005 — подготовка официального sing-box и JSON Schema
+
+- Дата: 2026-12-22.
+- Подготовлен `scripts/Setup-SingBox.ps1` для Windows PowerShell 5.1+; скачивание официального ZIP Windows amd64 1.14.10 с GitHub Releases. SHA-256 ZIP закреплён по манифесту Scoop, фактическое скачивание/сверка ещё не проверены.
+- По умолчанию архив и распакованное ядро сохраняются в `artifacts/sing-box/` (уже исключено из Git). Параметр `-Root` позволяет выбрать другой каталог.
+- Скрипт проверяет контрольную сумму ZIP, распаковывает его, вызывает `sing-box version` и `sing-box schema -o ...` с проверками кода завершения; выводит путь, размер и SHA-256 полученной схемы.
+- Скрипт не запускает VPN, не изменяет системный прокси, маршруты и DNS; административные права для этих команд не нужны.
+- Схема создаётся локально из конкретной сборки; не считаем список протоколов подтверждённым, пока не изучены вывод version и сама схема.
+
+### Запуск
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Setup-SingBox.ps1
+```
+
+По желанию указать `-Root D:\SDK\TunnelTree\sing-box`. В каталог ядра не помещать реальные пользовательские конфиги: скрипт повторно распаковывает проверенный архив.
+
+Источники:
+- https://github.com/SagerNet/sing-box/releases/tag/v1.14.10
+- https://github.com/ScoopInstaller/Main/blob/master/bucket/sing-box.json
+- https://sing-box.sagernet.org/configuration/schema/
+
+Результат: скрипт добавлен и просмотрен, фактический запуск ожидается на Windows. В среде агента PowerShell и .NET SDK отсутствуют. Пункты TODO о фактической загрузке и исследовании схемы не отмечены выполненными.
