@@ -1,5 +1,8 @@
 ﻿using Avalonia;
 using System;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using TunnelTree.App.Diagnostics;
 
 namespace TunnelTree.App;
 
@@ -9,8 +12,21 @@ sealed class Program
     // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
     // yet and stuff might break.
     [STAThread]
-    public static void Main(string[] args) => BuildAvaloniaApp()
-        .StartWithClassicDesktopLifetime(args);
+    public static void Main(string[] args)
+    {
+        long entered = Stopwatch.GetTimestamp();
+        StartupTrace.Begin(entered, DateTimeOffset.UtcNow);
+        RunAvalonia(args);
+    }
+
+    // Keep Avalonia initialization out of Main's own JIT compilation.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void RunAvalonia(string[] args)
+    {
+        AppBuilder builder = BuildAvaloniaApp();
+        StartupTrace.Mark("AvaloniaBuilderCreated");
+        builder.StartWithClassicDesktopLifetime(args);
+    }
 
     // Avalonia configuration, don't remove; also used by visual designer.
     public static AppBuilder BuildAvaloniaApp()

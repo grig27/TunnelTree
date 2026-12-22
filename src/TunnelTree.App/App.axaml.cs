@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using TunnelTree.App.Diagnostics;
 using TunnelTree.App.ViewModels;
 using TunnelTree.App.Views;
 
@@ -10,19 +11,29 @@ public partial class App : Application
 {
     public override void Initialize()
     {
+        StartupTrace.Mark("AppInitializeStarted");
         AvaloniaXamlLoader.Load(this);
+        StartupTrace.Mark("AppInitializeCompleted");
     }
 
     public override void OnFrameworkInitializationCompleted()
     {
+        StartupTrace.Mark("FrameworkInitializationCompletedEntered");
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow
+            MainWindow window = new()
             {
                 DataContext = new MainViewModel(),
             };
+            StartupTrace.Mark("MainWindowCreated");
+            if (StartupTrace.Enabled)
+            {
+                window.Opened += (_, _) => StartupTrace.Complete();
+            }
+            desktop.MainWindow = window;
         }
 
         base.OnFrameworkInitializationCompleted();
+        StartupTrace.Mark("FrameworkInitializationCompletedReturned");
     }
 }
