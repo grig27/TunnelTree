@@ -1,0 +1,57 @@
+using System;
+using System.Linq;
+using System.Text.Json;
+using TunnelTree.App.Models;
+using TunnelTree.App.Services;
+
+// Standalone assertions without a test framework/NuGet dependencies or network access.
+int passed = 0;
+using var stream = typeof(SchemaEditorModel).Assembly.GetManifestResourceStream("TunnelTree.SingBox.Schema.json")!;
+using var document = JsonDocument.Parse(stream);
+var model = new SchemaEditorModel(document.RootElement);
+var endpoints = model.GetVariants("endpoints");
+var inbounds = model.GetVariants("inbounds");
+var outbounds = model.GetVariants("outbounds");
+Check(endpoints.Count == 5 && inbounds.Count == 20 && outbounds.Count == 21, "Variants in pinned baseline, including Snell versions");
+Check(inbounds.Count(v => v.Protocol == "snell") == 2 && outbounds.Count(v => v.Protocol == "snell") == 2, "Snell variants remain separate");
+var wg = model.GetFields(endpoints.Single(v => v.Protocol == "wireguard").Schema);
+var oc = model.GetFields(endpoints.Single(v => v.Protocol == "openconnect").Schema);
+Check(wg.Count == 35 && oc.Count == 65, "WireGuard/OpenConnect properties");
+var type = wg.Single(f => f.Name == "type");
+Check(type.Required && type.Kind == SchemaEditorKind.Constant, "Required constant type");
+Check(model.TryParse(type, "\"wireguard\"", out _, out _) && !model.TryParse(type, "\"openconnect\"", out _, out _), "Fixed discriminator");
+var mtu = wg.Single(f => f.Name == "mtu");
+Check(mtu.Kind == SchemaEditorKind.Number, "Number editor");
+Check(model.TryParse(mtu, "1420", out var number, out _) && number!.ToJsonString() == "1420", "Integer serialized as number");
+Check(!model.TryParse(mtu, "-1", out _, out _) && !model.TryParse(mtu, "1.5", out _, out _) && !model.TryParse(mtu, "4294967296", out _, out _), "Integer and range checks");
+var enabled = wg.Single(f => f.Name == "system");
+Check(enabled.Kind == SchemaEditorKind.Boolean && model.TryParse(enabled, "false", out var boolean, out _) && boolean!.ToJsonString() == "false", "Boolean false preserved");
+var draft = new SchemaFieldDraft(enabled);
+Check(!draft.Included && draft.Text == "false", "Optional boolean initially absent");
+draft.Included = true; draft.Text = "true"; draft.Reset();
+Check(!draft.Included && draft.Text == "false", "Reset restores absence");
+var address = wg.Single(f => f.Name == "address");
+Check(address.Kind == SchemaEditorKind.Json && model.TryParse(address, "\"10.0.0.2/32\"", out _, out _) && model.TryParse(address, "[\"10.0.0.2/32\"]", out _, out _), "String-or-array union");
+Check(!model.TryParse(address, "{}", out _, out _) && !model.TryParse(address, "[", out _, out _), "Union kind and JSON syntax");
+var peers = wg.Single(f => f.Name == "peers");
+Check(peers.Kind == SchemaEditorKind.Json && model.TryParse(peers, "[]", out _, out _) && !model.TryParse(peers, "{}", out _, out _), "Array fallback");
+var flavor = oc.Single(f => f.Name == "flavor");
+Check(flavor.Kind == SchemaEditorKind.Enumeration && SchemaEditorModel.GetChoices(flavor).Count == 6, "OpenConnect flavors");
+Check(model.TryParse(flavor, "\"anyconnect\"", out _, out _) && !model.TryParse(flavor, "\"unknown\"", out _, out _), "Enum validation");
+var tls = oc.Single(f => f.Name == "tls");
+Check(tls.Kind == SchemaEditorKind.Json && model.TryParse(tls, "{}", out _, out _) && !model.TryParse(tls, "[]", out _, out _), "Local reference resolved to object");
+var ru = SchemaPresentationCatalog.LoadBundled("ru-RU");
+var en = SchemaPresentationCatalog.LoadBundled("en-US");
+Check(ru.ResolveField("address", "endpoints", "wireguard").Title == "Локальные IP-адреса туннеля", "Context localization");
+Check(ru.ResolveField("address").Title == "Адрес" && en.ResolveField("address").Title == "Address", "Common localization");
+Check(ru.ResolveField("address", "endpoints", "wireguard", "peers[].address").Title == "Адрес сервера пира", "Nested localization path");
+Check(ru.ResolveField("private_key", "endpoints", "wireguard").Sensitive && ru.ResolveField("password").Sensitive, "Sensitive metadata");
+Check(ru.ResolveField("future_field").Title == "future_field", "Unknown field fallback");
+Console.WriteLine($"PASS: {passed} schema and presentation assertions");
+
+void Check(bool condition, string name)
+{
+    if (!condition) throw new InvalidOperationException($"FAIL: {name}");
+    passed++;
+    Console.WriteLine($"PASS: {name}");
+}
