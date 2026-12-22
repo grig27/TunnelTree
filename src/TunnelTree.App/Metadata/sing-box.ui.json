@@ -1,0 +1,354 @@
+{
+  "format_version": 1,
+  "groups": {
+    "general": {
+      "order": 0
+    },
+    "connection": {
+      "order": 10
+    },
+    "authentication": {
+      "order": 20
+    },
+    "peers": {
+      "order": 30
+    },
+    "security": {
+      "order": 40
+    },
+    "transport": {
+      "order": 50
+    },
+    "routing": {
+      "order": 60
+    },
+    "dns": {
+      "order": 70
+    },
+    "logging": {
+      "order": 80
+    },
+    "advanced": {
+      "order": 90
+    }
+  },
+  "common": {
+    "type": {
+      "group": "general"
+    },
+    "tag": {
+      "group": "general"
+    },
+    "name": {
+      "group": "general"
+    },
+    "server": {
+      "group": "connection"
+    },
+    "server_port": {
+      "group": "connection",
+      "editor": "numeric"
+    },
+    "listen": {
+      "group": "connection"
+    },
+    "listen_port": {
+      "group": "connection",
+      "editor": "numeric"
+    },
+    "address": {
+      "group": "connection"
+    },
+    "addresses": {
+      "group": "connection"
+    },
+    "host": {
+      "group": "connection"
+    },
+    "hostname": {
+      "group": "connection"
+    },
+    "username": {
+      "group": "authentication"
+    },
+    "auth_group": {
+      "group": "authentication"
+    },
+    "auth_retry": {
+      "group": "authentication"
+    },
+    "password": {
+      "group": "authentication",
+      "editor": "password",
+      "sensitive": true
+    },
+    "private_key_passphrase": {
+      "group": "authentication",
+      "editor": "password",
+      "sensitive": true
+    },
+    "client_key_password": {
+      "group": "authentication",
+      "editor": "password",
+      "sensitive": true
+    },
+    "mca_key_password": {
+      "group": "authentication",
+      "editor": "password",
+      "sensitive": true
+    },
+    "pin": {
+      "group": "authentication",
+      "editor": "password",
+      "sensitive": true
+    },
+    "private_key": {
+      "group": "security",
+      "sensitive": true
+    },
+    "pre_shared_key": {
+      "group": "security",
+      "sensitive": true
+    },
+    "psk": {
+      "group": "security",
+      "sensitive": true
+    },
+    "auth_key": {
+      "group": "security",
+      "sensitive": true
+    },
+    "auth_str": {
+      "group": "security",
+      "sensitive": true
+    },
+    "secret": {
+      "group": "security",
+      "sensitive": true
+    },
+    "access_key_secret": {
+      "group": "security",
+      "sensitive": true
+    },
+    "api_token": {
+      "group": "security",
+      "sensitive": true
+    },
+    "security_token": {
+      "group": "security",
+      "sensitive": true
+    },
+    "cookie": {
+      "group": "security",
+      "sensitive": true
+    },
+    "static_key": {
+      "group": "security",
+      "sensitive": true
+    },
+    "mesh_psk": {
+      "group": "security",
+      "sensitive": true
+    },
+    "mac_key": {
+      "group": "security",
+      "sensitive": true
+    },
+    "account_key": {
+      "group": "security",
+      "sensitive": true
+    },
+    "client_key": {
+      "group": "security",
+      "sensitive": true
+    },
+    "mca_key": {
+      "group": "security",
+      "sensitive": true
+    },
+    "submission_key": {
+      "group": "security",
+      "sensitive": true
+    },
+    "origin_ca_key": {
+      "group": "security",
+      "sensitive": true
+    },
+    "userkey": {
+      "group": "security",
+      "sensitive": true
+    },
+    "zone_token": {
+      "group": "security",
+      "sensitive": true
+    },
+    "token": {
+      "sensitive": true
+    },
+    "key": {
+      "sensitive": true
+    },
+    "public_key": {
+      "group": "security"
+    },
+    "certificate": {
+      "group": "security"
+    },
+    "tls": {
+      "group": "transport"
+    },
+    "cipher": {
+      "group": "security"
+    },
+    "cipher_suites": {
+      "group": "security"
+    },
+    "insecure": {
+      "group": "security"
+    },
+    "transport": {
+      "group": "transport"
+    },
+    "multiplex": {
+      "group": "transport"
+    },
+    "network": {
+      "group": "transport"
+    },
+    "tcp_fast_open": {
+      "group": "transport"
+    },
+    "tcp_keep_alive": {
+      "group": "transport"
+    },
+    "udp_fragment": {
+      "group": "transport"
+    },
+    "quic": {
+      "group": "transport"
+    },
+    "detour": {
+      "group": "routing"
+    },
+    "bind_interface": {
+      "group": "routing"
+    },
+    "netns": {
+      "group": "routing"
+    },
+    "routing_mark": {
+      "group": "routing"
+    },
+    "route": {
+      "group": "routing"
+    },
+    "routes": {
+      "group": "routing"
+    },
+    "rule_set": {
+      "group": "routing"
+    },
+    "dns": {
+      "group": "dns"
+    },
+    "dns_servers": {
+      "group": "dns"
+    },
+    "domain_resolver": {
+      "group": "dns"
+    },
+    "mtu": {
+      "group": "advanced",
+      "editor": "numeric"
+    },
+    "timeout": {
+      "group": "advanced"
+    },
+    "connect_timeout": {
+      "group": "advanced"
+    },
+    "udp_timeout": {
+      "group": "advanced"
+    },
+    "queue_length": {
+      "group": "advanced",
+      "editor": "numeric"
+    },
+    "workers": {
+      "group": "advanced",
+      "editor": "numeric"
+    },
+    "log": {
+      "group": "logging"
+    },
+    "level": {
+      "group": "logging"
+    },
+    "timestamp": {
+      "group": "logging"
+    },
+    "output": {
+      "group": "logging"
+    },
+    "remote_port": {
+      "editor": "numeric"
+    },
+    "port": {
+      "editor": "numeric"
+    },
+    "private_key_path": {
+      "editor": "file"
+    },
+    "certificate_path": {
+      "editor": "file"
+    },
+    "client_key_path": {
+      "editor": "file"
+    },
+    "client_certificate_path": {
+      "editor": "file"
+    },
+    "static_key_path": {
+      "editor": "file"
+    },
+    "key_path": {
+      "editor": "file"
+    },
+    "peers": {
+      "group": "peers"
+    }
+  },
+  "endpoints": {
+    "wireguard": {
+      "fields": {
+        "peers[].pre_shared_key": {
+          "group": "peers",
+          "sensitive": true
+        },
+        "peers[].public_key": {
+          "group": "peers"
+        },
+        "peers[].address": {
+          "group": "peers"
+        },
+        "private_key": {
+          "sensitive": true,
+          "editor": "password",
+          "group": "security"
+        }
+      }
+    },
+    "openconnect": {
+      "fields": {
+        "token.secret": {
+          "sensitive": true,
+          "editor": "password",
+          "group": "authentication"
+        },
+        "tls.insecure": {
+          "group": "security"
+        }
+      }
+    }
+  }
+}
