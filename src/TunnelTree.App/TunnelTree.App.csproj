@@ -9,6 +9,7 @@
   <ItemGroup>
     <Folder Include="Models\" />
     <AvaloniaResource Include="Assets\**" />
+    <EmbeddedResource Include="Schemas\sing-box.schema.json" LogicalName="TunnelTree.SingBox.Schema.json" />
   </ItemGroup>
 
   <ItemGroup>
