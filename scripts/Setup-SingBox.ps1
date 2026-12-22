@@ -1,10 +1,24 @@
 # Windows PowerShell 5.1+; no administrator rights required.
 [CmdletBinding()]
 param(
-    [string] $Root = (Join-Path $PSScriptRoot '..\artifacts\sing-box')
+    [string] $Root
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Windows PowerShell may not have PSScriptRoot initialized during
+# parameter-default evaluation. Resolve the default in the script body.
+if ([string]::IsNullOrWhiteSpace($Root)) {
+    $scriptDirectory = $PSScriptRoot
+    if ([string]::IsNullOrWhiteSpace($scriptDirectory)) {
+        $scriptPath = $MyInvocation.MyCommand.Path
+        if ([string]::IsNullOrWhiteSpace($scriptPath)) {
+            throw 'Cannot determine the script directory; specify -Root explicitly.'
+        }
+        $scriptDirectory = Split-Path -LiteralPath $scriptPath -Parent
+    }
+    $Root = Join-Path $scriptDirectory '..\artifacts\sing-box'
+}
 $version = '1.14.10'
 $assetName = "sing-box-$version-windows-amd64"
 $url = "https://github.com/SagerNet/sing-box/releases/download/v$version/$assetName.zip"
