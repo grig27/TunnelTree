@@ -1,0 +1,1980 @@
+{
+  "format_version": 1,
+  "language": "ru-RU",
+  "groups": {
+    "connection": "Подключение",
+    "authentication": "Аутентификация",
+    "routing": "Маршрутизация",
+    "security": "Безопасность",
+    "advanced": "Дополнительные параметры",
+    "transport": "Транспорт",
+    "logging": "Журнал",
+    "dns": "DNS",
+    "general": "Основные",
+    "peers": "Пиры"
+  },
+  "common": {
+    "$schema": {
+      "title": "Схема JSON"
+    },
+    "accept_default_resolvers": {
+      "title": "Принимать DNS-серверы по умолчанию"
+    },
+    "accept_routes": {
+      "title": "Принимать маршруты"
+    },
+    "accept_search_domain": {
+      "title": "Принимать поисковый домен"
+    },
+    "access_control_allow_origin": {
+      "title": "Разрешённые источники CORS"
+    },
+    "access_control_allow_private_network": {
+      "title": "Разрешить доступ к частной сети"
+    },
+    "access_key_id": {
+      "title": "Идентификатор ключа доступа"
+    },
+    "access_key_secret": {
+      "title": "Секрет ключа доступа"
+    },
+    "account_key": {
+      "title": "Ключ учётной записи"
+    },
+    "action": {
+      "title": "Действие"
+    },
+    "address": {
+      "title": "Адрес"
+    },
+    "addresses": {
+      "title": "Адреса"
+    },
+    "advertise_exit_node": {
+      "title": "Объявлять выходной узел"
+    },
+    "advertise_routes": {
+      "title": "Объявляемые маршруты"
+    },
+    "advertise_tags": {
+      "title": "Объявляемые теги"
+    },
+    "allow_compression": {
+      "title": "Разрешить сжатие"
+    },
+    "allow_insecure_crypto": {
+      "title": "Разрешить небезопасную криптографию"
+    },
+    "allowed_ips": {
+      "title": "Разрешённые IP-адреса"
+    },
+    "alpn": {
+      "title": "ALPN"
+    },
+    "alterId": {
+      "title": "Alter ID"
+    },
+    "alter_id": {
+      "title": "Alter ID"
+    },
+    "alternative_http_port": {
+      "title": "Альтернативный HTTP-порт"
+    },
+    "alternative_tls_port": {
+      "title": "Альтернативный TLS-порт"
+    },
+    "answer": {
+      "title": "Ответ"
+    },
+    "api_token": {
+      "title": "Токен API"
+    },
+    "auth": {
+      "title": "Аутентификация"
+    },
+    "auth_group": {
+      "title": "Группа аутентификации"
+    },
+    "auth_key": {
+      "title": "Ключ аутентификации"
+    },
+    "auth_retry": {
+      "title": "Повтор аутентификации"
+    },
+    "auth_str": {
+      "title": "Строка аутентификации"
+    },
+    "auth_timeout": {
+      "title": "Тайм-аут аутентификации"
+    },
+    "auth_user": {
+      "title": "Пользователь аутентификации"
+    },
+    "authenticated_length": {
+      "title": "Аутентифицируемая длина"
+    },
+    "auto_detect_interface": {
+      "title": "Автоопределение интерфейса"
+    },
+    "auto_redirect": {
+      "title": "Автоматическое перенаправление"
+    },
+    "auto_redirect_input_mark": {
+      "title": "Входная метка автоперенаправления"
+    },
+    "auto_redirect_iproute2_fallback_rule_index": {
+      "title": "Резервный индекс правила iproute2 для автоперенаправления"
+    },
+    "auto_redirect_nfqueue": {
+      "title": "Очередь NFQUEUE для автоперенаправления"
+    },
+    "auto_redirect_output_mark": {
+      "title": "Выходная метка автоперенаправления"
+    },
+    "auto_redirect_reset_mark": {
+      "title": "Метка сброса автоперенаправления"
+    },
+    "auto_route": {
+      "title": "Автоматические маршруты"
+    },
+    "base_mtu": {
+      "title": "Базовый MTU"
+    },
+    "bbr_profile": {
+      "title": "Профиль BBR"
+    },
+    "bind_address_no_port": {
+      "title": "Привязка адреса без порта"
+    },
+    "bind_interface": {
+      "title": "Привязка к интерфейсу"
+    },
+    "block_ipv6": {
+      "title": "Блокировать IPv6"
+    },
+    "block_outside_dns": {
+      "title": "Блокировать внешний DNS"
+    },
+    "bridge_name": {
+      "title": "Имя моста"
+    },
+    "brutal": {
+      "title": "Brutal"
+    },
+    "brutal_debug": {
+      "title": "Отладка Brutal"
+    },
+    "bus_id": {
+      "title": "Идентификатор шины"
+    },
+    "bypass_domain": {
+      "title": "Домены для обхода"
+    },
+    "cache_capacity": {
+      "title": "Ёмкость кэша"
+    },
+    "cache_file": {
+      "title": "Файл кэша"
+    },
+    "cache_id": {
+      "title": "Идентификатор кэша"
+    },
+    "cache_path": {
+      "title": "Путь к кэшу"
+    },
+    "certificate": {
+      "title": "Сертификат"
+    },
+    "certificate_authority": {
+      "title": "Центр сертификации"
+    },
+    "certificate_authority_path": {
+      "title": "Путь к сертификату центра сертификации"
+    },
+    "certificate_directory_path": {
+      "title": "Каталог сертификатов"
+    },
+    "certificate_path": {
+      "title": "Путь к сертификату"
+    },
+    "certificate_profile": {
+      "title": "Профиль сертификата"
+    },
+    "certificate_provider": {
+      "title": "Поставщик сертификатов"
+    },
+    "certificate_providers": {
+      "title": "Поставщики сертификатов"
+    },
+    "certificate_public_key_sha256": {
+      "title": "SHA-256 открытого ключа сертификата"
+    },
+    "certificates": {
+      "title": "Сертификаты"
+    },
+    "check_virtual_desktop": {
+      "title": "Проверять виртуальный рабочий стол"
+    },
+    "cipher": {
+      "title": "Шифр"
+    },
+    "cipher_suites": {
+      "title": "Наборы шифров"
+    },
+    "clash_api": {
+      "title": "Clash API"
+    },
+    "clash_mode": {
+      "title": "Режим Clash"
+    },
+    "client": {
+      "title": "Клиент"
+    },
+    "client_authentication": {
+      "title": "Аутентификация клиента"
+    },
+    "client_certificate": {
+      "title": "Сертификат клиента"
+    },
+    "client_certificate_path": {
+      "title": "Путь к сертификату клиента"
+    },
+    "client_certificate_public_key_sha256": {
+      "title": "SHA-256 открытого ключа сертификата клиента"
+    },
+    "client_key": {
+      "title": "Ключ клиента"
+    },
+    "client_key_password": {
+      "title": "Пароль ключа клиента"
+    },
+    "client_key_path": {
+      "title": "Путь к ключу клиента"
+    },
+    "client_metadata": {
+      "title": "Метаданные клиента"
+    },
+    "client_name": {
+      "title": "Имя клиента"
+    },
+    "client_name_type": {
+      "title": "Тип имени клиента"
+    },
+    "client_subnet": {
+      "title": "Подсеть клиента"
+    },
+    "client_version": {
+      "title": "Версия клиента"
+    },
+    "compression": {
+      "title": "Сжатие"
+    },
+    "compression_disabled": {
+      "title": "Отключить сжатие"
+    },
+    "compression_lzo": {
+      "title": "Сжатие LZO"
+    },
+    "compression_mode": {
+      "title": "Режим сжатия"
+    },
+    "config": {
+      "title": "Конфигурация"
+    },
+    "config_path": {
+      "title": "Путь к конфигурации"
+    },
+    "congestion_control": {
+      "title": "Управление перегрузкой"
+    },
+    "connect_timeout": {
+      "title": "Тайм-аут подключения"
+    },
+    "connection_receive_window": {
+      "title": "Окно приёма соединения"
+    },
+    "content": {
+      "title": "Содержимое"
+    },
+    "control_dialer": {
+      "title": "Исходящее подключение управления"
+    },
+    "control_url": {
+      "title": "URL управления"
+    },
+    "control_wrap": {
+      "title": "Обёртка канала управления"
+    },
+    "cookie": {
+      "title": "Cookie сессии"
+    },
+    "counter": {
+      "title": "Счётчик"
+    },
+    "crl_path": {
+      "title": "Путь к списку отозванных сертификатов"
+    },
+    "csd": {
+      "title": "CSD"
+    },
+    "curve_preferences": {
+      "title": "Предпочтительные эллиптические кривые"
+    },
+    "dashboard": {
+      "title": "Панель управления"
+    },
+    "data_ciphers": {
+      "title": "Шифры канала данных"
+    },
+    "data_ciphers_fallback": {
+      "title": "Резервный шифр канала данных"
+    },
+    "data_directory": {
+      "title": "Каталог данных"
+    },
+    "datagram_version": {
+      "title": "Версия датаграмм"
+    },
+    "debug": {
+      "title": "Отладка"
+    },
+    "default": {
+      "title": "По умолчанию"
+    },
+    "default_domain_resolver": {
+      "title": "Резолвер доменов по умолчанию"
+    },
+    "default_fallback_delay": {
+      "title": "Задержка переключения по умолчанию"
+    },
+    "default_fallback_network_type": {
+      "title": "Резервный тип сети по умолчанию"
+    },
+    "default_http_client": {
+      "title": "HTTP-клиент по умолчанию"
+    },
+    "default_interface": {
+      "title": "Интерфейс по умолчанию"
+    },
+    "default_interface_address": {
+      "title": "Адрес интерфейса по умолчанию"
+    },
+    "default_mark": {
+      "title": "Метка по умолчанию"
+    },
+    "default_mode": {
+      "title": "Режим по умолчанию"
+    },
+    "default_network_strategy": {
+      "title": "Сетевая стратегия по умолчанию"
+    },
+    "default_network_type": {
+      "title": "Тип сети по умолчанию"
+    },
+    "default_server_name": {
+      "title": "Имя сервера по умолчанию"
+    },
+    "destinations": {
+      "title": "Назначения"
+    },
+    "detour": {
+      "title": "Подключаться через",
+      "description": "Тег выхода, через который устанавливается исходящее подключение."
+    },
+    "device_id": {
+      "title": "Идентификатор устройства"
+    },
+    "device_type": {
+      "title": "Тип устройства"
+    },
+    "device_unique_id": {
+      "title": "Уникальный идентификатор устройства"
+    },
+    "devices": {
+      "title": "Устройства"
+    },
+    "dhcp_lease_files": {
+      "title": "Файлы аренд DHCP"
+    },
+    "dhcp_options": {
+      "title": "Параметры DHCP"
+    },
+    "direction": {
+      "title": "Направление"
+    },
+    "directory": {
+      "title": "Каталог"
+    },
+    "disable_cache": {
+      "title": "Отключить кэш"
+    },
+    "disable_chrome_parrot": {
+      "title": "Отключить имитацию Chrome"
+    },
+    "disable_expire": {
+      "title": "Отключить истечение срока"
+    },
+    "disable_forwarding": {
+      "title": "Отключить пересылку"
+    },
+    "disable_http_challenge": {
+      "title": "Отключить проверку HTTP"
+    },
+    "disable_optimistic_cache": {
+      "title": "Отключить оптимистический кэш"
+    },
+    "disable_path_mtu_discovery": {
+      "title": "Отключить определение MTU пути"
+    },
+    "disable_pty": {
+      "title": "Отключить псевдотерминал"
+    },
+    "disable_sftp": {
+      "title": "Отключить SFTP"
+    },
+    "disable_sni": {
+      "title": "Отключить SNI"
+    },
+    "disable_tcp_keep_alive": {
+      "title": "Отключить TCP Keepalive"
+    },
+    "disable_tls_alpn_challenge": {
+      "title": "Отключить проверку TLS-ALPN"
+    },
+    "disable_version_fallback": {
+      "title": "Отключить откат версии"
+    },
+    "disabled": {
+      "title": "Отключено"
+    },
+    "dns": {
+      "title": "DNS"
+    },
+    "dns01_challenge": {
+      "title": "Проверка DNS-01"
+    },
+    "dns_address": {
+      "title": "Адрес DNS"
+    },
+    "dns_mode": {
+      "title": "Режим DNS"
+    },
+    "dns_servers": {
+      "title": "DNS-серверы"
+    },
+    "dnssec": {
+      "title": "DNSSEC"
+    },
+    "domain": {
+      "title": "Домен"
+    },
+    "domain_keyword": {
+      "title": "Ключевое слово домена"
+    },
+    "domain_regex": {
+      "title": "Регулярное выражение домена"
+    },
+    "domain_resolver": {
+      "title": "Резолвер доменов"
+    },
+    "domain_suffix": {
+      "title": "Суффикс домена"
+    },
+    "down": {
+      "title": "Входящая скорость"
+    },
+    "down_mbps": {
+      "title": "Входящая скорость, Мбит/с"
+    },
+    "download_url": {
+      "title": "URL загрузки"
+    },
+    "dpd_interval": {
+      "title": "Интервал DPD"
+    },
+    "dtls_local_port": {
+      "title": "Локальный порт DTLS"
+    },
+    "duplicate_cn": {
+      "title": "Разрешить повторяющийся CN"
+    },
+    "early_data_header_name": {
+      "title": "Имя заголовка ранних данных"
+    },
+    "ech": {
+      "title": "ECH"
+    },
+    "edge_ip_version": {
+      "title": "Версия IP пограничного узла"
+    },
+    "email": {
+      "title": "Электронная почта"
+    },
+    "enabled": {
+      "title": "Включено"
+    },
+    "endpoint": {
+      "title": "VPN-узел"
+    },
+    "endpoints": {
+      "title": "VPN-узлы"
+    },
+    "engine": {
+      "title": "Движок"
+    },
+    "ephemeral": {
+      "title": "Временный узел"
+    },
+    "exclude_interface": {
+      "title": "Исключённые интерфейсы"
+    },
+    "exclude_mac_address": {
+      "title": "Исключённые MAC-адреса"
+    },
+    "exclude_mptcp": {
+      "title": "Исключить MPTCP"
+    },
+    "exclude_package": {
+      "title": "Исключённые пакеты"
+    },
+    "exclude_uid": {
+      "title": "Исключённые UID"
+    },
+    "exclude_uid_range": {
+      "title": "Диапазоны исключённых UID"
+    },
+    "executable_path": {
+      "title": "Путь к исполняемому файлу"
+    },
+    "exit_node": {
+      "title": "Выходной узел"
+    },
+    "exit_node_allow_lan_access": {
+      "title": "Разрешить доступ к локальной сети при использовании выходного узла"
+    },
+    "experimental": {
+      "title": "Экспериментальные параметры"
+    },
+    "explicit_exit_notify": {
+      "title": "Явное уведомление о выходе"
+    },
+    "external_account": {
+      "title": "Внешняя учётная запись"
+    },
+    "external_auth_disabled": {
+      "title": "Отключить внешнюю аутентификацию"
+    },
+    "external_controller": {
+      "title": "Внешний контроллер"
+    },
+    "external_ui": {
+      "title": "Внешний интерфейс"
+    },
+    "external_ui_download_detour": {
+      "title": "Подключение для загрузки внешнего интерфейса"
+    },
+    "external_ui_download_url": {
+      "title": "URL загрузки внешнего интерфейса"
+    },
+    "extra": {
+      "title": "Дополнительные параметры"
+    },
+    "extra_args": {
+      "title": "Дополнительные аргументы"
+    },
+    "extra_headers": {
+      "title": "Дополнительные заголовки"
+    },
+    "fallback": {
+      "title": "Резервный вариант"
+    },
+    "fallback_delay": {
+      "title": "Задержка переключения"
+    },
+    "fallback_for_alpn": {
+      "title": "Резервные варианты ALPN"
+    },
+    "fallback_network_type": {
+      "title": "Резервный тип сети"
+    },
+    "final": {
+      "title": "Выход по умолчанию"
+    },
+    "find_neighbor": {
+      "title": "Поиск соседнего узла"
+    },
+    "find_process": {
+      "title": "Определение процесса"
+    },
+    "fingerprint": {
+      "title": "Отпечаток"
+    },
+    "flavor": {
+      "title": "Тип VPN-сервера"
+    },
+    "flow": {
+      "title": "Режим потока"
+    },
+    "force_cookie": {
+      "title": "Принудительный Cookie"
+    },
+    "form_entries": {
+      "title": "Поля формы аутентификации"
+    },
+    "form_id": {
+      "title": "Идентификатор формы"
+    },
+    "format": {
+      "title": "Формат"
+    },
+    "fortinet_host_check": {
+      "title": "Проверка узла Fortinet"
+    },
+    "fragment": {
+      "title": "Фрагментация"
+    },
+    "fragment_fallback_delay": {
+      "title": "Задержка резервной фрагментации"
+    },
+    "gc_percent": {
+      "title": "Порог сборки мусора, %"
+    },
+    "global_padding": {
+      "title": "Глобальное дополнение данных"
+    },
+    "grace_period": {
+      "title": "Льготный период"
+    },
+    "groups": {
+      "title": "Группы"
+    },
+    "ha_connections": {
+      "title": "Подключения высокой доступности"
+    },
+    "handshake": {
+      "title": "Рукопожатие"
+    },
+    "handshake_for_server_name": {
+      "title": "Рукопожатие для имени сервера"
+    },
+    "handshake_timeout": {
+      "title": "Тайм-аут рукопожатия"
+    },
+    "handshake_window": {
+      "title": "Окно рукопожатия"
+    },
+    "headers": {
+      "title": "Заголовки"
+    },
+    "heartbeat": {
+      "title": "Сигнал поддержания связи"
+    },
+    "hip": {
+      "title": "HIP"
+    },
+    "home": {
+      "title": "Домашний каталог"
+    },
+    "hop_interval": {
+      "title": "Интервал смены порта"
+    },
+    "hop_interval_max": {
+      "title": "Максимальный интервал смены порта"
+    },
+    "host": {
+      "title": "Хост"
+    },
+    "host_key": {
+      "title": "Ключ хоста"
+    },
+    "host_key_algorithms": {
+      "title": "Алгоритмы ключа хоста"
+    },
+    "hostcheck": {
+      "title": "Проверка узла"
+    },
+    "hostname": {
+      "title": "Имя хоста"
+    },
+    "http_client": {
+      "title": "HTTP-клиент"
+    },
+    "http_clients": {
+      "title": "HTTP-клиенты"
+    },
+    "http_keepalive_disabled": {
+      "title": "Отключить HTTP Keepalive"
+    },
+    "http_proxy": {
+      "title": "HTTP-прокси"
+    },
+    "idle_session_check_interval": {
+      "title": "Интервал проверки неактивных сессий"
+    },
+    "idle_session_timeout": {
+      "title": "Тайм-аут неактивной сессии"
+    },
+    "idle_timeout": {
+      "title": "Тайм-аут простоя"
+    },
+    "ignore_client_bandwidth": {
+      "title": "Игнорировать пропускную способность клиента"
+    },
+    "inbound": {
+      "title": "Вход"
+    },
+    "inbounds": {
+      "title": "Входы"
+    },
+    "include_android_user": {
+      "title": "Включённые пользователи Android"
+    },
+    "include_interface": {
+      "title": "Включённые интерфейсы"
+    },
+    "include_mac_address": {
+      "title": "Включённые MAC-адреса"
+    },
+    "include_package": {
+      "title": "Включённые пакеты"
+    },
+    "include_uid": {
+      "title": "Включённые UID"
+    },
+    "include_uid_range": {
+      "title": "Диапазоны включённых UID"
+    },
+    "inet4_bind_address": {
+      "title": "Привязка к IPv4-адресу"
+    },
+    "inet4_range": {
+      "title": "Диапазон IPv4"
+    },
+    "inet6_bind_address": {
+      "title": "Привязка к IPv6-адресу"
+    },
+    "inet6_range": {
+      "title": "Диапазон IPv6"
+    },
+    "initial_packet_size": {
+      "title": "Начальный размер пакета"
+    },
+    "initial_path": {
+      "title": "Начальный путь"
+    },
+    "insecure": {
+      "title": "Небезопасный режим"
+    },
+    "insecure_concurrency": {
+      "title": "Небезопасная параллельность"
+    },
+    "interface": {
+      "title": "Интерфейс"
+    },
+    "interface_address": {
+      "title": "Адрес интерфейса"
+    },
+    "interface_name": {
+      "title": "Имя интерфейса"
+    },
+    "interrupt_exist_connections": {
+      "title": "Прерывать существующие соединения"
+    },
+    "interval": {
+      "title": "Интервал"
+    },
+    "invert": {
+      "title": "Инвертировать условие"
+    },
+    "ip_accept_any": {
+      "title": "Принимать любой IP"
+    },
+    "ip_cidr": {
+      "title": "IP-сети CIDR"
+    },
+    "ip_is_private": {
+      "title": "Частный IP-адрес"
+    },
+    "ip_version": {
+      "title": "Версия IP"
+    },
+    "iproute2_rule_index": {
+      "title": "Индекс правила iproute2"
+    },
+    "iproute2_table_index": {
+      "title": "Индекс таблицы iproute2"
+    },
+    "ipv6_disabled": {
+      "title": "Отключить IPv6"
+    },
+    "keep_alive_period": {
+      "title": "Период поддержания соединения"
+    },
+    "kernel_rx": {
+      "title": "Приём в ядре"
+    },
+    "kernel_tx": {
+      "title": "Передача в ядре"
+    },
+    "kex_algorithm": {
+      "title": "Алгоритм обмена ключами"
+    },
+    "key": {
+      "title": "Ключ"
+    },
+    "key_direction": {
+      "title": "Направление ключа"
+    },
+    "key_id": {
+      "title": "Идентификатор ключа"
+    },
+    "key_path": {
+      "title": "Путь к ключу"
+    },
+    "key_type": {
+      "title": "Тип ключа"
+    },
+    "level": {
+      "title": "Уровень"
+    },
+    "lifetime": {
+      "title": "Время жизни"
+    },
+    "listen": {
+      "title": "Адрес прослушивания"
+    },
+    "listen_port": {
+      "title": "Порт прослушивания",
+      "description": "Локальный порт прослушивания."
+    },
+    "local_hostname": {
+      "title": "Локальное имя хоста"
+    },
+    "log": {
+      "title": "Журнал"
+    },
+    "loopback_address": {
+      "title": "Адрес обратной петли"
+    },
+    "mac": {
+      "title": "MAC"
+    },
+    "mac_key": {
+      "title": "Ключ MAC"
+    },
+    "machine_identification_enabled": {
+      "title": "Включить идентификацию машины"
+    },
+    "managed": {
+      "title": "Управляемый режим"
+    },
+    "masquerade": {
+      "title": "Маскировка"
+    },
+    "match_domain": {
+      "title": "Совпадение домена"
+    },
+    "match_response": {
+      "title": "Совпадение ответа"
+    },
+    "max_clients": {
+      "title": "Максимум клиентов"
+    },
+    "max_concurrent_streams": {
+      "title": "Максимум одновременных потоков"
+    },
+    "max_connections": {
+      "title": "Максимум соединений"
+    },
+    "max_early_data": {
+      "title": "Максимум ранних данных"
+    },
+    "max_interval": {
+      "title": "Максимальный интервал"
+    },
+    "max_packet_size": {
+      "title": "Максимальный размер пакета"
+    },
+    "max_realms": {
+      "title": "Максимум областей"
+    },
+    "max_stack": {
+      "title": "Максимальный стек"
+    },
+    "max_streams": {
+      "title": "Максимум потоков"
+    },
+    "max_threads": {
+      "title": "Максимум потоков выполнения"
+    },
+    "max_time_difference": {
+      "title": "Максимальная разница времени"
+    },
+    "max_version": {
+      "title": "Максимальная версия"
+    },
+    "mca_certificate": {
+      "title": "Сертификат MCA"
+    },
+    "mca_certificate_path": {
+      "title": "Путь к сертификату MCA"
+    },
+    "mca_key": {
+      "title": "Ключ MCA"
+    },
+    "mca_key_password": {
+      "title": "Пароль ключа MCA"
+    },
+    "mca_key_path": {
+      "title": "Путь к ключу MCA"
+    },
+    "memory_limit": {
+      "title": "Ограничение памяти"
+    },
+    "mesh_psk": {
+      "title": "Общий ключ mesh"
+    },
+    "mesh_psk_file": {
+      "title": "Файл общего ключа mesh"
+    },
+    "mesh_with": {
+      "title": "Узлы mesh"
+    },
+    "method": {
+      "title": "Метод"
+    },
+    "min_idle_session": {
+      "title": "Минимум неактивных сессий"
+    },
+    "min_interval": {
+      "title": "Минимальный интервал"
+    },
+    "min_packet_size": {
+      "title": "Минимальный размер пакета"
+    },
+    "min_streams": {
+      "title": "Минимум потоков"
+    },
+    "min_version": {
+      "title": "Минимальная версия"
+    },
+    "mobile": {
+      "title": "Мобильное устройство"
+    },
+    "mode": {
+      "title": "Режим"
+    },
+    "mss_fix": {
+      "title": "Коррекция MSS"
+    },
+    "mss_fix_disabled": {
+      "title": "Отключить коррекцию MSS"
+    },
+    "mss_fix_mode": {
+      "title": "Режим коррекции MSS"
+    },
+    "mtu": {
+      "title": "MTU",
+      "description": "Максимальный размер блока передачи (MTU), в байтах."
+    },
+    "multiplex": {
+      "title": "Мультиплексирование"
+    },
+    "name": {
+      "title": "Имя"
+    },
+    "neighbor_domain": {
+      "title": "Домен соседнего узла"
+    },
+    "netns": {
+      "title": "Сетевое пространство имён"
+    },
+    "network": {
+      "title": "Сеть"
+    },
+    "network_interface_address": {
+      "title": "Адрес сетевого интерфейса"
+    },
+    "network_is_constrained": {
+      "title": "Сеть с ограничениями"
+    },
+    "network_is_expensive": {
+      "title": "Сеть с повышенной стоимостью"
+    },
+    "network_namespaces": {
+      "title": "Сетевые пространства имён"
+    },
+    "network_strategy": {
+      "title": "Сетевая стратегия"
+    },
+    "network_type": {
+      "title": "Тип сети"
+    },
+    "no_drop": {
+      "title": "Не сбрасывать"
+    },
+    "no_udp": {
+      "title": "Запретить UDP"
+    },
+    "ns": {
+      "title": "NS"
+    },
+    "ns_certificate_type": {
+      "title": "Тип сертификата NS"
+    },
+    "ntp": {
+      "title": "NTP"
+    },
+    "obfs": {
+      "title": "Обфускация"
+    },
+    "obfs_host": {
+      "title": "Хост обфускации"
+    },
+    "obfs_mode": {
+      "title": "Режим обфускации"
+    },
+    "oom_killer": {
+      "title": "OOM Killer"
+    },
+    "optimistic": {
+      "title": "Оптимистический режим"
+    },
+    "origin_ca_key": {
+      "title": "Ключ Origin CA"
+    },
+    "outbound": {
+      "title": "Выход"
+    },
+    "outbounds": {
+      "title": "Выходы"
+    },
+    "output": {
+      "title": "Вывод"
+    },
+    "override_address": {
+      "title": "Переопределить адрес"
+    },
+    "override_android_vpn": {
+      "title": "Переопределить Android VPN"
+    },
+    "override_domain": {
+      "title": "Переопределить домен"
+    },
+    "override_port": {
+      "title": "Переопределить порт"
+    },
+    "package_name": {
+      "title": "Имя пакета"
+    },
+    "package_name_regex": {
+      "title": "Регулярное выражение имени пакета"
+    },
+    "packet_encoding": {
+      "title": "Кодирование пакетов"
+    },
+    "padding": {
+      "title": "Дополнение данных"
+    },
+    "padding_scheme": {
+      "title": "Схема дополнения данных"
+    },
+    "panic_on_fault": {
+      "title": "Panic при ошибке"
+    },
+    "password": {
+      "title": "Пароль",
+      "description": "Пароль для аутентификации."
+    },
+    "password_authentication_disabled": {
+      "title": "Отключить аутентификацию паролем"
+    },
+    "path": {
+      "title": "Путь"
+    },
+    "peer_address": {
+      "title": "Адрес пира"
+    },
+    "peer_address_ipv6": {
+      "title": "IPv6-адрес пира"
+    },
+    "peer_fingerprint": {
+      "title": "Отпечаток пира"
+    },
+    "peers": {
+      "title": "Пиры"
+    },
+    "permit_without_stream": {
+      "title": "Разрешить без потока"
+    },
+    "persistent_keepalive_interval": {
+      "title": "Интервал постоянного Keepalive"
+    },
+    "pfs": {
+      "title": "PFS"
+    },
+    "pid_file": {
+      "title": "PID-файл"
+    },
+    "pin": {
+      "title": "PIN-код"
+    },
+    "ping_interval": {
+      "title": "Интервал Ping"
+    },
+    "ping_restart": {
+      "title": "Перезапуск по Ping"
+    },
+    "ping_restart_disabled": {
+      "title": "Отключить перезапуск по Ping"
+    },
+    "ping_timeout": {
+      "title": "Тайм-аут Ping"
+    },
+    "platform": {
+      "title": "Платформа"
+    },
+    "platform_version": {
+      "title": "Версия платформы"
+    },
+    "plugin": {
+      "title": "Плагин"
+    },
+    "plugin_opts": {
+      "title": "Параметры плагина"
+    },
+    "port": {
+      "title": "Порт"
+    },
+    "port_mapping": {
+      "title": "Сопоставление портов"
+    },
+    "port_range": {
+      "title": "Диапазон портов"
+    },
+    "post_quantum": {
+      "title": "Постквантовая криптография"
+    },
+    "pre_shared_key": {
+      "title": "Предварительно согласованный ключ",
+      "description": "Предварительно согласованный секретный ключ."
+    },
+    "predefined": {
+      "title": "Предопределённые значения"
+    },
+    "prefer_go": {
+      "title": "Предпочитать Go"
+    },
+    "preferred_by": {
+      "title": "Предпочтительные источники"
+    },
+    "priority": {
+      "title": "Приоритет"
+    },
+    "private_key": {
+      "title": "Закрытый ключ",
+      "description": "Закрытый ключ. Не публикуйте его и не записывайте в логи."
+    },
+    "private_key_passphrase": {
+      "title": "Парольная фраза закрытого ключа"
+    },
+    "private_key_path": {
+      "title": "Путь к закрытому ключу"
+    },
+    "process_name": {
+      "title": "Имя процесса"
+    },
+    "process_path": {
+      "title": "Путь к процессу"
+    },
+    "process_path_regex": {
+      "title": "Регулярное выражение пути к процессу"
+    },
+    "product_id": {
+      "title": "Идентификатор продукта"
+    },
+    "profile": {
+      "title": "Профиль"
+    },
+    "promote": {
+      "title": "Повышение"
+    },
+    "propagation_delay": {
+      "title": "Задержка распространения"
+    },
+    "propagation_timeout": {
+      "title": "Тайм-аут распространения"
+    },
+    "protect_path": {
+      "title": "Путь защиты сокета"
+    },
+    "protocol": {
+      "title": "Протокол"
+    },
+    "provider": {
+      "title": "Поставщик"
+    },
+    "psk": {
+      "title": "Предварительно согласованный ключ"
+    },
+    "public_key": {
+      "title": "Открытый ключ",
+      "description": "Открытый ключ."
+    },
+    "pull_filters": {
+      "title": "Фильтры полученных параметров"
+    },
+    "push": {
+      "title": "Передаваемые параметры"
+    },
+    "query_client_subnet": {
+      "title": "Запрос подсети клиента"
+    },
+    "query_dnssec": {
+      "title": "Запрос DNSSEC"
+    },
+    "query_server_name": {
+      "title": "Имя сервера запроса"
+    },
+    "query_type": {
+      "title": "Тип запроса"
+    },
+    "queue_length": {
+      "title": "Длина очереди"
+    },
+    "quic": {
+      "title": "QUIC"
+    },
+    "quic_congestion_control": {
+      "title": "Управление перегрузкой QUIC"
+    },
+    "quic_session_receive_window": {
+      "title": "Окно приёма сессии QUIC"
+    },
+    "race": {
+      "title": "Параллельное соревнование"
+    },
+    "rcode": {
+      "title": "Код ответа DNS"
+    },
+    "rdrc_timeout": {
+      "title": "Тайм-аут RDRC"
+    },
+    "reality": {
+      "title": "REALITY"
+    },
+    "realm": {
+      "title": "Область"
+    },
+    "realm_id": {
+      "title": "Идентификатор области"
+    },
+    "reconnect_timeout": {
+      "title": "Тайм-аут переподключения"
+    },
+    "record_fragment": {
+      "title": "Фрагментация записей"
+    },
+    "redirect_gateway": {
+      "title": "Перенаправить шлюз"
+    },
+    "redirect_gateway_flags": {
+      "title": "Флаги перенаправления шлюза"
+    },
+    "redirect_private": {
+      "title": "Перенаправить частные сети"
+    },
+    "region": {
+      "title": "Регион"
+    },
+    "region_id": {
+      "title": "Идентификатор региона"
+    },
+    "relay_server_port": {
+      "title": "Порт сервера ретрансляции"
+    },
+    "relay_server_static_endpoints": {
+      "title": "Статические узлы сервера ретрансляции"
+    },
+    "remote": {
+      "title": "Удалённый узел"
+    },
+    "remote_certificate_eku": {
+      "title": "Расширенное назначение удалённого сертификата"
+    },
+    "remote_certificate_ku": {
+      "title": "Назначение ключа удалённого сертификата"
+    },
+    "remote_certificate_tls": {
+      "title": "Роль TLS удалённого сертификата"
+    },
+    "remote_port": {
+      "title": "Удалённый порт"
+    },
+    "remote_random": {
+      "title": "Случайный выбор удалённого сервера"
+    },
+    "remove_client_subnet": {
+      "title": "Удалить подсеть клиента"
+    },
+    "renegotiate_bytes": {
+      "title": "Объём данных до пересогласования"
+    },
+    "renegotiate_disabled": {
+      "title": "Отключить пересогласование"
+    },
+    "renegotiate_interval": {
+      "title": "Интервал пересогласования"
+    },
+    "renegotiate_packets": {
+      "title": "Число пакетов до пересогласования"
+    },
+    "replay_window": {
+      "title": "Окно защиты от повторов"
+    },
+    "replay_window_time": {
+      "title": "Время окна защиты от повторов"
+    },
+    "reported_os": {
+      "title": "Сообщаемая ОС"
+    },
+    "request_type": {
+      "title": "Тип запроса"
+    },
+    "requested_validity": {
+      "title": "Запрошенный срок действия"
+    },
+    "reserved": {
+      "title": "Зарезервированные значения"
+    },
+    "resolve_domains": {
+      "title": "Разрешаемые домены"
+    },
+    "resolvers": {
+      "title": "Резолверы"
+    },
+    "response_answer": {
+      "title": "Секция ответов DNS"
+    },
+    "response_extra": {
+      "title": "Дополнительная секция DNS"
+    },
+    "response_ns": {
+      "title": "Секция NS ответа DNS"
+    },
+    "response_rcode": {
+      "title": "Код ответа DNS"
+    },
+    "reuse": {
+      "title": "Повторное использование"
+    },
+    "reuse_addr": {
+      "title": "Повторное использование адреса"
+    },
+    "reverse_mapping": {
+      "title": "Обратное сопоставление"
+    },
+    "rewrite_host": {
+      "title": "Перезапись хоста"
+    },
+    "rewrite_ttl": {
+      "title": "Перезапись TTL"
+    },
+    "route": {
+      "title": "Маршрутизация"
+    },
+    "route_address": {
+      "title": "Маршрутизируемые адреса"
+    },
+    "route_address_set": {
+      "title": "Наборы маршрутизируемых адресов"
+    },
+    "route_exclude_address": {
+      "title": "Исключённые адреса маршрутизации"
+    },
+    "route_exclude_address_set": {
+      "title": "Наборы исключённых адресов маршрутизации"
+    },
+    "route_gateway": {
+      "title": "Шлюз маршрута"
+    },
+    "route_metric": {
+      "title": "Метрика маршрута"
+    },
+    "route_no_pull": {
+      "title": "Не принимать маршруты сервера"
+    },
+    "routes": {
+      "title": "Маршруты"
+    },
+    "routing_mark": {
+      "title": "Метка маршрутизации"
+    },
+    "rule_set": {
+      "title": "Набор правил"
+    },
+    "rule_set_ip_cidr_match_source": {
+      "title": "Сопоставлять CIDR набора правил с источником"
+    },
+    "rules": {
+      "title": "Правила"
+    },
+    "safety_margin": {
+      "title": "Запас безопасности"
+    },
+    "search_domains": {
+      "title": "Поисковые домены"
+    },
+    "secret": {
+      "title": "Секрет"
+    },
+    "secret_path": {
+      "title": "Путь к секрету"
+    },
+    "security": {
+      "title": "Безопасность"
+    },
+    "security_token": {
+      "title": "Токен безопасности"
+    },
+    "serial": {
+      "title": "Серийный номер"
+    },
+    "server": {
+      "title": "Сервер",
+      "description": "Адрес удалённого сервера. Формат зависит от протокола."
+    },
+    "server_name": {
+      "title": "Имя сервера"
+    },
+    "server_name_type": {
+      "title": "Тип имени сервера"
+    },
+    "server_port": {
+      "title": "Порт сервера",
+      "description": "Порт удалённого сервера."
+    },
+    "server_ports": {
+      "title": "Порты сервера"
+    },
+    "server_url": {
+      "title": "URL сервера"
+    },
+    "servers": {
+      "title": "Серверы"
+    },
+    "service": {
+      "title": "Служба"
+    },
+    "service_name": {
+      "title": "Имя службы"
+    },
+    "services": {
+      "title": "Службы"
+    },
+    "set_system_proxy": {
+      "title": "Установить системный прокси"
+    },
+    "short_id": {
+      "title": "Короткий идентификатор"
+    },
+    "sni": {
+      "title": "SNI"
+    },
+    "sniffer": {
+      "title": "Анализатор протоколов"
+    },
+    "source_hostname": {
+      "title": "Имя хоста источника"
+    },
+    "source_ip_cidr": {
+      "title": "IP-сети источника CIDR"
+    },
+    "source_ip_is_private": {
+      "title": "Частный IP источника"
+    },
+    "source_mac_address": {
+      "title": "MAC-адрес источника"
+    },
+    "source_port": {
+      "title": "Порт источника"
+    },
+    "source_port_range": {
+      "title": "Диапазон портов источника"
+    },
+    "speculative": {
+      "title": "Спекулятивное выполнение"
+    },
+    "spoof": {
+      "title": "Подмена"
+    },
+    "spoof_method": {
+      "title": "Метод подмены"
+    },
+    "ssh_server": {
+      "title": "SSH-сервер"
+    },
+    "stack": {
+      "title": "Сетевой стек"
+    },
+    "state_directory": {
+      "title": "Каталог состояния"
+    },
+    "static_challenge": {
+      "title": "Статический запрос аутентификации"
+    },
+    "static_challenge_echo": {
+      "title": "Показывать ответ на статический запрос"
+    },
+    "static_key": {
+      "title": "Статический ключ"
+    },
+    "static_key_path": {
+      "title": "Путь к статическому ключу"
+    },
+    "stats": {
+      "title": "Статистика"
+    },
+    "status_code": {
+      "title": "Код состояния"
+    },
+    "store": {
+      "title": "Хранилище"
+    },
+    "store_dns": {
+      "title": "Сохранять DNS"
+    },
+    "store_fakeip": {
+      "title": "Сохранять FakeIP"
+    },
+    "strategy": {
+      "title": "Стратегия"
+    },
+    "stream_receive_window": {
+      "title": "Окно приёма потока"
+    },
+    "strict_mode": {
+      "title": "Строгий режим"
+    },
+    "strict_route": {
+      "title": "Строгая маршрутизация"
+    },
+    "stun": {
+      "title": "STUN"
+    },
+    "stun_domain_resolver": {
+      "title": "Резолвер доменов STUN"
+    },
+    "stun_servers": {
+      "title": "STUN-серверы"
+    },
+    "subdomain": {
+      "title": "Поддомен"
+    },
+    "submission_key": {
+      "title": "Ключ отправки"
+    },
+    "system": {
+      "title": "Системный режим"
+    },
+    "system_interface": {
+      "title": "Системный интерфейс"
+    },
+    "system_interface_mtu": {
+      "title": "MTU системного интерфейса"
+    },
+    "system_interface_name": {
+      "title": "Имя системного интерфейса"
+    },
+    "system_trust_disabled": {
+      "title": "Отключить системное доверие"
+    },
+    "tag": {
+      "title": "Тег",
+      "description": "Идентификатор объекта внутри конфигурации sing-box."
+    },
+    "taildrop_directory": {
+      "title": "Каталог Taildrop"
+    },
+    "tcp_fast_open": {
+      "title": "TCP Fast Open"
+    },
+    "tcp_keep_alive": {
+      "title": "TCP Keepalive"
+    },
+    "tcp_keep_alive_enabled": {
+      "title": "Включить TCP Keepalive"
+    },
+    "tcp_keep_alive_interval": {
+      "title": "Интервал TCP Keepalive"
+    },
+    "tcp_multi_path": {
+      "title": "Multipath TCP"
+    },
+    "text": {
+      "title": "Текст"
+    },
+    "timeout": {
+      "title": "Тайм-аут"
+    },
+    "timestamp": {
+      "title": "Метка времени"
+    },
+    "tls": {
+      "title": "TLS"
+    },
+    "tls_fragment": {
+      "title": "Фрагментация TLS"
+    },
+    "tls_fragment_fallback_delay": {
+      "title": "Задержка резервной фрагментации TLS"
+    },
+    "tls_record_fragment": {
+      "title": "Фрагментация записей TLS"
+    },
+    "tls_spoof": {
+      "title": "Подмена TLS"
+    },
+    "tls_spoof_method": {
+      "title": "Метод подмены TLS"
+    },
+    "tls_timeout": {
+      "title": "Тайм-аут TLS"
+    },
+    "tncc": {
+      "title": "TNCC"
+    },
+    "token": {
+      "title": "Токен"
+    },
+    "tolerance": {
+      "title": "Допуск"
+    },
+    "topology": {
+      "title": "Топология"
+    },
+    "torrc": {
+      "title": "Конфигурация Tor"
+    },
+    "trace_back": {
+      "title": "Обратная трассировка"
+    },
+    "transport": {
+      "title": "Транспорт"
+    },
+    "trojan_interval": {
+      "title": "Интервал Trojan"
+    },
+    "ttl": {
+      "title": "TTL"
+    },
+    "tunnel_dialer": {
+      "title": "Исходящее подключение туннеля"
+    },
+    "type": {
+      "title": "Тип",
+      "description": "Тип объекта в конфигурации."
+    },
+    "udp_connect": {
+      "title": "Подключение UDP"
+    },
+    "udp_disable_domain_unmapping": {
+      "title": "Отключить обратное сопоставление домена UDP"
+    },
+    "udp_filtering": {
+      "title": "Фильтрация UDP"
+    },
+    "udp_fragment": {
+      "title": "Фрагментация UDP"
+    },
+    "udp_mapping": {
+      "title": "Сопоставление UDP"
+    },
+    "udp_nat_max": {
+      "title": "Максимум записей UDP NAT"
+    },
+    "udp_over_stream": {
+      "title": "UDP поверх потока"
+    },
+    "udp_over_tcp": {
+      "title": "UDP поверх TCP"
+    },
+    "udp_relay_mode": {
+      "title": "Режим ретрансляции UDP"
+    },
+    "udp_timeout": {
+      "title": "Тайм-аут UDP"
+    },
+    "up": {
+      "title": "Исходящая скорость"
+    },
+    "up_mbps": {
+      "title": "Исходящая скорость, Мбит/с"
+    },
+    "update_interval": {
+      "title": "Интервал обновления"
+    },
+    "url": {
+      "title": "URL"
+    },
+    "user": {
+      "title": "Пользователь"
+    },
+    "user_agent": {
+      "title": "User-Agent"
+    },
+    "user_id": {
+      "title": "Идентификатор пользователя"
+    },
+    "userkey": {
+      "title": "Ключ пользователя"
+    },
+    "username": {
+      "title": "Имя пользователя",
+      "description": "Имя пользователя для аутентификации."
+    },
+    "users": {
+      "title": "Пользователи"
+    },
+    "utls": {
+      "title": "uTLS"
+    },
+    "uuid": {
+      "title": "UUID"
+    },
+    "v2ray_api": {
+      "title": "V2Ray API"
+    },
+    "value": {
+      "title": "Значение"
+    },
+    "vendor_id": {
+      "title": "Идентификатор поставщика"
+    },
+    "verify_client_certificate": {
+      "title": "Проверять сертификат клиента"
+    },
+    "verify_client_endpoint": {
+      "title": "Узел проверки клиента"
+    },
+    "verify_client_url": {
+      "title": "URL проверки клиента"
+    },
+    "version": {
+      "title": "Версия"
+    },
+    "version_max": {
+      "title": "Максимальная версия"
+    },
+    "version_min": {
+      "title": "Минимальная версия"
+    },
+    "wifi_bssid": {
+      "title": "BSSID Wi-Fi"
+    },
+    "wifi_ssid": {
+      "title": "SSID Wi-Fi"
+    },
+    "wildcard_sni": {
+      "title": "SNI с подстановочным символом"
+    },
+    "workers": {
+      "title": "Рабочие потоки"
+    },
+    "wrapper_path": {
+      "title": "Путь к обёртке"
+    },
+    "write_to_system": {
+      "title": "Записывать в системные настройки"
+    },
+    "xml_post_disabled": {
+      "title": "Отключить XML POST"
+    },
+    "zero_rtt_handshake": {
+      "title": "Рукопожатие 0-RTT"
+    },
+    "zone_token": {
+      "title": "Токен зоны"
+    }
+  },
+  "endpoints": {
+    "openconnect": {
+      "title": "OpenConnect",
+      "fields": {
+        "server": {
+          "title": "HTTPS-адрес VPN-сервера"
+        },
+        "flavor": {
+          "title": "Тип сервера OpenConnect"
+        },
+        "auth_group": {
+          "title": "Группа авторизации"
+        },
+        "tls.insecure": {
+          "title": "Не проверять TLS-сертификат"
+        }
+      }
+    },
+    "openvpn-client": {
+      "title": "OpenVPN (клиент)",
+      "fields": {
+        "server": {
+          "title": "Сервер OpenVPN"
+        },
+        "server_port": {
+          "title": "Порт OpenVPN"
+        },
+        "route_no_pull": {
+          "title": "Не принимать маршруты от сервера"
+        }
+      }
+    },
+    "openvpn-server": {
+      "title": "OpenVPN (сервер)"
+    },
+    "tailscale": {
+      "title": "Tailscale"
+    },
+    "wireguard": {
+      "title": "WireGuard",
+      "fields": {
+        "address": {
+          "title": "Локальные IP-адреса туннеля"
+        },
+        "private_key": {
+          "title": "Закрытый ключ WireGuard"
+        },
+        "peers[].address": {
+          "title": "Адрес сервера пира"
+        },
+        "peers[].public_key": {
+          "title": "Открытый ключ пира"
+        },
+        "peers[].pre_shared_key": {
+          "title": "Общий секретный ключ пира"
+        }
+      }
+    }
+  },
+  "inbounds": {
+    "anytls": {
+      "title": "AnyTLS"
+    },
+    "cloudflared": {
+      "title": "Cloudflare Tunnel"
+    },
+    "direct": {
+      "title": "Прямое подключение"
+    },
+    "http": {
+      "title": "HTTP"
+    },
+    "hysteria": {
+      "title": "Hysteria"
+    },
+    "hysteria2": {
+      "title": "Hysteria2"
+    },
+    "mixed": {
+      "title": "HTTP/SOCKS (смешанный)"
+    },
+    "naive": {
+      "title": "NaiveProxy"
+    },
+    "redirect": {
+      "title": "Перенаправление"
+    },
+    "shadowsocks": {
+      "title": "Shadowsocks"
+    },
+    "shadowtls": {
+      "title": "ShadowTLS"
+    },
+    "snell": {
+      "title": "Snell"
+    },
+    "socks": {
+      "title": "SOCKS"
+    },
+    "tproxy": {
+      "title": "TProxy"
+    },
+    "trojan": {
+      "title": "Trojan"
+    },
+    "tuic": {
+      "title": "TUIC"
+    },
+    "tun": {
+      "title": "TUN"
+    },
+    "vless": {
+      "title": "VLESS"
+    },
+    "vmess": {
+      "title": "VMess"
+    }
+  },
+  "outbounds": {
+    "anytls": {
+      "title": "AnyTLS"
+    },
+    "block": {
+      "title": "Блокировка"
+    },
+    "bridge": {
+      "title": "Мост"
+    },
+    "direct": {
+      "title": "Прямое подключение"
+    },
+    "http": {
+      "title": "HTTP"
+    },
+    "hysteria": {
+      "title": "Hysteria"
+    },
+    "hysteria2": {
+      "title": "Hysteria2"
+    },
+    "naive": {
+      "title": "NaiveProxy"
+    },
+    "selector": {
+      "title": "Выбор выхода"
+    },
+    "shadowsocks": {
+      "title": "Shadowsocks"
+    },
+    "shadowtls": {
+      "title": "ShadowTLS"
+    },
+    "snell": {
+      "title": "Snell"
+    },
+    "socks": {
+      "title": "SOCKS"
+    },
+    "ssh": {
+      "title": "SSH"
+    },
+    "tor": {
+      "title": "Tor"
+    },
+    "trojan": {
+      "title": "Trojan"
+    },
+    "tuic": {
+      "title": "TUIC"
+    },
+    "urltest": {
+      "title": "Проверка URL"
+    },
+    "vless": {
+      "title": "VLESS"
+    },
+    "vmess": {
+      "title": "VMess"
+    }
+  }
+}
