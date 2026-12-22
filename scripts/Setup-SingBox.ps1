@@ -15,7 +15,7 @@ if ([string]::IsNullOrWhiteSpace($Root)) {
         if ([string]::IsNullOrWhiteSpace($scriptPath)) {
             throw 'Cannot determine the script directory; specify -Root explicitly.'
         }
-        $scriptDirectory = Split-Path -LiteralPath $scriptPath -Parent
+        $scriptDirectory = [System.IO.Path]::GetDirectoryName($scriptPath)
     }
     $Root = Join-Path $scriptDirectory '..\artifacts\sing-box'
 }
