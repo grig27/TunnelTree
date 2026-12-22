@@ -1,0 +1,1980 @@
+{
+  "format_version": 1,
+  "language": "en-US",
+  "groups": {
+    "connection": "Connection",
+    "authentication": "Authentication",
+    "routing": "Routing",
+    "security": "Security",
+    "advanced": "Advanced",
+    "transport": "Transport",
+    "logging": "Logging",
+    "dns": "DNS",
+    "general": "General",
+    "peers": "Peers"
+  },
+  "common": {
+    "$schema": {
+      "title": "JSON Schema"
+    },
+    "accept_default_resolvers": {
+      "title": "Accept default resolvers"
+    },
+    "accept_routes": {
+      "title": "Accept routes"
+    },
+    "accept_search_domain": {
+      "title": "Accept search domain"
+    },
+    "access_control_allow_origin": {
+      "title": "Access control allow origin"
+    },
+    "access_control_allow_private_network": {
+      "title": "Access control allow private network"
+    },
+    "access_key_id": {
+      "title": "Access key ID"
+    },
+    "access_key_secret": {
+      "title": "Access key secret"
+    },
+    "account_key": {
+      "title": "Account key"
+    },
+    "action": {
+      "title": "Action"
+    },
+    "address": {
+      "title": "Address"
+    },
+    "addresses": {
+      "title": "Addresses"
+    },
+    "advertise_exit_node": {
+      "title": "Advertise exit node"
+    },
+    "advertise_routes": {
+      "title": "Advertise routes"
+    },
+    "advertise_tags": {
+      "title": "Advertise tags"
+    },
+    "allow_compression": {
+      "title": "Allow compression"
+    },
+    "allow_insecure_crypto": {
+      "title": "Allow insecure crypto"
+    },
+    "allowed_ips": {
+      "title": "Allowed ips"
+    },
+    "alpn": {
+      "title": "ALPN"
+    },
+    "alterId": {
+      "title": "Alter ID"
+    },
+    "alter_id": {
+      "title": "Alter ID"
+    },
+    "alternative_http_port": {
+      "title": "Alternative HTTP port"
+    },
+    "alternative_tls_port": {
+      "title": "Alternative TLS port"
+    },
+    "answer": {
+      "title": "Answer"
+    },
+    "api_token": {
+      "title": "API token"
+    },
+    "auth": {
+      "title": "Auth"
+    },
+    "auth_group": {
+      "title": "Auth group"
+    },
+    "auth_key": {
+      "title": "Auth key"
+    },
+    "auth_retry": {
+      "title": "Auth retry"
+    },
+    "auth_str": {
+      "title": "Auth str"
+    },
+    "auth_timeout": {
+      "title": "Auth timeout"
+    },
+    "auth_user": {
+      "title": "Auth user"
+    },
+    "authenticated_length": {
+      "title": "Authenticated length"
+    },
+    "auto_detect_interface": {
+      "title": "Auto detect interface"
+    },
+    "auto_redirect": {
+      "title": "Auto redirect"
+    },
+    "auto_redirect_input_mark": {
+      "title": "Auto redirect input mark"
+    },
+    "auto_redirect_iproute2_fallback_rule_index": {
+      "title": "Auto redirect iproute2 fallback rule index"
+    },
+    "auto_redirect_nfqueue": {
+      "title": "Auto redirect NFQUEUE"
+    },
+    "auto_redirect_output_mark": {
+      "title": "Auto redirect output mark"
+    },
+    "auto_redirect_reset_mark": {
+      "title": "Auto redirect reset mark"
+    },
+    "auto_route": {
+      "title": "Auto route"
+    },
+    "base_mtu": {
+      "title": "Base MTU"
+    },
+    "bbr_profile": {
+      "title": "BBR profile"
+    },
+    "bind_address_no_port": {
+      "title": "Bind address no port"
+    },
+    "bind_interface": {
+      "title": "Bind interface"
+    },
+    "block_ipv6": {
+      "title": "Block IPv6"
+    },
+    "block_outside_dns": {
+      "title": "Block outside DNS"
+    },
+    "bridge_name": {
+      "title": "Bridge name"
+    },
+    "brutal": {
+      "title": "Brutal"
+    },
+    "brutal_debug": {
+      "title": "Brutal debug"
+    },
+    "bus_id": {
+      "title": "Bus ID"
+    },
+    "bypass_domain": {
+      "title": "Bypass domain"
+    },
+    "cache_capacity": {
+      "title": "Cache capacity"
+    },
+    "cache_file": {
+      "title": "Cache file"
+    },
+    "cache_id": {
+      "title": "Cache ID"
+    },
+    "cache_path": {
+      "title": "Cache path"
+    },
+    "certificate": {
+      "title": "Certificate"
+    },
+    "certificate_authority": {
+      "title": "Certificate authority"
+    },
+    "certificate_authority_path": {
+      "title": "Certificate authority path"
+    },
+    "certificate_directory_path": {
+      "title": "Certificate directory path"
+    },
+    "certificate_path": {
+      "title": "Certificate path"
+    },
+    "certificate_profile": {
+      "title": "Certificate profile"
+    },
+    "certificate_provider": {
+      "title": "Certificate provider"
+    },
+    "certificate_providers": {
+      "title": "Certificate providers"
+    },
+    "certificate_public_key_sha256": {
+      "title": "Certificate public key SHA256"
+    },
+    "certificates": {
+      "title": "Certificates"
+    },
+    "check_virtual_desktop": {
+      "title": "Check virtual desktop"
+    },
+    "cipher": {
+      "title": "Cipher"
+    },
+    "cipher_suites": {
+      "title": "Cipher suites"
+    },
+    "clash_api": {
+      "title": "Clash API"
+    },
+    "clash_mode": {
+      "title": "Clash mode"
+    },
+    "client": {
+      "title": "Client"
+    },
+    "client_authentication": {
+      "title": "Client authentication"
+    },
+    "client_certificate": {
+      "title": "Client certificate"
+    },
+    "client_certificate_path": {
+      "title": "Client certificate path"
+    },
+    "client_certificate_public_key_sha256": {
+      "title": "Client certificate public key SHA256"
+    },
+    "client_key": {
+      "title": "Client key"
+    },
+    "client_key_password": {
+      "title": "Client key password"
+    },
+    "client_key_path": {
+      "title": "Client key path"
+    },
+    "client_metadata": {
+      "title": "Client metadata"
+    },
+    "client_name": {
+      "title": "Client name"
+    },
+    "client_name_type": {
+      "title": "Client name type"
+    },
+    "client_subnet": {
+      "title": "Client subnet"
+    },
+    "client_version": {
+      "title": "Client version"
+    },
+    "compression": {
+      "title": "Compression"
+    },
+    "compression_disabled": {
+      "title": "Compression disabled"
+    },
+    "compression_lzo": {
+      "title": "Compression LZO"
+    },
+    "compression_mode": {
+      "title": "Compression mode"
+    },
+    "config": {
+      "title": "Config"
+    },
+    "config_path": {
+      "title": "Config path"
+    },
+    "congestion_control": {
+      "title": "Congestion control"
+    },
+    "connect_timeout": {
+      "title": "Connect timeout"
+    },
+    "connection_receive_window": {
+      "title": "Connection receive window"
+    },
+    "content": {
+      "title": "Content"
+    },
+    "control_dialer": {
+      "title": "Control dialer"
+    },
+    "control_url": {
+      "title": "Control URL"
+    },
+    "control_wrap": {
+      "title": "Control wrap"
+    },
+    "cookie": {
+      "title": "Cookie"
+    },
+    "counter": {
+      "title": "Counter"
+    },
+    "crl_path": {
+      "title": "CRL path"
+    },
+    "csd": {
+      "title": "CSD"
+    },
+    "curve_preferences": {
+      "title": "Curve preferences"
+    },
+    "dashboard": {
+      "title": "Dashboard"
+    },
+    "data_ciphers": {
+      "title": "Data ciphers"
+    },
+    "data_ciphers_fallback": {
+      "title": "Data ciphers fallback"
+    },
+    "data_directory": {
+      "title": "Data directory"
+    },
+    "datagram_version": {
+      "title": "Datagram version"
+    },
+    "debug": {
+      "title": "Debug"
+    },
+    "default": {
+      "title": "Default"
+    },
+    "default_domain_resolver": {
+      "title": "Default domain resolver"
+    },
+    "default_fallback_delay": {
+      "title": "Default fallback delay"
+    },
+    "default_fallback_network_type": {
+      "title": "Default fallback network type"
+    },
+    "default_http_client": {
+      "title": "Default HTTP client"
+    },
+    "default_interface": {
+      "title": "Default interface"
+    },
+    "default_interface_address": {
+      "title": "Default interface address"
+    },
+    "default_mark": {
+      "title": "Default mark"
+    },
+    "default_mode": {
+      "title": "Default mode"
+    },
+    "default_network_strategy": {
+      "title": "Default network strategy"
+    },
+    "default_network_type": {
+      "title": "Default network type"
+    },
+    "default_server_name": {
+      "title": "Default server name"
+    },
+    "destinations": {
+      "title": "Destinations"
+    },
+    "detour": {
+      "title": "Detour",
+      "description": "Tag of the outbound used for the outgoing connection."
+    },
+    "device_id": {
+      "title": "Device ID"
+    },
+    "device_type": {
+      "title": "Device type"
+    },
+    "device_unique_id": {
+      "title": "Device unique ID"
+    },
+    "devices": {
+      "title": "Devices"
+    },
+    "dhcp_lease_files": {
+      "title": "Dhcp lease files"
+    },
+    "dhcp_options": {
+      "title": "Dhcp options"
+    },
+    "direction": {
+      "title": "Direction"
+    },
+    "directory": {
+      "title": "Directory"
+    },
+    "disable_cache": {
+      "title": "Disable cache"
+    },
+    "disable_chrome_parrot": {
+      "title": "Disable chrome parrot"
+    },
+    "disable_expire": {
+      "title": "Disable expire"
+    },
+    "disable_forwarding": {
+      "title": "Disable forwarding"
+    },
+    "disable_http_challenge": {
+      "title": "Disable HTTP challenge"
+    },
+    "disable_optimistic_cache": {
+      "title": "Disable optimistic cache"
+    },
+    "disable_path_mtu_discovery": {
+      "title": "Disable path MTU discovery"
+    },
+    "disable_pty": {
+      "title": "Disable PTY"
+    },
+    "disable_sftp": {
+      "title": "Disable SFTP"
+    },
+    "disable_sni": {
+      "title": "Disable SNI"
+    },
+    "disable_tcp_keep_alive": {
+      "title": "Disable TCP keep alive"
+    },
+    "disable_tls_alpn_challenge": {
+      "title": "Disable TLS ALPN challenge"
+    },
+    "disable_version_fallback": {
+      "title": "Disable version fallback"
+    },
+    "disabled": {
+      "title": "Disabled"
+    },
+    "dns": {
+      "title": "DNS"
+    },
+    "dns01_challenge": {
+      "title": "DNS-01 challenge"
+    },
+    "dns_address": {
+      "title": "DNS address"
+    },
+    "dns_mode": {
+      "title": "DNS mode"
+    },
+    "dns_servers": {
+      "title": "DNS servers"
+    },
+    "dnssec": {
+      "title": "DNSSEC"
+    },
+    "domain": {
+      "title": "Domain"
+    },
+    "domain_keyword": {
+      "title": "Domain keyword"
+    },
+    "domain_regex": {
+      "title": "Domain regex"
+    },
+    "domain_resolver": {
+      "title": "Domain resolver"
+    },
+    "domain_suffix": {
+      "title": "Domain suffix"
+    },
+    "down": {
+      "title": "Down"
+    },
+    "down_mbps": {
+      "title": "Down Mbps"
+    },
+    "download_url": {
+      "title": "Download URL"
+    },
+    "dpd_interval": {
+      "title": "DPD interval"
+    },
+    "dtls_local_port": {
+      "title": "DTLS local port"
+    },
+    "duplicate_cn": {
+      "title": "Duplicate CN"
+    },
+    "early_data_header_name": {
+      "title": "Early data header name"
+    },
+    "ech": {
+      "title": "ECH"
+    },
+    "edge_ip_version": {
+      "title": "Edge IP version"
+    },
+    "email": {
+      "title": "Email"
+    },
+    "enabled": {
+      "title": "Enabled"
+    },
+    "endpoint": {
+      "title": "Endpoint"
+    },
+    "endpoints": {
+      "title": "Endpoints"
+    },
+    "engine": {
+      "title": "Engine"
+    },
+    "ephemeral": {
+      "title": "Ephemeral"
+    },
+    "exclude_interface": {
+      "title": "Exclude interface"
+    },
+    "exclude_mac_address": {
+      "title": "Exclude MAC address"
+    },
+    "exclude_mptcp": {
+      "title": "Exclude MPTCP"
+    },
+    "exclude_package": {
+      "title": "Exclude package"
+    },
+    "exclude_uid": {
+      "title": "Exclude UID"
+    },
+    "exclude_uid_range": {
+      "title": "Exclude UID range"
+    },
+    "executable_path": {
+      "title": "Executable path"
+    },
+    "exit_node": {
+      "title": "Exit node"
+    },
+    "exit_node_allow_lan_access": {
+      "title": "Exit node allow LAN access"
+    },
+    "experimental": {
+      "title": "Experimental"
+    },
+    "explicit_exit_notify": {
+      "title": "Explicit exit notify"
+    },
+    "external_account": {
+      "title": "External account"
+    },
+    "external_auth_disabled": {
+      "title": "External auth disabled"
+    },
+    "external_controller": {
+      "title": "External controller"
+    },
+    "external_ui": {
+      "title": "External UI"
+    },
+    "external_ui_download_detour": {
+      "title": "External UI download detour"
+    },
+    "external_ui_download_url": {
+      "title": "External UI download URL"
+    },
+    "extra": {
+      "title": "Extra"
+    },
+    "extra_args": {
+      "title": "Extra args"
+    },
+    "extra_headers": {
+      "title": "Extra headers"
+    },
+    "fallback": {
+      "title": "Fallback"
+    },
+    "fallback_delay": {
+      "title": "Fallback delay"
+    },
+    "fallback_for_alpn": {
+      "title": "Fallback for ALPN"
+    },
+    "fallback_network_type": {
+      "title": "Fallback network type"
+    },
+    "final": {
+      "title": "Final"
+    },
+    "find_neighbor": {
+      "title": "Find neighbor"
+    },
+    "find_process": {
+      "title": "Find process"
+    },
+    "fingerprint": {
+      "title": "Fingerprint"
+    },
+    "flavor": {
+      "title": "Flavor"
+    },
+    "flow": {
+      "title": "Flow"
+    },
+    "force_cookie": {
+      "title": "Force cookie"
+    },
+    "form_entries": {
+      "title": "Form entries"
+    },
+    "form_id": {
+      "title": "Form ID"
+    },
+    "format": {
+      "title": "Format"
+    },
+    "fortinet_host_check": {
+      "title": "Fortinet host check"
+    },
+    "fragment": {
+      "title": "Fragment"
+    },
+    "fragment_fallback_delay": {
+      "title": "Fragment fallback delay"
+    },
+    "gc_percent": {
+      "title": "GC percent"
+    },
+    "global_padding": {
+      "title": "Global padding"
+    },
+    "grace_period": {
+      "title": "Grace period"
+    },
+    "groups": {
+      "title": "Groups"
+    },
+    "ha_connections": {
+      "title": "HA connections"
+    },
+    "handshake": {
+      "title": "Handshake"
+    },
+    "handshake_for_server_name": {
+      "title": "Handshake for server name"
+    },
+    "handshake_timeout": {
+      "title": "Handshake timeout"
+    },
+    "handshake_window": {
+      "title": "Handshake window"
+    },
+    "headers": {
+      "title": "Headers"
+    },
+    "heartbeat": {
+      "title": "Heartbeat"
+    },
+    "hip": {
+      "title": "HIP"
+    },
+    "home": {
+      "title": "Home"
+    },
+    "hop_interval": {
+      "title": "Hop interval"
+    },
+    "hop_interval_max": {
+      "title": "Hop interval max"
+    },
+    "host": {
+      "title": "Host"
+    },
+    "host_key": {
+      "title": "Host key"
+    },
+    "host_key_algorithms": {
+      "title": "Host key algorithms"
+    },
+    "hostcheck": {
+      "title": "Hostcheck"
+    },
+    "hostname": {
+      "title": "Hostname"
+    },
+    "http_client": {
+      "title": "HTTP client"
+    },
+    "http_clients": {
+      "title": "HTTP clients"
+    },
+    "http_keepalive_disabled": {
+      "title": "HTTP keepalive disabled"
+    },
+    "http_proxy": {
+      "title": "HTTP proxy"
+    },
+    "idle_session_check_interval": {
+      "title": "Idle session check interval"
+    },
+    "idle_session_timeout": {
+      "title": "Idle session timeout"
+    },
+    "idle_timeout": {
+      "title": "Idle timeout"
+    },
+    "ignore_client_bandwidth": {
+      "title": "Ignore client bandwidth"
+    },
+    "inbound": {
+      "title": "Inbound"
+    },
+    "inbounds": {
+      "title": "Inbounds"
+    },
+    "include_android_user": {
+      "title": "Include android user"
+    },
+    "include_interface": {
+      "title": "Include interface"
+    },
+    "include_mac_address": {
+      "title": "Include MAC address"
+    },
+    "include_package": {
+      "title": "Include package"
+    },
+    "include_uid": {
+      "title": "Include UID"
+    },
+    "include_uid_range": {
+      "title": "Include UID range"
+    },
+    "inet4_bind_address": {
+      "title": "IPv4 bind address"
+    },
+    "inet4_range": {
+      "title": "IPv4 range"
+    },
+    "inet6_bind_address": {
+      "title": "IPv6 bind address"
+    },
+    "inet6_range": {
+      "title": "IPv6 range"
+    },
+    "initial_packet_size": {
+      "title": "Initial packet size"
+    },
+    "initial_path": {
+      "title": "Initial path"
+    },
+    "insecure": {
+      "title": "Insecure"
+    },
+    "insecure_concurrency": {
+      "title": "Insecure concurrency"
+    },
+    "interface": {
+      "title": "Interface"
+    },
+    "interface_address": {
+      "title": "Interface address"
+    },
+    "interface_name": {
+      "title": "Interface name"
+    },
+    "interrupt_exist_connections": {
+      "title": "Interrupt exist connections"
+    },
+    "interval": {
+      "title": "Interval"
+    },
+    "invert": {
+      "title": "Invert"
+    },
+    "ip_accept_any": {
+      "title": "IP accept any"
+    },
+    "ip_cidr": {
+      "title": "IP CIDR"
+    },
+    "ip_is_private": {
+      "title": "IP is private"
+    },
+    "ip_version": {
+      "title": "IP version"
+    },
+    "iproute2_rule_index": {
+      "title": "Iproute2 rule index"
+    },
+    "iproute2_table_index": {
+      "title": "Iproute2 table index"
+    },
+    "ipv6_disabled": {
+      "title": "IPv6 disabled"
+    },
+    "keep_alive_period": {
+      "title": "Keep alive period"
+    },
+    "kernel_rx": {
+      "title": "Kernel rx"
+    },
+    "kernel_tx": {
+      "title": "Kernel tx"
+    },
+    "kex_algorithm": {
+      "title": "KEX algorithm"
+    },
+    "key": {
+      "title": "Key"
+    },
+    "key_direction": {
+      "title": "Key direction"
+    },
+    "key_id": {
+      "title": "Key ID"
+    },
+    "key_path": {
+      "title": "Key path"
+    },
+    "key_type": {
+      "title": "Key type"
+    },
+    "level": {
+      "title": "Level"
+    },
+    "lifetime": {
+      "title": "Lifetime"
+    },
+    "listen": {
+      "title": "Listen"
+    },
+    "listen_port": {
+      "title": "Listen port",
+      "description": "Local listening port."
+    },
+    "local_hostname": {
+      "title": "Local hostname"
+    },
+    "log": {
+      "title": "Log"
+    },
+    "loopback_address": {
+      "title": "Loopback address"
+    },
+    "mac": {
+      "title": "MAC"
+    },
+    "mac_key": {
+      "title": "MAC key"
+    },
+    "machine_identification_enabled": {
+      "title": "Machine identification enabled"
+    },
+    "managed": {
+      "title": "Managed"
+    },
+    "masquerade": {
+      "title": "Masquerade"
+    },
+    "match_domain": {
+      "title": "Match domain"
+    },
+    "match_response": {
+      "title": "Match response"
+    },
+    "max_clients": {
+      "title": "Max clients"
+    },
+    "max_concurrent_streams": {
+      "title": "Max concurrent streams"
+    },
+    "max_connections": {
+      "title": "Max connections"
+    },
+    "max_early_data": {
+      "title": "Max early data"
+    },
+    "max_interval": {
+      "title": "Max interval"
+    },
+    "max_packet_size": {
+      "title": "Max packet size"
+    },
+    "max_realms": {
+      "title": "Max realms"
+    },
+    "max_stack": {
+      "title": "Max stack"
+    },
+    "max_streams": {
+      "title": "Max streams"
+    },
+    "max_threads": {
+      "title": "Max threads"
+    },
+    "max_time_difference": {
+      "title": "Max time difference"
+    },
+    "max_version": {
+      "title": "Max version"
+    },
+    "mca_certificate": {
+      "title": "MCA certificate"
+    },
+    "mca_certificate_path": {
+      "title": "MCA certificate path"
+    },
+    "mca_key": {
+      "title": "MCA key"
+    },
+    "mca_key_password": {
+      "title": "MCA key password"
+    },
+    "mca_key_path": {
+      "title": "MCA key path"
+    },
+    "memory_limit": {
+      "title": "Memory limit"
+    },
+    "mesh_psk": {
+      "title": "Mesh PSK"
+    },
+    "mesh_psk_file": {
+      "title": "Mesh PSK file"
+    },
+    "mesh_with": {
+      "title": "Mesh with"
+    },
+    "method": {
+      "title": "Method"
+    },
+    "min_idle_session": {
+      "title": "Min idle session"
+    },
+    "min_interval": {
+      "title": "Min interval"
+    },
+    "min_packet_size": {
+      "title": "Min packet size"
+    },
+    "min_streams": {
+      "title": "Min streams"
+    },
+    "min_version": {
+      "title": "Min version"
+    },
+    "mobile": {
+      "title": "Mobile"
+    },
+    "mode": {
+      "title": "Mode"
+    },
+    "mss_fix": {
+      "title": "MSS fix"
+    },
+    "mss_fix_disabled": {
+      "title": "MSS fix disabled"
+    },
+    "mss_fix_mode": {
+      "title": "MSS fix mode"
+    },
+    "mtu": {
+      "title": "MTU",
+      "description": "Maximum transmission unit, in bytes."
+    },
+    "multiplex": {
+      "title": "Multiplex"
+    },
+    "name": {
+      "title": "Name"
+    },
+    "neighbor_domain": {
+      "title": "Neighbor domain"
+    },
+    "netns": {
+      "title": "Netns"
+    },
+    "network": {
+      "title": "Network"
+    },
+    "network_interface_address": {
+      "title": "Network interface address"
+    },
+    "network_is_constrained": {
+      "title": "Network is constrained"
+    },
+    "network_is_expensive": {
+      "title": "Network is expensive"
+    },
+    "network_namespaces": {
+      "title": "Network namespaces"
+    },
+    "network_strategy": {
+      "title": "Network strategy"
+    },
+    "network_type": {
+      "title": "Network type"
+    },
+    "no_drop": {
+      "title": "No drop"
+    },
+    "no_udp": {
+      "title": "No UDP"
+    },
+    "ns": {
+      "title": "NS"
+    },
+    "ns_certificate_type": {
+      "title": "NS certificate type"
+    },
+    "ntp": {
+      "title": "NTP"
+    },
+    "obfs": {
+      "title": "Obfs"
+    },
+    "obfs_host": {
+      "title": "Obfs host"
+    },
+    "obfs_mode": {
+      "title": "Obfs mode"
+    },
+    "oom_killer": {
+      "title": "OOM killer"
+    },
+    "optimistic": {
+      "title": "Optimistic"
+    },
+    "origin_ca_key": {
+      "title": "Origin CA key"
+    },
+    "outbound": {
+      "title": "Outbound"
+    },
+    "outbounds": {
+      "title": "Outbounds"
+    },
+    "output": {
+      "title": "Output"
+    },
+    "override_address": {
+      "title": "Override address"
+    },
+    "override_android_vpn": {
+      "title": "Override android VPN"
+    },
+    "override_domain": {
+      "title": "Override domain"
+    },
+    "override_port": {
+      "title": "Override port"
+    },
+    "package_name": {
+      "title": "Package name"
+    },
+    "package_name_regex": {
+      "title": "Package name regex"
+    },
+    "packet_encoding": {
+      "title": "Packet encoding"
+    },
+    "padding": {
+      "title": "Padding"
+    },
+    "padding_scheme": {
+      "title": "Padding scheme"
+    },
+    "panic_on_fault": {
+      "title": "Panic on fault"
+    },
+    "password": {
+      "title": "Password",
+      "description": "Password for authentication."
+    },
+    "password_authentication_disabled": {
+      "title": "Password authentication disabled"
+    },
+    "path": {
+      "title": "Path"
+    },
+    "peer_address": {
+      "title": "Peer address"
+    },
+    "peer_address_ipv6": {
+      "title": "Peer address IPv6"
+    },
+    "peer_fingerprint": {
+      "title": "Peer fingerprint"
+    },
+    "peers": {
+      "title": "Peers"
+    },
+    "permit_without_stream": {
+      "title": "Permit without stream"
+    },
+    "persistent_keepalive_interval": {
+      "title": "Persistent keepalive interval"
+    },
+    "pfs": {
+      "title": "PFS"
+    },
+    "pid_file": {
+      "title": "PID file"
+    },
+    "pin": {
+      "title": "PIN"
+    },
+    "ping_interval": {
+      "title": "Ping interval"
+    },
+    "ping_restart": {
+      "title": "Ping restart"
+    },
+    "ping_restart_disabled": {
+      "title": "Ping restart disabled"
+    },
+    "ping_timeout": {
+      "title": "Ping timeout"
+    },
+    "platform": {
+      "title": "Platform"
+    },
+    "platform_version": {
+      "title": "Platform version"
+    },
+    "plugin": {
+      "title": "Plugin"
+    },
+    "plugin_opts": {
+      "title": "Plugin opts"
+    },
+    "port": {
+      "title": "Port"
+    },
+    "port_mapping": {
+      "title": "Port mapping"
+    },
+    "port_range": {
+      "title": "Port range"
+    },
+    "post_quantum": {
+      "title": "Post quantum"
+    },
+    "pre_shared_key": {
+      "title": "Pre shared key",
+      "description": "Pre-shared secret key."
+    },
+    "predefined": {
+      "title": "Predefined"
+    },
+    "prefer_go": {
+      "title": "Prefer go"
+    },
+    "preferred_by": {
+      "title": "Preferred by"
+    },
+    "priority": {
+      "title": "Priority"
+    },
+    "private_key": {
+      "title": "Private key",
+      "description": "Private key. Do not publish it or write it to logs."
+    },
+    "private_key_passphrase": {
+      "title": "Private key passphrase"
+    },
+    "private_key_path": {
+      "title": "Private key path"
+    },
+    "process_name": {
+      "title": "Process name"
+    },
+    "process_path": {
+      "title": "Process path"
+    },
+    "process_path_regex": {
+      "title": "Process path regex"
+    },
+    "product_id": {
+      "title": "Product ID"
+    },
+    "profile": {
+      "title": "Profile"
+    },
+    "promote": {
+      "title": "Promote"
+    },
+    "propagation_delay": {
+      "title": "Propagation delay"
+    },
+    "propagation_timeout": {
+      "title": "Propagation timeout"
+    },
+    "protect_path": {
+      "title": "Protect path"
+    },
+    "protocol": {
+      "title": "Protocol"
+    },
+    "provider": {
+      "title": "Provider"
+    },
+    "psk": {
+      "title": "PSK"
+    },
+    "public_key": {
+      "title": "Public key",
+      "description": "Public key."
+    },
+    "pull_filters": {
+      "title": "Pull filters"
+    },
+    "push": {
+      "title": "Push"
+    },
+    "query_client_subnet": {
+      "title": "Query client subnet"
+    },
+    "query_dnssec": {
+      "title": "Query DNSSEC"
+    },
+    "query_server_name": {
+      "title": "Query server name"
+    },
+    "query_type": {
+      "title": "Query type"
+    },
+    "queue_length": {
+      "title": "Queue length"
+    },
+    "quic": {
+      "title": "QUIC"
+    },
+    "quic_congestion_control": {
+      "title": "QUIC congestion control"
+    },
+    "quic_session_receive_window": {
+      "title": "QUIC session receive window"
+    },
+    "race": {
+      "title": "Race"
+    },
+    "rcode": {
+      "title": "RCODE"
+    },
+    "rdrc_timeout": {
+      "title": "RDRC timeout"
+    },
+    "reality": {
+      "title": "REALITY"
+    },
+    "realm": {
+      "title": "Realm"
+    },
+    "realm_id": {
+      "title": "Realm ID"
+    },
+    "reconnect_timeout": {
+      "title": "Reconnect timeout"
+    },
+    "record_fragment": {
+      "title": "Record fragment"
+    },
+    "redirect_gateway": {
+      "title": "Redirect gateway"
+    },
+    "redirect_gateway_flags": {
+      "title": "Redirect gateway flags"
+    },
+    "redirect_private": {
+      "title": "Redirect private"
+    },
+    "region": {
+      "title": "Region"
+    },
+    "region_id": {
+      "title": "Region ID"
+    },
+    "relay_server_port": {
+      "title": "Relay server port"
+    },
+    "relay_server_static_endpoints": {
+      "title": "Relay server static endpoints"
+    },
+    "remote": {
+      "title": "Remote"
+    },
+    "remote_certificate_eku": {
+      "title": "Remote certificate EKU"
+    },
+    "remote_certificate_ku": {
+      "title": "Remote certificate KU"
+    },
+    "remote_certificate_tls": {
+      "title": "Remote certificate TLS"
+    },
+    "remote_port": {
+      "title": "Remote port"
+    },
+    "remote_random": {
+      "title": "Remote random"
+    },
+    "remove_client_subnet": {
+      "title": "Remove client subnet"
+    },
+    "renegotiate_bytes": {
+      "title": "Renegotiate bytes"
+    },
+    "renegotiate_disabled": {
+      "title": "Renegotiate disabled"
+    },
+    "renegotiate_interval": {
+      "title": "Renegotiate interval"
+    },
+    "renegotiate_packets": {
+      "title": "Renegotiate packets"
+    },
+    "replay_window": {
+      "title": "Replay window"
+    },
+    "replay_window_time": {
+      "title": "Replay window time"
+    },
+    "reported_os": {
+      "title": "Reported OS"
+    },
+    "request_type": {
+      "title": "Request type"
+    },
+    "requested_validity": {
+      "title": "Requested validity"
+    },
+    "reserved": {
+      "title": "Reserved"
+    },
+    "resolve_domains": {
+      "title": "Resolve domains"
+    },
+    "resolvers": {
+      "title": "Resolvers"
+    },
+    "response_answer": {
+      "title": "Response answer"
+    },
+    "response_extra": {
+      "title": "Response extra"
+    },
+    "response_ns": {
+      "title": "Response NS"
+    },
+    "response_rcode": {
+      "title": "Response RCODE"
+    },
+    "reuse": {
+      "title": "Reuse"
+    },
+    "reuse_addr": {
+      "title": "Reuse addr"
+    },
+    "reverse_mapping": {
+      "title": "Reverse mapping"
+    },
+    "rewrite_host": {
+      "title": "Rewrite host"
+    },
+    "rewrite_ttl": {
+      "title": "Rewrite TTL"
+    },
+    "route": {
+      "title": "Route"
+    },
+    "route_address": {
+      "title": "Route address"
+    },
+    "route_address_set": {
+      "title": "Route address set"
+    },
+    "route_exclude_address": {
+      "title": "Route exclude address"
+    },
+    "route_exclude_address_set": {
+      "title": "Route exclude address set"
+    },
+    "route_gateway": {
+      "title": "Route gateway"
+    },
+    "route_metric": {
+      "title": "Route metric"
+    },
+    "route_no_pull": {
+      "title": "Route no pull"
+    },
+    "routes": {
+      "title": "Routes"
+    },
+    "routing_mark": {
+      "title": "Routing mark"
+    },
+    "rule_set": {
+      "title": "Rule set"
+    },
+    "rule_set_ip_cidr_match_source": {
+      "title": "Rule set IP CIDR match source"
+    },
+    "rules": {
+      "title": "Rules"
+    },
+    "safety_margin": {
+      "title": "Safety margin"
+    },
+    "search_domains": {
+      "title": "Search domains"
+    },
+    "secret": {
+      "title": "Secret"
+    },
+    "secret_path": {
+      "title": "Secret path"
+    },
+    "security": {
+      "title": "Security"
+    },
+    "security_token": {
+      "title": "Security token"
+    },
+    "serial": {
+      "title": "Serial"
+    },
+    "server": {
+      "title": "Server",
+      "description": "Remote server address. The format depends on the protocol."
+    },
+    "server_name": {
+      "title": "Server name"
+    },
+    "server_name_type": {
+      "title": "Server name type"
+    },
+    "server_port": {
+      "title": "Server port",
+      "description": "Remote server port."
+    },
+    "server_ports": {
+      "title": "Server ports"
+    },
+    "server_url": {
+      "title": "Server URL"
+    },
+    "servers": {
+      "title": "Servers"
+    },
+    "service": {
+      "title": "Service"
+    },
+    "service_name": {
+      "title": "Service name"
+    },
+    "services": {
+      "title": "Services"
+    },
+    "set_system_proxy": {
+      "title": "Set system proxy"
+    },
+    "short_id": {
+      "title": "Short ID"
+    },
+    "sni": {
+      "title": "SNI"
+    },
+    "sniffer": {
+      "title": "Sniffer"
+    },
+    "source_hostname": {
+      "title": "Source hostname"
+    },
+    "source_ip_cidr": {
+      "title": "Source IP CIDR"
+    },
+    "source_ip_is_private": {
+      "title": "Source IP is private"
+    },
+    "source_mac_address": {
+      "title": "Source MAC address"
+    },
+    "source_port": {
+      "title": "Source port"
+    },
+    "source_port_range": {
+      "title": "Source port range"
+    },
+    "speculative": {
+      "title": "Speculative"
+    },
+    "spoof": {
+      "title": "Spoof"
+    },
+    "spoof_method": {
+      "title": "Spoof method"
+    },
+    "ssh_server": {
+      "title": "SSH server"
+    },
+    "stack": {
+      "title": "Stack"
+    },
+    "state_directory": {
+      "title": "State directory"
+    },
+    "static_challenge": {
+      "title": "Static challenge"
+    },
+    "static_challenge_echo": {
+      "title": "Static challenge echo"
+    },
+    "static_key": {
+      "title": "Static key"
+    },
+    "static_key_path": {
+      "title": "Static key path"
+    },
+    "stats": {
+      "title": "Stats"
+    },
+    "status_code": {
+      "title": "Status code"
+    },
+    "store": {
+      "title": "Store"
+    },
+    "store_dns": {
+      "title": "Store DNS"
+    },
+    "store_fakeip": {
+      "title": "Store FakeIP"
+    },
+    "strategy": {
+      "title": "Strategy"
+    },
+    "stream_receive_window": {
+      "title": "Stream receive window"
+    },
+    "strict_mode": {
+      "title": "Strict mode"
+    },
+    "strict_route": {
+      "title": "Strict route"
+    },
+    "stun": {
+      "title": "STUN"
+    },
+    "stun_domain_resolver": {
+      "title": "STUN domain resolver"
+    },
+    "stun_servers": {
+      "title": "STUN servers"
+    },
+    "subdomain": {
+      "title": "Subdomain"
+    },
+    "submission_key": {
+      "title": "Submission key"
+    },
+    "system": {
+      "title": "System"
+    },
+    "system_interface": {
+      "title": "System interface"
+    },
+    "system_interface_mtu": {
+      "title": "System interface MTU"
+    },
+    "system_interface_name": {
+      "title": "System interface name"
+    },
+    "system_trust_disabled": {
+      "title": "System trust disabled"
+    },
+    "tag": {
+      "title": "Tag",
+      "description": "Object identifier within the sing-box configuration."
+    },
+    "taildrop_directory": {
+      "title": "Taildrop directory"
+    },
+    "tcp_fast_open": {
+      "title": "TCP fast open"
+    },
+    "tcp_keep_alive": {
+      "title": "TCP keep alive"
+    },
+    "tcp_keep_alive_enabled": {
+      "title": "TCP keep alive enabled"
+    },
+    "tcp_keep_alive_interval": {
+      "title": "TCP keep alive interval"
+    },
+    "tcp_multi_path": {
+      "title": "TCP multi path"
+    },
+    "text": {
+      "title": "Text"
+    },
+    "timeout": {
+      "title": "Timeout"
+    },
+    "timestamp": {
+      "title": "Timestamp"
+    },
+    "tls": {
+      "title": "TLS"
+    },
+    "tls_fragment": {
+      "title": "TLS fragment"
+    },
+    "tls_fragment_fallback_delay": {
+      "title": "TLS fragment fallback delay"
+    },
+    "tls_record_fragment": {
+      "title": "TLS record fragment"
+    },
+    "tls_spoof": {
+      "title": "TLS spoof"
+    },
+    "tls_spoof_method": {
+      "title": "TLS spoof method"
+    },
+    "tls_timeout": {
+      "title": "TLS timeout"
+    },
+    "tncc": {
+      "title": "TNCC"
+    },
+    "token": {
+      "title": "Token"
+    },
+    "tolerance": {
+      "title": "Tolerance"
+    },
+    "topology": {
+      "title": "Topology"
+    },
+    "torrc": {
+      "title": "Torrc"
+    },
+    "trace_back": {
+      "title": "Trace back"
+    },
+    "transport": {
+      "title": "Transport"
+    },
+    "trojan_interval": {
+      "title": "Trojan interval"
+    },
+    "ttl": {
+      "title": "TTL"
+    },
+    "tunnel_dialer": {
+      "title": "Tunnel dialer"
+    },
+    "type": {
+      "title": "Type",
+      "description": "Object type in the configuration."
+    },
+    "udp_connect": {
+      "title": "UDP connect"
+    },
+    "udp_disable_domain_unmapping": {
+      "title": "UDP disable domain unmapping"
+    },
+    "udp_filtering": {
+      "title": "UDP filtering"
+    },
+    "udp_fragment": {
+      "title": "UDP fragment"
+    },
+    "udp_mapping": {
+      "title": "UDP mapping"
+    },
+    "udp_nat_max": {
+      "title": "UDP NAT max"
+    },
+    "udp_over_stream": {
+      "title": "UDP over stream"
+    },
+    "udp_over_tcp": {
+      "title": "UDP over TCP"
+    },
+    "udp_relay_mode": {
+      "title": "UDP relay mode"
+    },
+    "udp_timeout": {
+      "title": "UDP timeout"
+    },
+    "up": {
+      "title": "Up"
+    },
+    "up_mbps": {
+      "title": "Up Mbps"
+    },
+    "update_interval": {
+      "title": "Update interval"
+    },
+    "url": {
+      "title": "URL"
+    },
+    "user": {
+      "title": "User"
+    },
+    "user_agent": {
+      "title": "User agent"
+    },
+    "user_id": {
+      "title": "User ID"
+    },
+    "userkey": {
+      "title": "Userkey"
+    },
+    "username": {
+      "title": "Username",
+      "description": "User name for authentication."
+    },
+    "users": {
+      "title": "Users"
+    },
+    "utls": {
+      "title": "UTLS"
+    },
+    "uuid": {
+      "title": "UUID"
+    },
+    "v2ray_api": {
+      "title": "V2Ray API"
+    },
+    "value": {
+      "title": "Value"
+    },
+    "vendor_id": {
+      "title": "Vendor ID"
+    },
+    "verify_client_certificate": {
+      "title": "Verify client certificate"
+    },
+    "verify_client_endpoint": {
+      "title": "Verify client endpoint"
+    },
+    "verify_client_url": {
+      "title": "Verify client URL"
+    },
+    "version": {
+      "title": "Version"
+    },
+    "version_max": {
+      "title": "Version max"
+    },
+    "version_min": {
+      "title": "Version min"
+    },
+    "wifi_bssid": {
+      "title": "Wi-Fi BSSID"
+    },
+    "wifi_ssid": {
+      "title": "Wi-Fi SSID"
+    },
+    "wildcard_sni": {
+      "title": "Wildcard SNI"
+    },
+    "workers": {
+      "title": "Workers"
+    },
+    "wrapper_path": {
+      "title": "Wrapper path"
+    },
+    "write_to_system": {
+      "title": "Write to system"
+    },
+    "xml_post_disabled": {
+      "title": "XML post disabled"
+    },
+    "zero_rtt_handshake": {
+      "title": "Zero RTT handshake"
+    },
+    "zone_token": {
+      "title": "Zone token"
+    }
+  },
+  "endpoints": {
+    "openconnect": {
+      "title": "OpenConnect",
+      "fields": {
+        "server": {
+          "title": "VPN server HTTPS address"
+        },
+        "flavor": {
+          "title": "OpenConnect server flavor"
+        },
+        "auth_group": {
+          "title": "Authentication group"
+        },
+        "tls.insecure": {
+          "title": "Skip TLS certificate verification"
+        }
+      }
+    },
+    "openvpn-client": {
+      "title": "OpenVPN Client",
+      "fields": {
+        "server": {
+          "title": "OpenVPN server"
+        },
+        "server_port": {
+          "title": "OpenVPN port"
+        },
+        "route_no_pull": {
+          "title": "Do not pull routes from server"
+        }
+      }
+    },
+    "openvpn-server": {
+      "title": "OpenVPN Server"
+    },
+    "tailscale": {
+      "title": "Tailscale"
+    },
+    "wireguard": {
+      "title": "WireGuard",
+      "fields": {
+        "address": {
+          "title": "Local tunnel IP addresses"
+        },
+        "private_key": {
+          "title": "WireGuard private key"
+        },
+        "peers[].address": {
+          "title": "Peer server address"
+        },
+        "peers[].public_key": {
+          "title": "Peer public key"
+        },
+        "peers[].pre_shared_key": {
+          "title": "Peer pre-shared key"
+        }
+      }
+    }
+  },
+  "inbounds": {
+    "anytls": {
+      "title": "AnyTLS"
+    },
+    "cloudflared": {
+      "title": "Cloudflare Tunnel"
+    },
+    "direct": {
+      "title": "Direct"
+    },
+    "http": {
+      "title": "HTTP"
+    },
+    "hysteria": {
+      "title": "Hysteria"
+    },
+    "hysteria2": {
+      "title": "Hysteria2"
+    },
+    "mixed": {
+      "title": "Mixed HTTP/SOCKS"
+    },
+    "naive": {
+      "title": "NaiveProxy"
+    },
+    "redirect": {
+      "title": "Redirect"
+    },
+    "shadowsocks": {
+      "title": "Shadowsocks"
+    },
+    "shadowtls": {
+      "title": "ShadowTLS"
+    },
+    "snell": {
+      "title": "Snell"
+    },
+    "socks": {
+      "title": "SOCKS"
+    },
+    "tproxy": {
+      "title": "TProxy"
+    },
+    "trojan": {
+      "title": "Trojan"
+    },
+    "tuic": {
+      "title": "TUIC"
+    },
+    "tun": {
+      "title": "TUN"
+    },
+    "vless": {
+      "title": "VLESS"
+    },
+    "vmess": {
+      "title": "VMess"
+    }
+  },
+  "outbounds": {
+    "anytls": {
+      "title": "AnyTLS"
+    },
+    "block": {
+      "title": "Block"
+    },
+    "bridge": {
+      "title": "Bridge"
+    },
+    "direct": {
+      "title": "Direct"
+    },
+    "http": {
+      "title": "HTTP"
+    },
+    "hysteria": {
+      "title": "Hysteria"
+    },
+    "hysteria2": {
+      "title": "Hysteria2"
+    },
+    "naive": {
+      "title": "NaiveProxy"
+    },
+    "selector": {
+      "title": "Selector"
+    },
+    "shadowsocks": {
+      "title": "Shadowsocks"
+    },
+    "shadowtls": {
+      "title": "ShadowTLS"
+    },
+    "snell": {
+      "title": "Snell"
+    },
+    "socks": {
+      "title": "SOCKS"
+    },
+    "ssh": {
+      "title": "SSH"
+    },
+    "tor": {
+      "title": "Tor"
+    },
+    "trojan": {
+      "title": "Trojan"
+    },
+    "tuic": {
+      "title": "TUIC"
+    },
+    "urltest": {
+      "title": "URLTest"
+    },
+    "vless": {
+      "title": "VLESS"
+    },
+    "vmess": {
+      "title": "VMess"
+    }
+  }
+}
