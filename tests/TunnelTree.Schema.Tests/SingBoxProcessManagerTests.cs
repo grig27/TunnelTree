@@ -1,0 +1,228 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using TunnelTree.Core;
+
+namespace TunnelTree.Schema.Tests;
+
+internal static class SingBoxProcessManagerTests
+{
+    public static int Run(Action<bool, string> check)
+    {
+        int passed = 0;
+        void Check(bool condition, string name)
+        {
+            if (!condition) throw new InvalidOperationException($"FAIL: {name}");
+            passed++;
+            Console.WriteLine($"PASS: {name}");
+        }
+
+        var loopback = SingBoxRuntimePolicy.CreateLoopbackOnlySettings(
+            new SingBoxBaseSettings(
+                localProxy: new LocalProxySettings(true, LocalProxyType.Socks, "0.0.0.0", 1080),
+                systemProxy: new SystemProxySettings(true),
+                tun: new TunSettings(true, "tun0", new[] { "10.0.0.1/24" }, 1420, true, true)));
+        Check(loopback.LocalProxy is { Enabled: true } && loopback.LocalProxy.ListenAddress == "127.0.0.1", "Non-loopback listen address is forced to 127.0.0.1");
+        Check(loopback.SystemProxy is { Enabled: false }, "System proxy disabled by first-stage policy");
+        Check(loopback.Tun is { Enabled: false }, "TUN disabled by first-stage policy");
+        Check(SingBoxRuntimePolicy.IsLoopbackListenAddress("127.0.0.1") && !SingBoxRuntimePolicy.IsLoopbackListenAddress("0.0.0.0"), "Loopback address check");
+
+        var runtimeDir = Path.Combine(Path.GetTempPath(), "TunnelTree-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(runtimeDir);
+
+        using (var manager = new SingBoxProcessManager(runtimeDir))
+        {
+            var idle = manager.GetState("prof-idle");
+            Check(idle.State == SingBoxProcessState.Stopped && idle.ProcessId is null, "Unknown profile starts Stopped");
+
+            var missingEngineFailed = false;
+            try
+            {
+                manager.StartAsync("prof-missing", Path.Combine(runtimeDir, "missing-sing-box.exe"), "{}").GetAwaiter().GetResult();
+            }
+            catch (Exception)
+            {
+                missingEngineFailed = manager.GetState("prof-missing").State == SingBoxProcessState.Failed;
+            }
+            Check(missingEngineFailed, "Missing engine path sets Failed");
+            Check(!HasConfigFiles(runtimeDir), "Missing engine does not leave a runtime config");
+        }
+
+        var enginePath = FindEnginePath();
+        Check(enginePath is not null && File.Exists(enginePath), "Local sing-box 1.15.0-beta.4 is available for process tests");
+
+        using (var manager = new SingBoxProcessManager(runtimeDir))
+        {
+            var invalidFailed = false;
+            try
+            {
+                manager.StartAsync("prof-bad", enginePath!, "{ this is not json").GetAwaiter().GetResult();
+            }
+            catch (Exception)
+            {
+                invalidFailed = manager.GetState("prof-bad").State == SingBoxProcessState.Failed;
+            }
+            Check(invalidFailed, "Invalid config fails check and sets Failed");
+            Check(!HasConfigFiles(runtimeDir), "Failed check deletes temporary configuration");
+        }
+
+        Process? foreign = null;
+        try
+        {
+            foreign = StartForeignProcess();
+            Check(foreign is not null && !foreign.HasExited, "Foreign helper process started");
+
+            using var manager = new SingBoxProcessManager(runtimeDir);
+            var logs = 0;
+            manager.LogReceived += (_, _) => Interlocked.Increment(ref logs);
+
+            int port = GetFreeLoopbackPort();
+            var config = BuildLoopbackDirectConfig(port);
+            manager.StartAsync("prof-run", enginePath!, config).GetAwaiter().GetResult();
+
+            var running = manager.GetState("prof-run");
+            Check(running.State == SingBoxProcessState.Running, "Valid loopback config reaches Running");
+            Check(running.ProcessId is int pid && pid > 0, "Running state exposes PID");
+            Check(running.StartedAtUtc is not null, "Running state exposes start time");
+            Check(IsProcessAlive(running.ProcessId!.Value), "Owned sing-box process is alive");
+            Check(HasConfigFiles(runtimeDir), "Temporary configuration exists while process is running");
+
+            var duplicateRejected = false;
+            try
+            {
+                manager.StartAsync("prof-run", enginePath!, config).GetAwaiter().GetResult();
+            }
+            catch (InvalidOperationException)
+            {
+                duplicateRejected = manager.GetState("prof-run").State == SingBoxProcessState.Running;
+            }
+            Check(duplicateRejected, "Second start of the same profile is rejected");
+
+            WaitForLogs(() => Volatile.Read(ref logs) > 0, TimeSpan.FromSeconds(5));
+            Check(Volatile.Read(ref logs) > 0, "Process logs are read asynchronously");
+
+            manager.StopAsync("prof-run").GetAwaiter().GetResult();
+            var stopped = manager.GetState("prof-run");
+            Check(stopped.State == SingBoxProcessState.Stopped, "StopAsync returns Stopped");
+            Check(!IsProcessAlive(running.ProcessId!.Value), "StopAsync ends the owned process");
+            Check(!HasConfigFiles(runtimeDir), "StopAsync deletes temporary configuration");
+            Check(foreign is not null && !foreign.HasExited, "StopAsync does not terminate a foreign process");
+
+            manager.StartAsync("prof-run", enginePath!, BuildLoopbackDirectConfig(GetFreeLoopbackPort())).GetAwaiter().GetResult();
+            var restarted = manager.GetState("prof-run");
+            Check(restarted.State == SingBoxProcessState.Running, "Profile can start again after stop");
+            manager.StopAllAsync().GetAwaiter().GetResult();
+            Check(manager.GetState("prof-run").State == SingBoxProcessState.Stopped, "StopAllAsync stops owned processes");
+            Check(foreign is not null && !foreign.HasExited, "StopAllAsync does not terminate a foreign process");
+            Check(!HasConfigFiles(runtimeDir), "StopAllAsync deletes temporary configuration");
+        }
+        finally
+        {
+            if (foreign is not null)
+            {
+                try
+                {
+                    if (!foreign.HasExited) foreign.Kill(entireProcessTree: true);
+                }
+                catch { /* test cleanup */ }
+                foreign.Dispose();
+            }
+
+            try
+            {
+                if (Directory.Exists(runtimeDir))
+                    Directory.Delete(runtimeDir, recursive: true);
+            }
+            catch { /* test cleanup */ }
+        }
+
+        return passed;
+    }
+
+    private static string BuildLoopbackDirectConfig(int port)
+    {
+        return $$"""
+            {
+              "log": { "level": "info", "timestamp": true },
+              "inbounds": [
+                { "type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": {{port}} }
+              ],
+              "outbounds": [
+                { "type": "direct", "tag": "direct" }
+              ]
+            }
+            """;
+    }
+
+    private static int GetFreeLoopbackPort()
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return port;
+    }
+
+    private static string? FindEnginePath()
+    {
+        var relative = Path.Combine("artifacts", "sing-box", "sing-box-1.15.0-beta.4-windows-amd64", "sing-box.exe");
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            var candidate = Path.Combine(directory.FullName, relative);
+            if (File.Exists(candidate))
+                return candidate;
+            directory = directory.Parent;
+        }
+
+        var cwd = Path.Combine(Environment.CurrentDirectory, relative);
+        return File.Exists(cwd) ? cwd : null;
+    }
+
+    private static bool HasConfigFiles(string runtimeDir)
+    {
+        if (!Directory.Exists(runtimeDir))
+            return false;
+        return Directory.GetFiles(runtimeDir, "config-*.json", SearchOption.AllDirectories).Length > 0;
+    }
+
+    private static bool IsProcessAlive(int pid)
+    {
+        try
+        {
+            var process = Process.GetProcessById(pid);
+            return !process.HasExited;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private static Process? StartForeignProcess()
+    {
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = "ping",
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        startInfo.ArgumentList.Add("-t");
+        startInfo.ArgumentList.Add("127.0.0.1");
+        return Process.Start(startInfo);
+    }
+
+    private static void WaitForLogs(Func<bool> condition, TimeSpan timeout)
+    {
+        var started = Stopwatch.StartNew();
+        while (!condition() && started.Elapsed < timeout)
+            Thread.Sleep(50);
+    }
+}

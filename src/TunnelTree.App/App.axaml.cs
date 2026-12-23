@@ -21,16 +21,21 @@ public partial class App : Application
         StartupTrace.Mark("FrameworkInitializationCompletedEntered");
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            MainWindow window = new()
-            {
-                DataContext = new MainViewModel(),
-            };
+            MainWindow window = new();
             StartupTrace.Mark("MainWindowCreated");
             if (StartupTrace.Enabled)
             {
                 window.Opened += (_, _) => StartupTrace.Complete();
             }
             desktop.MainWindow = window;
+            desktop.ShutdownRequested += async (_, _) =>
+            {
+                if (window.DataContext is MainViewModel vm)
+                {
+                    try { await vm.StopOwnedProcessesAsync(); }
+                    catch { /* best-effort */ }
+                }
+            };
         }
 
         base.OnFrameworkInitializationCompleted();

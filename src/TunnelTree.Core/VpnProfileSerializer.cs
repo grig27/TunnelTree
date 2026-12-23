@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace TunnelTree.Core;
+
+/// <summary>Result of <see cref="VpnProfileSerializer.TryRead"/>: best-effort profile plus collected errors.</summary>
+public sealed record VpnProfileReadResult(
+    VpnProfile? Profile,
+    IReadOnlyList<VpnProfileValidationError> Errors,
+    bool Succeeded)
+{
+    public static VpnProfileReadResult Success(VpnProfile profile) =>
+        new(profile, Array.Empty<VpnProfileValidationError>(), true);
+
+    public static VpnProfileReadResult Failure(IReadOnlyList<VpnProfileValidationError> errors) =>
+        new(null, errors, false);
+}
+
+/// <summary>
+/// JSON (de)serialization of <see cref="VpnProfile"/> using System.Text.Json.Nodes only.
+/// Unknown fields inside <c>settings</c> objects are preserved verbatim; top-level unknown fields are ignored.
+/// </summary>
+public static class VpnProfileSerializer
+{
+    public static JsonObject Write(VpnProfile profile)
+    {
+        if (profile is null) throw new ArgumentNullException(nameof(profile));
+
+        var nodes = new JsonArray();
+        foreach (var root in profile.RootNodes)
+            if (root is not null)
+                nodes.Add(root.WriteJson());
+
+        return new JsonObject
+        {
+            ["id"] = profile.Id,
+            ["name"] = profile.Name,
+            ["nodes"] = nodes
+        };
+    }
+
+    public static VpnProfileReadResult TryRead(JsonObject? json)
+    {
+        var errors = new List<VpnProfileValidationError>();
+        if (json is null)
+        {
+            errors.Add(new VpnProfileValidationError("InvalidDocument", "Profile document is not a JSON object.", ""));
+            return VpnProfileReadResult.Failure(errors);
+        }
+
+        string id = ReadString(json, "id", "id", "InvalidProfileId", errors) ?? "";
+        string name = ReadString(json, "name", "name", "InvalidProfileName", errors) ?? "";
+
+        var nodes = ReadNodeList(json, "nodes", errors);
+
+        var profile = new VpnProfile(id, name, nodes.Where(n => n is not null).Select(n => n!).ToArray());
+        errors.AddRange(profile.Validate(connectionIds: null));
+        return new VpnProfileReadResult(profile, errors.ToImmutableArray(), errors.Count == 0);
+    }
+
+    private static List<VpnNode?> ReadNodeList(JsonObject json, string key, List<VpnProfileValidationError> errors)
+    {
+        if (!json.TryGetPropertyValue(key, out var value) || value is not JsonArray array)
+        {
+            errors.Add(new VpnProfileValidationError("InvalidNodes", $"'{key}' is missing or not an array.", key));
+            return new List<VpnNode?>();
+        }
+
+        return ParseNodeEntries(array, key, errors);
+    }
+
+    private static List<VpnNode?> ParseNodeEntries(JsonArray array, string pathPrefix, List<VpnProfileValidationError> errors)
+    {
+        var result = new List<VpnNode?>();
+        for (int i = 0; i < array.Count; i++)
+        {
+            string path = $"{pathPrefix}[{i}]";
+            if (array[i] is not JsonObject nodeJson)
+            {
+                errors.Add(new VpnProfileValidationError("InvalidNode", "Node entry is not a JSON object.", path));
+                result.Add(null);
+                continue;
+            }
+
+            string? id = ReadString(nodeJson, "id", path + "/id", "InvalidNodeId", errors);
+
+            string? connectionId = null;
+            if (nodeJson.TryGetPropertyValue("connectionId", out var referenceValue) && referenceValue is JsonValue reference)
+            {
+                if (reference.GetValueKind() == JsonValueKind.String)
+                    connectionId = reference.GetValue<string>();
+                if (string.IsNullOrWhiteSpace(connectionId))
+                    connectionId = null;
+            }
+
+            IReadOnlyList<VpnNode> children = Array.Empty<VpnNode>();
+            if (nodeJson.TryGetPropertyValue("children", out var childrenValue))
+            {
+                if (childrenValue is JsonArray childrenArray)
+                    children = ParseNodeEntries(childrenArray, path + "/children", errors).Where(n => n is not null).Select(n => n!).ToArray();
+                else if (childrenValue is not null)
+                    errors.Add(new VpnProfileValidationError("InvalidNodeChildren", "'children' is not an array.", path + "/children"));
+            }
+
+            if (id is null)
+            {
+                result.Add(null);
+                continue;
+            }
+
+            try
+            {
+                result.Add(new VpnNode(id, connectionId, children));
+            }
+            catch (ArgumentException exception)
+            {
+                errors.Add(new VpnProfileValidationError("InvalidNode", exception.Message, path));
+                result.Add(null);
+            }
+        }
+
+        return result;
+    }
+
+    private static string? ReadString(JsonObject json, string key, string path, string code, List<VpnProfileValidationError> errors)
+    {
+        if (!json.TryGetPropertyValue(key, out var value))
+            return null;
+        if (value is JsonValue text && text.GetValueKind() == JsonValueKind.String)
+        {
+            string raw = text.GetValue<string>()!;
+            if (!string.IsNullOrWhiteSpace(raw))
+                return raw;
+        }
+        errors.Add(new VpnProfileValidationError(code, $"'{key}' is missing or not a non-empty string.", path));
+        return null;
+    }
+}

@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TunnelTree.App.ViewModels"
+        xmlns:controls="using:TunnelTree.App.Controls"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="480"
+        x:Class="TunnelTree.App.Views.ConnectionEditorWindow"
+        x:DataType="vm:ConnectionEditorViewModel"
+        Title="Connection editor">
+
+    <Design.DataContext>
+        <vm:ConnectionEditorViewModel />
+    </Design.DataContext>
+
+    <StackPanel Margin="12" Spacing="8">
+        <TextBox PlaceholderText="Connection name" Text="{Binding Name}" />
+
+        <ComboBox ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}" />
+        <ComboBox ItemsSource="{Binding Protocols}" SelectedItem="{Binding SelectedProtocol}" />
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="Parameters" FontWeight="SemiBold" />
+            <controls:SchemaPropertyGrid x:Name="PropertyGrid" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Content="OK" Click="OnOkClick" IsDefault="True" />
+            <Button Content="Cancel" Click="OnCancelClick" IsCancel="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>

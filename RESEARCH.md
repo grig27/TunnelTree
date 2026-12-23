@@ -161,7 +161,63 @@ dotnet run --project src/TunnelTree.App
 
 - Фактическая .NET-сборка, выполнение тестов и открытие окна ещё не подтверждены (dotnet отсутствует в среде агента). Проверить на Windows через меню. После проверки развивать вложенные редакторы, x-tag-reference, полный JSON editor, проверку ядром и загрузку схемы установленного EXE.
 
-## R009 — переход на sing-box 1.15.0-beta.4
+## R015 — диалоги главного окна и управление процессом sing-box
+
+- Дата: 2026-12-23. Ветка `develop`. Рабочий каталог: `D:\Studio\TunnelTree`, .NET SDK 10.0.405.
+- Ядро: sing-box 1.15.0-beta.4, Windows amd64, `artifacts\sing-box\sing-box-1.15.0-beta.4-windows-amd64\sing-box.exe`.
+- Исходная ошибка сборки: CS0260 у `TextPromptViewModel` и `ConfirmViewModel` — `[RelayCommand]` требует `partial`. Дополнительно ViewModel вызывали несуществующий `Close()`, а `MainViewModel` передавал себя в `ShowDialog`.
+- Диалоги: OK/Yes закрывают окно с результатом, Cancel/No/крестик возвращают `null`. Создание и переименование профиля применяются только при непустой строке. Удаление профиля и ветви выполняется только после Yes.
+- В окне проверено: Cancel и крестик диалога New profile не создают профиль; создан профиль `Lab`; Cancel переименования оставляет имя; OK переименовывает в `Lab2`; No и крестик подтверждения не удаляют профиль `Lab2` и узел `node-1`. GridSplitter между левой и средней панелями изменяет ширину.
+- `SingBoxProcessManager` не зависит от Avalonia. На профиль допускается один собственный процесс. Чужие процессы не завершаются: в тесте фоновый `ping -t 127.0.0.1` продолжал работать после `StopAsync` и `StopAllAsync`.
+- Политика первого этапа: `SingBoxRuntimePolicy.CreateLoopbackOnlySettings` включает локальный прокси, принудительно ставит loopback при не-loopback адресе, отключает system proxy и TUN.
+- Синтетический процесс: конфиг mixed `127.0.0.1:<свободный порт>` + outbound `direct`. Это не VPN. Проверены Running, PID, время запуска, чтение логов, повторный Start того же профиля, Stop, повторный Start, StopAll, удаление временного конфига.
+- В GUI Connect для синтетического профиля Home с неполным WireGuard завершился `Failed`: `sing-box check` ExitCode=1, `missing private_key`. Процесс `run` не запускался. После закрытия окна процессов `sing-box` не осталось.
+- Сборки: `dotnet build -c Debug` и `dotnet build -c Release` — 0 ошибок, 0 предупреждений. `dotnet run --project tests/TunnelTree.Schema.Tests` Debug и Release — 135 PASS, 0 FAIL (109 прежних + 26 новых).
+- Не проверено: реальный VPN, внешний IP, DNS, TUN, системный прокси, одновременный запуск двух профилей на разных портах, Clash/gRPC API, подтверждение доступности трафика. `Running` не означает установленный туннель.
+
+## R014 — SingBoxConfigBuilder: профиль → конфигурация sing-box (консольные тесты и реальная проверка)
+
+- Дата: 2026-12-23. Ветка `develop`. Рабочий каталог: `D:\Studio\TunnelTree`, .NET SDK 10.0.405.
+- Ядро проверки: sing-box 1.15.0-beta.4, Windows amd64, `artifacts\sing-box\sing-box-1.15.0-beta.4-windows-amd64\sing-box.exe`, revision `cabe4b2386ce26fac20e9309bc1e59d45e84170d`, Go 1.27.5.
+- Первопричина падения `SingBoxConfigBuilderTests` на строке 147: тест ожидал, что у дочернего OpenConnect не будет `detour`, если родитель — outbound. Во встроенной схеме 1.15.0-beta.4 у `openconnect`, `wireguard` и `direct` поле `detour` имеет `x-tag-reference: outbound`. У `block`, `bridge`, `selector`, `urltest` поля `detour` нет. У серверных endpoint (`ikev2-server`, `masque-server`, `openvpn-server`, `sstp-server`) `detour` ссылается на inbound, поэтому через родительский узел они не каскадируются.
+- `SingBoxConfigBuilder.Build`:
+  - использует `BuildBase` для базовых секций и не затирает уже заданные `outbounds`/`route`, а дополняет их;
+  - обходит дерево итеративно и копирует настройки через `DeepClone`; исходные `JsonObject` не получают `tag` и `detour`;
+  - `endpoint`/`endpoints` попадают в `endpoints`, `outbound`/`outbounds` — в `outbounds`; иная секция даёт `UnsupportedConnectionSection`;
+  - тег: `node-` + первые 16 hex SHA-256 от `nodeId\0connectionId`; одно подключение с разными ID узлов получает разные теги;
+  - дочерний узел получает `detour` с тегом родителя, только если его `type` входит в список типов с outbound-detour; иначе сборка завершается `DetourNotSupported` и конфиг без детура не возвращается;
+  - `route.final` — тег единственного листа. Один узел и лист совпадают. В цепочке выход — самый глубокий узел, а не родитель. Несколько листьев, в том числе несколько корней, дают `AmbiguousFinal`.
+- Консольные тесты: 15 утверждений в `SingBoxConfigBuilderTests`. Вместе со схемой, моделью и R012: 109 PASS.
+- `sing-box check -c` на временных синтетических конфигах, затем файлы удалены:
+  - одиночные WireGuard, OpenConnect и direct: ExitCode=0;
+  - каскады WG→OC, WG→WG, WG→SOCKS и direct→OC: ExitCode=0, `detour` дочернего узла равен тегу родителя, `route.final` равен тегу листа;
+  - WireGuard только с `type` и `mtu`: ExitCode=1, `missing private key`;
+  - синтаксически неверный JSON: ExitCode=1, ошибка decode.
+- Успешный `check` подтверждает структуру и ссылки тегов. Он не подтверждает установку туннеля, внешний IP или DNS.
+- UI: в правой панели есть кнопки Generate Config и Check Config. `GenerateConfig` записывает маскированный JSON в `GeneratedConfigPreview`. `CheckConfigAsync` читает `settings.json` через `ApplicationSettingsStorage.Load(SettingsIntegration.GetDefaultSettingsPath())`, запускает `sing-box check -c` по `singBoxPath`, показывает код и вывод процесса и удаляет временный файл. Прямой вызов этих методов на синтетическом профиле главного окна дал JSON с одним endpoint WireGuard и `route.final`, затем `ExitCode=1` из-за отсутствующего `private_key`; временный файл после проверки не остался. Окно `TunnelTree.App` было открыто, кнопки видны; щелчок через PostMessage предпросмотр не изменил, после этого процесс завершился с кодом 0. Повторный щелчок в окне не выполнялся.
+- Сборка после исправлений: `dotnet build` — 0 ошибок, 0 предупреждений. Убраны CS0168 (неиспользуемое исключение), AVLN5001 (`Watermark` заменён на `PlaceholderText`) и AVLN3001 (у `ConnectionEditorWindow` есть открытый конструктор без параметров).
+- Команды:
+
+```powershell
+dotnet build
+dotnet run --project tests/TunnelTree.Schema.Tests
+```
+
+- Не сделано и не проверено: запуск VPN из приложения, TUN, системные маршруты, DNS и живой каскад. Сетевые настройки Windows не изменялись.
+
+## R013 — окно редактора подключений и управление каталогом
+
+- Дата: 2026-12-23.
+- В область каталога главного окна добавлены кнопки Add/Edit/Delete.
+- Создано отдельное `ConnectionEditorWindow` (View) + `ConnectionEditorViewModel`: имя подключения, выбор раздела `endpoints`/`outbounds`, выбор протокола из актуальной JSON Schema (`SchemaEditorModel.GetVariants`), существующий `SchemaPropertyGrid` для параметров, OK/Cancel.
+- Параметры подключения — только `JsonObject`; отдельные формы/классы на протокол не вводились.
+- При редактировании существующие значения загружаются в `SchemaPropertyGrid` как включённые черновики; неизвестные свойства оригинала сохраняются при OK.
+- При OK сохраняются реальные значения из `SchemaFieldDraft` (не маскированный предпросмотр), постоянный `VpnConnection.Id` и неизвестные свойства; `tag`/`detour` исключены из редактируемых полей (генератор профиля).
+- При Cancel существующее подключение не изменяется.
+- Удаление блокируется, если на `VpnConnection.Id` ссылаются узлы профилей; выводится понятное сообщение с именами профилей.
+- Используется существующее JSON-хранилище `TunnelTreeConfiguration`/`TunnelTreeConfigurationStorage`; второе независимое хранилище не создавалось.
+- Проверено создание/изменение/удаление/повторная загрузка синтетических WireGuard и OpenConnect; `dotnet build` и `dotnet run --project tests/TunnelTree.Schema.Tests` — 0 ошибок.
+- Импорт сторонних форматов, запуск VPN и управление процессами не реализовывались.
 
 - Дата: 2026-12-22. По согласованию с пользователем берём свежую beta вместо стабильной 1.14.10 для исследования дополнительных протоколов.
 - Официальный релиз https://github.com/SagerNet/sing-box/releases/tag/v1.15.0-beta.4, опубликован 2026-12-19. Скачаны оба официальных архива, SHA-256 фактически проверены по digest GitHub Releases:
@@ -183,3 +239,104 @@ dotnet run --project src/TunnelTree.App
 ```
 
 Setup-SingBox теперь закрепляет новую beta и её проверенный digest, извлекает реальную Windows-схему и сравнивает её SHA-256 со встроенной. Если Windows-схема отличается, изучить diff; повторный запуск с `-ImportSchema` явно копирует неизменённый оригинал в исходники (после базовой проверки структуры). После импорта пересчитать локализацию и тесты. Старые артефакты остаются в отдельных версионных каталогах.
+
+## R012 — типизированные base-настройки и BuildBase (консольные тесты)
+
+- Дата: 2026-12-23. Ветка `develop`. Рабочий каталог: `D:\Studio\TunnelTree`, .NET SDK 10.0.405.
+- В `SingBoxBaseSettings` добавлены типизированные классы: `LoggingSettings`, `LocalProxySettings` (enum `LocalProxyType`: Socks/Http/Mixed; defaults 127.0.0.1:2080), `SystemProxySettings` (default false), `TunSettings` (default false; `Address` — список CIDR, `Mtu`, `AutoRoute`, `StrictRoute`).
+- В `SingBoxConfigBuilder` добавлен отдельный метод `BuildBase(SingBoxBaseSettings)`: генерирует `log` и `inbounds` (socks/http/mixed/tun), валидирует порты (1-65535), listen IP, CIDR (парсинг + префикс 0-32), MTU (1280-1500), совместимость `system_proxy` (требует включённый local proxy). Отключённые компоненты не эмитятся; mixed и tun могут быть включены одновременно.
+- Инфраструктура тестов: из `TunnelTree.Schema.Tests.csproj` удалён `PackageReference xunit`; `R012Tests` переведён на консольный runner (`R012Tests.Run(Check)`), вызывается из `Program.cs`. Старые проверки не удалены и не ослаблены.
+- Проверено запуском: `dotnet build` — 0 ошибок; `dotnet run --project tests/TunnelTree.Schema.Tests` — 94 утверждения PASS (75 schema + 44 model + 19 R012). Новые проверки R012: 19; старые: 75 (schema+presentation) — без двойного подсчёта.
+- Пример сгенерированного JSON (mixed + tun включены одновременно, `BuildBase`):
+
+```json
+{
+  "inbounds": [
+    {
+      "type": "mixed",
+      "listen": "127.0.0.1",
+      "listen_port": 2080
+    },
+    {
+      "type": "tun",
+      "interface_name": "tun0",
+      "address": ["10.0.0.1/24"],
+      "auto_route": true,
+      "strict_route": true,
+      "mtu": 1420
+    }
+  ]
+}
+```
+
+- Не изменялись: Avalonia, SettingsWindow, хранилище, существующая генерация дерева профиля. VPN и сетевые настройки Windows не запускались.
+- Команды:
+
+```powershell
+dotnet build
+dotnet run --project tests/TunnelTree.Schema.Tests
+```
+
+- Дата: 2026-12-22. Ветка `develop`. Рабочий каталог: `D:\Studio\TunnelTree`, .NET SDK 10.0.405.
+- Новый проект `src/TunnelTree.Core` (classlib `net10.0`, без NuGet-пакетов; только `System.Text.Json.Nodes` из shared framework). `TunnelTree.App` и `TunnelTree.Schema.Tests` получили `ProjectReference` на него; версии NuGet-пакетов не менялись. Проекты добавлены в `TunnelTree.sln`.
+- Типы (namespace `TunnelTree.Core`):
+  - `VpnConnection`: `Id`, `Name`, `Section` (строка секции схемы, например `endpoint`/`outbound`), `Settings: JsonObject?` — переиспользуемые настройки. Конструктор бросает `ArgumentException` на пустых id/секции; `Settings` защитно клонируется (`DeepClone`) при конструировании и при `WriteJson`.
+  - `VpnNode`: `Id`, `ConnectionId: string?` (ссылка на `VpnConnection` по id, не объектная ссылка — узел десериализуется из JSON), `Children: IReadOnlyList<VpnNode>`; защитная копия списка. Пустое `connectionId` считается отсутствующей ссылкой (не валидно: `MissingConnectionReference`).
+  - `VpnProfile`: `Name`, `Connections`, `RootNodes` (лес). `Validate()` → `IReadOnlyList<VpnProfileValidationError>` (`Code`/`Message`/`Path`) с кодами `DuplicateConnectionId`, `NullConnection` (в памяти), `DuplicateNodeId`, `MissingConnectionReference`, `Cycle`. Обход итеративный (проверено на цепочке 4000 уровней без переполнения стека); циклы детектируются по id (работает и для экземпляров, пересобранных из JSON), дубликаты — по факту повторного вхождения.
+  - `VpnProfileSerializer.Write(VpnProfile)` → `JsonObject` (`name`/`connections[ {id,name,section,settings?} ]`/`nodes[ {id,connectionId?,children[]} ]`); `TryRead(JsonObject?)` → `VpnProfileReadResult(Profile?, Errors, Succeeded)` — best-effort профиль + собранные ошибки, не бросает на повреждённом вводе (бросает только аргументный null на `Write`). Неизвестные поля внутри `settings` сохраняются дословно; неизвестные поля верхнего уровня профиля/узла игнорируются при чтении (сохранение не обещаем — отдельно от «не терять настройки при смене версии схемы», это будущий каталог).
+- Проверено запуском (не только по исходникам): `dotnet build -c Debug` и `-c Release` — 0 ошибок, 0 предупреждений; `dotnet run --project tests/TunnelTree.Schema.Tests` — 63 прежних + 32 новых утверждения, все PASS (в т.ч. round-trip байт-стабилен, цикл из JSON отвергнут, битая ссылка даёт best-effort профиль + ошибку, пустые id отвергнуты конструктором, защитные копии детей и settings, «несовместимые» id узла и подключения в разных пространствах имён не конфликтуют).
+- Не сделано и не проверено: файловое хранилище/атомарная запись, версия формата каталога, разделение настроек/состояния/доступности, генерация конфигурации sing-box из профиля (теги/detour), UI. Сетевое ядро не запускалось. Существующий `SchemaPropertyGrid` и `SchemaEditorModel` не изменялись.
+- Команды:
+
+```powershell
+dotnet build
+dotnet run --project tests/TunnelTree.Schema.Tests
+dotnet run --project src/TunnelTree.App
+```
+
+Ограничения модели, зафиксированные фактически: у узла нет объектной ссылки на `VpnConnection` (только id) — резолвинг в объект делается вне модели при сборке конфигурации; один профиль = один будущий процесс sing-box в модели пока никак не выражено (нет поля «активный профиль»).
+
+## R011 — первый функциональный прототип главного окна (Avalonia + MVVM)
+
+- Дата: 2026-12-23. Ветка `develop`. Рабочий каталог: `D:\Studio\TunnelTree`, .NET SDK 10.0.405, Avalonia 12.2.2, CommunityToolkit.Mvvm 8.4.2 (версии пакетов не менялись).
+- Новое в `src/TunnelTree.App`:
+  - `ViewModels/MainViewModel.cs`: `NodeViewModel` (рекурсивная обёртка `VpnNode.Children`), `ProfileViewModel` (обёртка `VpnProfile.RootNodes`, `Children → Roots`), `ConnectionCatalogViewModel` (ObservableCollection<VpnConnection>), расширенный `MainViewModel` (профили, каталог, выбранные элементы, `ValidationSummary`, RelayCommand-команды). Синтетические данные в памяти: 2 подключения (WG/OpenConnect), 1 профиль с корневым узлом.
+  - `Views/MainWindow.axaml`: трёхпанельный `Grid` (320/*/280): слева `TreeView` с рекурсивным `TreeDataTemplate ItemsSource={Binding Children}`, кнопки профилей/узлов; по центру `ListBox` каталога подключений; справа детали выбранного профиля/узла/подключения + сводка валидации + кнопки Add root/Add child/Delete node.
+  - `Views/MainWindow.axaml.cs`: `DataContext = new MainViewModel()`; сохранён обработчик `OnSchemaInspectorClick` (Tools → Schema Inspector, немодальное окно с владельцем).
+  - `TunnelTree.App.csproj`: добавлено `<AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>` — прототип с несколькими типами DataContext (MainViewModel/ProfileViewModel/NodeViewModel/VpnConnection) компилирует AXAML без строгого `x:DataType` на каждом уровне; вернуть compiled bindings при стабилизации шаблонов.
+- Поведение (проверено сборкой, не визуально): New profile создаёт профиль в памяти (новый id `prof-*`, имя "New profile", без корней); Rename добавляет суффикс; Delete удаляет выбранный профиль. Add root добавляет корневой узел со ссылкой на выбранное подключение каталога; Add child добавляет дочерний узел к выбранному узлу (рекурсивная перестройка копий узлов — модель неизменяема); Delete node удаляет узел или ветвь (подтверждение — view-side заглушка). После каждого изменения `UpdateValidationSummary()` вызывает `VpnProfile.Validate(connectionIds)` на всех профилях и поднимает `ValidationSummary`.
+- Существующее меню File/Edit/Tools/Help и Schema Inspector не тронуты (R008). Запуск sing-box, Drag & Drop, системная маршрутизация и хранение секретов не реализовывались (вне объёма этапа).
+- Сборка/тесты: `dotnet build` — 0 ошибок, 0 предупреждений; `dotnet run --project tests/TunnelTree.Schema.Tests` — 119 утверждений PASS (75 schema + 44 model). Визуальный запуск окна на Windows не выполнялся в среде агента (нет GUI); сборка App подтверждена.
+- Побочные исправления (не меняют версии пакетов):
+  - `TunnelTreeConfigurationStorage.Load`: при restore из backup первичные ошибки парсинга основного файла больше не засоряют общий список ошибок (используется отдельный список для backup-парсинга); иначе успешный restore давал `Succeeded=false` из-за накопленных ошибок первичной попытки.
+  - `TunnelTreeConfigurationSerializer.TryRead`: пустой `JsonObject` теперь отклоняется как `InvalidDocument` (контракт существующего теста "Non-object configuration rejected"; пустой документ не содержит version/connections/profiles).
+- Не сделано: визуальная проверка окна на Windows, Drag & Drop, редактирование имени узла, подтверждение удаления через диалог, файловое хранилище профилей/каталога, генерация конфигурации sing-box.
+
+### Команды (Windows)
+
+```powershell
+dotnet build
+dotnet run --project tests/TunnelTree.Schema.Tests
+dotnet run --project src/TunnelTree.App
+```
+
+Ограничения прототипа: TreeDataTemplate рекурсивен по `Children`; у ProfileViewModel `Children → Roots`, у NodeViewModel — собственные дети; имена узлов не редактируются из UI (только структура); подтверждение удаления ветви — заглушка; биндинги не compiled (см. csproj).
+
+- Дата: 2026-12-22. Ветка `develop`. Рабочий каталог: `D:\Studio\TunnelTree`, .NET SDK 10.0.405.
+- Новый проект `src/TunnelTree.Core` (classlib `net10.0`, без NuGet-пакетов; только `System.Text.Json.Nodes` из shared framework). `TunnelTree.App` и `TunnelTree.Schema.Tests` получили `ProjectReference` на него; версии NuGet-пакетов не менялись. Проекты добавлены в `TunnelTree.sln`.
+- Типы (namespace `TunnelTree.Core`):
+  - `VpnConnection`: `Id`, `Name`, `Section` (строка секции схемы, например `endpoint`/`outbound`), `Settings: JsonObject?` — переиспользуемые настройки. Конструктор бросает `ArgumentException` на пустых id/секции; `Settings` защитно клонируется (`DeepClone`) при конструировании и при `WriteJson`.
+  - `VpnNode`: `Id`, `ConnectionId: string?` (ссылка на `VpnConnection` по id, не объектная ссылка — узел десериализуется из JSON), `Children: IReadOnlyList<VpnNode>`; защитная копия списка. Пустое `connectionId` считается отсутствующей ссылкой (не валидно: `MissingConnectionReference`).
+  - `VpnProfile`: `Name`, `Connections`, `RootNodes` (лес). `Validate()` → `IReadOnlyList<VpnProfileValidationError>` (`Code`/`Message`/`Path`) с кодами `DuplicateConnectionId`, `NullConnection` (в памяти), `DuplicateNodeId`, `MissingConnectionReference`, `Cycle`. Обход итеративный (проверено на цепочке 4000 уровней без переполнения стека); циклы детектируются по id (работает и для экземпляров, пересобранных из JSON), дубликаты — по факту повторного вхождения.
+  - `VpnProfileSerializer.Write(VpnProfile)` → `JsonObject` (`name`/`connections[ {id,name,section,settings?} ]`/`nodes[ {id,connectionId?,children[]} ]`); `TryRead(JsonObject?)` → `VpnProfileReadResult(Profile?, Errors, Succeeded)` — best-effort профиль + собранные ошибки, не бросает на повреждённом вводе (бросает только аргументный null на `Write`). Неизвестные поля внутри `settings` сохраняются дословно; неизвестные поля верхнего уровня профиля/узла игнорируются при чтении (сохранение не обещаем — отдельно от «не терять настройки при смене версии схемы», это будущий каталог).
+- Проверено запуском (не только по исходникам): `dotnet build -c Debug` и `-c Release` — 0 ошибок, 0 предупреждений; `dotnet run --project tests/TunnelTree.Schema.Tests` — 63 прежних + 32 новых утверждения, все PASS (в т.ч. round-trip байт-стабилен, цикл из JSON отвергнут, битая ссылка даёт best-effort профиль + ошибку, пустые id отвергнуты конструктором, защитные копии детей и settings, «несовместимые» id узла и подключения в разных пространствах имён не конфликтуют).
+- Не сделано и не проверено: файловое хранилище/атомарная запись, версия формата каталога, разделение настроек/состояния/доступности, генерация конфигурации sing-box из профиля (теги/detour), UI. Сетевое ядро не запускалось. Существующий `SchemaPropertyGrid` и `SchemaEditorModel` не изменялись.
+- Команды:
+
+```powershell
+dotnet build
+dotnet run --project tests/TunnelTree.Schema.Tests
+dotnet run --project src/TunnelTree.App
+```
+
+Ограничения модели, зафиксированные фактически: у узла нет объектной ссылки на `VpnConnection` (только id) — резолвинг в объект делается вне модели при сборке конфигурации; один профиль = один будущий процесс sing-box в модели пока никак не выражено (нет поля «активный профиль»).

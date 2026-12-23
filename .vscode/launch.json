@@ -1,0 +1,17 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "TunnelTree — приложение",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}/src/TunnelTree.App/TunnelTree.App.csproj"
+        },
+        {
+            "name": "TunnelTree — тесты",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}/tests/TunnelTree.Schema.Tests/TunnelTree.Schema.Tests.csproj"
+        }
+    ]
+}

@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
 
   <ItemGroup>
@@ -13,6 +14,10 @@
     <EmbeddedResource Include="Localization\ru-RU.json" LogicalName="TunnelTree.Localization.ru-RU.json" />
     <EmbeddedResource Include="Localization\en-US.json" LogicalName="TunnelTree.Localization.en-US.json" />
     <EmbeddedResource Include="Metadata\sing-box.ui.json" LogicalName="TunnelTree.SingBox.Ui.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TunnelTree.Core\TunnelTree.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

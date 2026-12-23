@@ -1,6 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using TunnelTree.Core;
 using TunnelTree.App.Models;
 using TunnelTree.App.Services;
 
@@ -53,6 +57,10 @@ Check(ru.ResolveProtocolTitle("endpoints", "ikev2-client") == "IKEv2/IPsec (кл
     en.ResolveProtocolTitle("endpoints", "sstp-server") == "SSTP (server)", "New endpoint localization");
 Check(ru.ResolveField("on_demand").Title == "По требованию", "On-demand localization");
 Check(ru.ResolveField("future_field").Title == "future_field", "Unknown field fallback");
+passed += TunnelTree.Schema.Tests.VpnModelTests.Run(Check);
+passed += TunnelTree.Schema.Tests.R012Tests.Run(Check);
+passed += TunnelTree.Schema.Tests.SingBoxConfigBuilderTests.Run(Check);
+passed += TunnelTree.Schema.Tests.SingBoxProcessManagerTests.Run(Check);
 Console.WriteLine($"PASS: {passed} schema and presentation assertions");
 
 void Check(bool condition, string name)

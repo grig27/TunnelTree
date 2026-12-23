@@ -1,0 +1,14 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TunnelTree.App.Views.ConfirmWindow"
+        Title="{Binding Title}"
+        Width="360" Height="140"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="12" Spacing="8">
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
+            <Button Content="Yes" Command="{Binding YesCommand}" IsDefault="True" />
+            <Button Content="No" Command="{Binding NoCommand}" IsCancel="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>

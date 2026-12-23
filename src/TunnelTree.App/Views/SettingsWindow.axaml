@@ -1,0 +1,84 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:TunnelTree.App.ViewModels;assembly=TunnelTree.App"
+        Title="Settings" Width="720" Height="560"
+        x:Class="TunnelTree.App.Views.SettingsWindow"
+        WindowStartupLocation="CenterOwner">
+    <Grid RowDefinitions="*,Auto">
+        <TabControl Grid.Row="0">
+            <!-- General -->
+            <TabItem Header="General">
+                <StackPanel Margin="12" Spacing="8">
+                    <TextBlock Text="Language" Classes="h3"/>
+                    <ComboBox ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding Language}"/>
+                    <TextBlock Text="Theme" Classes="h3"/>
+                    <ComboBox ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding Theme}"/>
+                    <TextBlock Text="Storage directory" Classes="h3"/>
+                    <TextBox Text="{Binding StorageDirectory}" PlaceholderText="Path to portable data directory"/>
+                    <TextBlock Text="{Binding StorageDirectoryError}" Foreground="Red" TextWrapping="Wrap"/>
+                </StackPanel>
+            </TabItem>
+
+            <!-- Engine -->
+            <TabItem Header="Engine">
+                <StackPanel Margin="12" Spacing="8">
+                    <TextBlock Text="sing-box.exe path" Classes="h3"/>
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+                        <TextBox Grid.Column="0" Text="{Binding SingBoxPath}" PlaceholderText="C:\path\to\sing-box.exe"/>
+                        <Button Grid.Column="1" Content="Browse..." Command="{Binding BrowseSingBoxCommand}" Margin="8,0,0,0"/>
+                    </Grid>
+                    <TextBlock Text="{Binding SingBoxPathError}" Foreground="Red" TextWrapping="Wrap"/>
+                    <TextBlock Text="Detected version" Classes="h3"/>
+                    <TextBlock Text="{Binding SingBoxVersion}" Foreground="Gray"/>
+                </StackPanel>
+            </TabItem>
+
+            <!-- Proxy -->
+            <TabItem Header="Proxy">
+                <StackPanel Margin="12" Spacing="8">
+                    <CheckBox IsChecked="{Binding ProxyEnabled}" Content="Enabled"/>
+                    <TextBlock Text="Type" Classes="h3"/>
+                    <ComboBox ItemsSource="{Binding ProxyTypeOptions}" SelectedItem="{Binding ProxyType}"/>
+                    <TextBlock Text="Listen address" Classes="h3"/>
+                    <TextBox Text="{Binding ProxyListenAddress}"/>
+                <TextBlock Text="Listen port" Classes="h3"/>
+                <TextBox Text="{Binding ProxyListenPort}" PlaceholderText="1-65535"/>
+                    <CheckBox IsChecked="{Binding SystemProxyEnabled}" Content="System proxy enabled"/>
+                </StackPanel>
+            </TabItem>
+
+            <!-- TUN -->
+            <TabItem Header="TUN">
+                <StackPanel Margin="12" Spacing="8">
+                    <CheckBox IsChecked="{Binding TunEnabled}" Content="Enabled"/>
+                    <TextBlock Text="Interface name" Classes="h3"/>
+                    <TextBox Text="{Binding TunInterfaceName}"/>
+                    <TextBlock Text="Address (comma-separated CIDR)" Classes="h3"/>
+                    <TextBox Text="{Binding TunAddress}"/>
+                <TextBlock Text="MTU" Classes="h3"/>
+                <TextBox Text="{Binding TunMtu}" PlaceholderText="1280-1500"/>
+                    <CheckBox IsChecked="{Binding TunAutoRoute}" Content="Auto route"/>
+                    <CheckBox IsChecked="{Binding TunStrictRoute}" Content="Strict route"/>
+                </StackPanel>
+            </TabItem>
+
+            <!-- Logging -->
+            <TabItem Header="Logging">
+                <StackPanel Margin="12" Spacing="8">
+                    <CheckBox IsChecked="{Binding LoggingEnabled}" Content="Enabled"/>
+                    <TextBlock Text="Level" Classes="h3"/>
+                    <ComboBox ItemsSource="{Binding LoggingLevelOptions}" SelectedItem="{Binding LoggingLevel}"/>
+                    <CheckBox IsChecked="{Binding LoggingTimestamp}" Content="Timestamp"/>
+                    <TextBlock Text="Output" Classes="h3"/>
+                    <TextBox Text="{Binding LoggingOutput}" PlaceholderText="Leave empty for default"/>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+
+        <!-- Нижняя постоянная панель -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="12" Spacing="8">
+            <Button Content="OK" Command="{Binding OkCommand}" Width="80"/>
+            <Button Content="Cancel" Command="{Binding CancelCommand}" Width="80"/>
+        </StackPanel>
+    </Grid>
+</Window>

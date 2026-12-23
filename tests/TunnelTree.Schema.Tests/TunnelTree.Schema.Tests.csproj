@@ -7,9 +7,13 @@
   <ItemGroup>
     <Compile Include="../../src/TunnelTree.App/Models/SchemaEditorModel.cs" Link="SchemaEditorModel.cs" />
     <Compile Include="../../src/TunnelTree.App/Services/SchemaPresentationCatalog.cs" Link="SchemaPresentationCatalog.cs" />
+    <ProjectReference Include="../../src/TunnelTree.Core/TunnelTree.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <EmbeddedResource Include="../../src/TunnelTree.App/Schemas/sing-box.schema.json" LogicalName="TunnelTree.SingBox.Schema.json" />
     <EmbeddedResource Include="../../src/TunnelTree.App/Localization/ru-RU.json" LogicalName="TunnelTree.Localization.ru-RU.json" />
     <EmbeddedResource Include="../../src/TunnelTree.App/Localization/en-US.json" LogicalName="TunnelTree.Localization.en-US.json" />
     <EmbeddedResource Include="../../src/TunnelTree.App/Metadata/sing-box.ui.json" LogicalName="TunnelTree.SingBox.Ui.json" />
   </ItemGroup>
+
 </Project>
