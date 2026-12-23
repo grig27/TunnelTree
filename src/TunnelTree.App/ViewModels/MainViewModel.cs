@@ -17,6 +17,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TunnelTree.App.Services;
+using TunnelTree.App.Models;
 using TunnelTree.App.Views;
 using TunnelTree.Core;
 
