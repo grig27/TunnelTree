@@ -61,6 +61,7 @@ passed += TunnelTree.Schema.Tests.VpnModelTests.Run(Check);
 passed += TunnelTree.Schema.Tests.R012Tests.Run(Check);
 passed += TunnelTree.Schema.Tests.SingBoxConfigBuilderTests.Run(Check);
 passed += TunnelTree.Schema.Tests.SingBoxProcessManagerTests.Run(Check);
+TunnelTree.Schema.Tests.RegressionTests.Run(Check, model);
 Console.WriteLine($"PASS: {passed} schema and presentation assertions");
 
 void Check(bool condition, string name)

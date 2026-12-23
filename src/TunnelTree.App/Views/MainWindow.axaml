@@ -1,142 +1,98 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TunnelTree.App.ViewModels"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="540"
-        x:Class="TunnelTree.App.Views.MainWindow"
-        x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico"
-        Title="TunnelTree.App"
-        Width="1100" Height="700"
-        MinWidth="800" MinHeight="480">
-
-    <Design.DataContext>
-        <vm:MainViewModel />
-    </Design.DataContext>
-
+        x:Class="TunnelTree.App.Views.MainWindow" x:DataType="vm:MainViewModel"
+        Icon="/Assets/avalonia-logo.ico" Title="TunnelTree" Width="1100" Height="720" MinWidth="760" MinHeight="520">
     <DockPanel>
         <Menu DockPanel.Dock="Top">
-            <MenuItem Header="_File">
-                <MenuItem Header="_Exit" Command="{Binding ExitCommand}" />
-            </MenuItem>
-            <MenuItem Header="_Edit">
-                <MenuItem Header="_Copy" Command="{Binding CopyCommand}" />
-                <MenuItem Header="_Paste" Command="{Binding PasteCommand}" />
-                <MenuItem Header="_Settings" Click="OnSettingsClick" />
-            </MenuItem>
-            <MenuItem Header="_Tools">
-                <MenuItem Header="_Schema Inspector" Click="OnSchemaInspectorClick" />
-            </MenuItem>
-            <MenuItem Header="_Help">
-                <MenuItem Header="_About" Command="{Binding AboutCommand}" />
-            </MenuItem>
+            <MenuItem Header="_File"><MenuItem Header="_Exit" Command="{Binding ExitCommand}"/></MenuItem>
+            <MenuItem Header="_Edit"><MenuItem Header="_Settings" Click="OnSettingsClick" IsEnabled="{Binding CanChangeSettings}"/></MenuItem>
+            <MenuItem Header="_Tools"><MenuItem Header="_Schema Inspector" Click="OnSchemaInspectorClick"/></MenuItem>
         </Menu>
-
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="280" MinWidth="160" />
-                <ColumnDefinition Width="4" />
-                <ColumnDefinition Width="280" MinWidth="160" />
-                <ColumnDefinition Width="4" />
-                <ColumnDefinition Width="*" MinWidth="200" />
-            </Grid.ColumnDefinitions>
-            <Border Grid.Column="0" BorderBrush="#cccccc" BorderThickness="0,0,1,0" MinWidth="160">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="4">
-                        <Button Content="New profile" Command="{Binding AddProfileCommand}" />
-                        <Button Content="Rename" Command="{Binding RenameProfileCommand}" />
-                        <Button Content="Delete" Command="{Binding DeleteProfileCommand}" />
-                    </StackPanel>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-                        <TreeView ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedTreeItem}" Margin="4">
-                            <TreeView.ItemTemplate>
-                                <TreeDataTemplate ItemsSource="{Binding Children}">
-                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding Id}" />
-                                        <TextBlock Text="(" Foreground="#888888" />
-                                        <TextBlock Text="{Binding ConnectionId}" Foreground="#888888" />
-                                        <TextBlock Text=")" Foreground="#888888" />
-                                    </StackPanel>
-                                </TreeDataTemplate>
-                            </TreeView.ItemTemplate>
-                        </TreeView>
-                    </ScrollViewer>
-                </DockPanel>
-            </Border>
-
-            <GridSplitter Grid.Column="1" Width="4" Background="#cccccc" ResizeDirection="Columns" />
-            <Border Grid.Column="2" BorderBrush="#cccccc" BorderThickness="1,0,1,0" MinWidth="160">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="4">
-                        <Button Content="Add" Command="{Binding AddConnectionCommand}" />
-                        <Button Content="Edit" Command="{Binding EditConnectionCommand}" />
-                        <Button Content="Delete" Command="{Binding DeleteConnectionCommand}" />
-                    </StackPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="Connection catalog" FontWeight="Bold" Margin="4" />
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-                        <ListBox ItemsSource="{Binding Catalog.Connections}" SelectedItem="{Binding SelectedConnection}" Margin="4">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Text="{Binding Name}" />
-                                        <TextBlock Text="{Binding Section}" Foreground="#888888" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </ScrollViewer>
-                </DockPanel>
-            </Border>
-
-            <GridSplitter Grid.Column="3" Width="4" Background="#cccccc" ResizeDirection="Columns" />
-            <Border Grid.Column="4" MinWidth="200">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="Details" FontWeight="Bold" Margin="4" />
-                    <ScrollViewer Margin="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="{Binding ValidationSummary}" TextWrapping="Wrap" />
-
-                            <TextBlock Text="Selected profile" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding SelectedProfile.Name}" />
-
-                            <TextBlock Text="Selected node id" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding SelectedNode.Id}" />
-
-                            <TextBlock Text="Selected connection" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding SelectedConnection.Name}" />
-
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <Button Content="Add root" Command="{Binding AddRootNodeCommand}" />
-                                <Button Content="Add child" Command="{Binding AddChildNodeCommand}" />
-                                <Button Content="Delete node" Command="{Binding DeleteNodeCommand}" />
-                            </StackPanel>
-
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <Button Content="Generate Config" Command="{Binding GenerateConfigCommand}" />
-                                <Button Content="Check Config" Command="{Binding CheckConfigCommand}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <Button Content="Connect" Command="{Binding ConnectCommand}" />
-                                <Button Content="Disconnect" Command="{Binding DisconnectCommand}" />
-                            </StackPanel>
-                            <TextBlock Text="Process state" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding ProcessStateText}" TextWrapping="Wrap" />
-                            <TextBlock Text="Process log" FontWeight="SemiBold" />
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-                                <TextBox Text="{Binding ProcessLogText}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" />
-                            </ScrollViewer>
-                            <TextBlock Text="Generated config" FontWeight="SemiBold" />
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-                                <TextBox Text="{Binding GeneratedConfigPreview}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="180" />
-                            </ScrollViewer>
-                            <TextBlock Text="Check config" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding CheckConfigResult}" TextWrapping="Wrap" />
+        <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="Gray" Padding="8,5">
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
+        </Border>
+        <Grid RowDefinitions="*,5,260">
+            <Grid Grid.Row="0" ColumnDefinitions="*,5,*,5,300" Margin="8">
+                <DockPanel Grid.Column="0">
+                    <StackPanel DockPanel.Dock="Top" Spacing="6">
+                        <TextBlock Text="Profiles and connection tree" FontWeight="SemiBold"/>
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Button Content="New" Command="{Binding AddProfileCommand}"/>
+                            <Button Content="Rename" Command="{Binding RenameProfileCommand}"/>
+                            <Button Content="Delete" Command="{Binding DeleteProfileCommand}"/>
                         </StackPanel>
-                    </ScrollViewer>
+                    </StackPanel>
+                    <TreeView ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedTreeItem}" Margin="0,8,0,0">
+                        <TreeView.ItemTemplate>
+                            <TreeDataTemplate ItemsSource="{Binding Children}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="{Binding Name}"/>
+                                    <TextBlock Text="{Binding Detail}" Opacity=".6"/>
+                                </StackPanel>
+                            </TreeDataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
                 </DockPanel>
-            </Border>
+                <GridSplitter Grid.Column="1" Width="5" ResizeDirection="Columns" Background="#888888"/>
+                <DockPanel Grid.Column="2" Margin="6,0">
+                    <StackPanel DockPanel.Dock="Top" Spacing="6">
+                        <TextBlock Text="Connection catalog" FontWeight="SemiBold"/>
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Button Content="Add" Command="{Binding AddConnectionCommand}"/>
+                            <Button Content="Edit" Command="{Binding EditConnectionCommand}"/>
+                            <Button Content="Delete" Command="{Binding DeleteConnectionCommand}"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <ListBox ItemsSource="{Binding Connections}" SelectedItem="{Binding SelectedConnection}" Margin="0,8,0,0">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{Binding Name}"/><TextBlock Text="{Binding Section}" Opacity=".6"/></StackPanel></DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+                <GridSplitter Grid.Column="3" Width="5" ResizeDirection="Columns" Background="#888888"/>
+                <ScrollViewer Grid.Column="4" Margin="8,0,0,0">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{Binding SelectedProfileName}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding SelectedNodeName}" TextWrapping="Wrap"/>
+                        <WrapPanel>
+                            <Button Content="Add root" Command="{Binding AddRootNodeCommand}" Margin="0,0,4,4"/>
+                            <Button Content="Add child" Command="{Binding AddChildNodeCommand}" Margin="0,0,4,4"/>
+                            <Button Content="Delete branch" Command="{Binding DeleteNodeCommand}" Margin="0,0,4,4"/>
+                        </WrapPanel>
+                        <Separator/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Button Content="Connect" Command="{Binding ConnectCommand}"/>
+                            <Button Content="Disconnect" Command="{Binding DisconnectCommand}"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding ProcessStateText}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding ProxyAddress}" FontFamily="Consolas" TextWrapping="Wrap"/>
+                        <WrapPanel>
+                            <Button Content="Generate config" Command="{Binding GenerateConfigCommand}" Margin="0,0,4,4"/>
+                            <Button Content="Check config" Command="{Binding CheckConfigCommand}" Margin="0,0,4,4"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+            <GridSplitter Grid.Row="1" Height="5" ResizeDirection="Rows" Background="#888888"/>
+            <TabControl Grid.Row="2" Margin="8,4,8,8">
+                <TabItem Header="sing-box log">
+                    <Grid RowDefinitions="Auto,*">
+                        <DockPanel Margin="0,4,0,4">
+                            <Button DockPanel.Dock="Right" Content="Clear" Command="{Binding ClearLogCommand}"/>
+                            <CheckBox x:Name="FollowLog" DockPanel.Dock="Right" Content="Follow" IsChecked="True" Margin="8,0"/>
+                            <TextBlock Text="{Binding SelectedProfileName}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBox Grid.Row="1" x:Name="LogBox" Text="{Binding ProcessLogText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" FontSize="12" TextWrapping="NoWrap"/>
+                    </Grid>
+                </TabItem>
+                <TabItem Header="Generated JSON">
+                    <TextBox Text="{Binding GeneratedConfigPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/>
+                </TabItem>
+                <TabItem Header="Check result">
+                    <TextBox Text="{Binding CheckConfigResult, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="Wrap"/>
+                </TabItem>
+            </TabControl>
         </Grid>
     </DockPanel>
 </Window>

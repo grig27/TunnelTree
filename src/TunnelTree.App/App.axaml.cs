@@ -28,14 +28,6 @@ public partial class App : Application
                 window.Opened += (_, _) => StartupTrace.Complete();
             }
             desktop.MainWindow = window;
-            desktop.ShutdownRequested += async (_, _) =>
-            {
-                if (window.DataContext is MainViewModel vm)
-                {
-                    try { await vm.StopOwnedProcessesAsync(); }
-                    catch { /* best-effort */ }
-                }
-            };
         }
 
         base.OnFrameworkInitializationCompleted();

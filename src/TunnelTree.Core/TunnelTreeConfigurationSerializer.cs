@@ -157,9 +157,11 @@ public static class TunnelTreeConfigurationSerializer
             {
                 if (nodesValue is JsonArray nodesArray)
                     rootNodes = ParseNodeEntries(nodesArray, path + "/nodes", errors).Where(n => n is not null).Select(n => n!).ToArray();
-                else if (nodesValue is not null)
+                else
                     errors.Add(new VpnProfileValidationError("InvalidProfileNodes", "'nodes' is not an array.", path + "/nodes"));
             }
+
+            else errors.Add(new("InvalidProfileNodes", "Missing nodes array.", path + "/nodes"));
 
             if (id is null || name is null)
             {

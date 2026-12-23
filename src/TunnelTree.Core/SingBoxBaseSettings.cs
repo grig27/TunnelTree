@@ -67,7 +67,7 @@ public sealed class TunSettings
     {
         Enabled = enabled;
         InterfaceName = interfaceName;
-        Address = address ?? Array.Empty<string>();
+        Address = address is null ? Array.Empty<string>() : System.Linq.Enumerable.ToArray(address);
         Mtu = mtu;
         AutoRoute = autoRoute;
         StrictRoute = strictRoute;
@@ -120,6 +120,16 @@ public sealed class SingBoxBaseSettings
     public JsonObject WriteJson()
     {
         var json = new JsonObject();
+        if (Logging is { } log) json["logging"] = new JsonObject { ["enabled"] = log.Enabled, ["level"] = log.Level, ["timestamp"] = log.Timestamp, ["output"] = log.Output };
+        if (LocalProxy is { } proxy) json["localProxy"] = new JsonObject { ["enabled"] = proxy.Enabled, ["type"] = proxy.Type.ToString(), ["listenAddress"] = proxy.ListenAddress, ["listenPort"] = proxy.ListenPort };
+        if (SystemProxy is { } system) json["systemProxy"] = new JsonObject { ["enabled"] = system.Enabled };
+        if (Tun is { } tun)
+        {
+            var addresses = new JsonArray();
+            foreach (var address in tun.Address) addresses.Add(address);
+            json["tun"] = new JsonObject { ["enabled"] = tun.Enabled, ["interfaceName"] = tun.InterfaceName, ["address"] = addresses,
+                ["mtu"] = tun.Mtu is int mtu ? JsonValue.Create(mtu) : null, ["autoRoute"] = tun.AutoRoute, ["strictRoute"] = tun.StrictRoute };
+        }
         if (Log is not null) json["log"] = Log.DeepClone();
         if (Dns is not null) json["dns"] = Dns.DeepClone();
         if (Inbounds is not null) json["inbounds"] = Inbounds.DeepClone();
@@ -154,18 +164,38 @@ public sealed class SingBoxBaseSettings
         if (json.TryGetPropertyValue("experimental", out var experimentalValue) && experimentalValue is JsonObject experimentalObject)
             experimental = experimentalObject.DeepClone() as JsonObject;
 
-        var settings = new SingBoxBaseSettings(
-            logging: null,
-            localProxy: null,
-            systemProxy: null,
-            tun: null,
-            log: log,
-            dns: dns,
-            inbounds: inbounds,
-            outbounds: outbounds,
-            route: route,
-            experimental: experimental);
-        return new SingBoxBaseSettingsReadResult(settings, errors.ToImmutableArray(), true);
+        try
+        {
+            LoggingSettings? logging = json["logging"] is JsonObject l
+                ? new LoggingSettings(l["enabled"]?.GetValue<bool>() ?? false, l["level"]?.GetValue<string>(), l["timestamp"]?.GetValue<bool>() ?? false, l["output"]?.GetValue<string>()) : null;
+            LocalProxySettings? proxy = null;
+            if (json["localProxy"] is JsonObject p)
+            {
+                var type = Enum.Parse<LocalProxyType>(p["type"]?.GetValue<string>() ?? "Mixed", true);
+                if (!Enum.IsDefined(type)) throw new ArgumentException("Unknown local proxy type.");
+                proxy = new LocalProxySettings(p["enabled"]?.GetValue<bool>() ?? false, type, p["listenAddress"]?.GetValue<string>(), p["listenPort"]?.GetValue<int>());
+            }
+            SystemProxySettings? system = json["systemProxy"] is JsonObject sp ? new SystemProxySettings(sp["enabled"]?.GetValue<bool>() ?? false) : null;
+            TunSettings? tun = null;
+            if (json["tun"] is JsonObject t)
+            {
+                var addresses = new List<string>();
+                if (t["address"] is JsonArray items)
+                    foreach (var item in items) addresses.Add(item?.GetValue<string>() ?? throw new ArgumentException("Invalid TUN address."));
+                tun = new TunSettings(t["enabled"]?.GetValue<bool>() ?? false, t["interfaceName"]?.GetValue<string>(), addresses,
+                    t["mtu"]?.GetValue<int>(), t["autoRoute"]?.GetValue<bool>() ?? false, t["strictRoute"]?.GetValue<bool>() ?? false);
+            }
+            foreach (var key in new[] { "logging", "localProxy", "systemProxy", "tun", "log", "dns", "route", "experimental" })
+                if (json[key] is not null and not JsonObject) throw new ArgumentException($"'{key}' must be an object.");
+            foreach (var key in new[] { "inbounds", "outbounds" })
+                if (json[key] is not null and not JsonArray) throw new ArgumentException($"'{key}' must be an array.");
+            return new(new SingBoxBaseSettings(logging, proxy, system, tun, log, dns, inbounds, outbounds, route, experimental), errors, true);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or FormatException or OverflowException)
+        {
+            errors.Add(new("InvalidBaseSettings", ex.Message, sourcePath ?? ""));
+            return new(null, errors, false);
+        }
     }
 }
 

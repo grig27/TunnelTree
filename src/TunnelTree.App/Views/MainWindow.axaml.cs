@@ -2,7 +2,6 @@ using System;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using TunnelTree.App.ViewModels;
-using TunnelTree.App.Views;
 
 namespace TunnelTree.App.Views;
 
@@ -10,59 +9,54 @@ public partial class MainWindow : Window
 {
     private SchemaInspectorWindow? _schemaInspector;
     private bool _allowClose;
+    private bool _closing;
 
     public MainWindow()
     {
         InitializeComponent();
-        DataContext ??= new MainViewModel();
+        DataContext = new MainViewModel();
         Closing += OnClosing;
+        var log = this.FindControl<TextBox>("LogBox")!;
+        var follow = this.FindControl<CheckBox>("FollowLog")!;
+        log.TextChanged += (_, _) =>
+        {
+            if (follow.IsChecked == true) log.CaretIndex = log.Text?.Length ?? 0;
+        };
     }
 
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
-        if (_allowClose)
-            return;
-
+        if (_allowClose) return;
         e.Cancel = true;
-        if (DataContext is MainViewModel vm)
+        if (_closing) return;
+        _closing = true;
+        try
         {
-            try
-            {
-                await vm.StopOwnedProcessesAsync();
-            }
-            catch (Exception)
-            {
-                // Owned processes are stopped on a best-effort basis before exit.
-            }
+            if (DataContext is MainViewModel vm) await vm.StopOwnedProcessesAsync();
+            _allowClose = true;
+            Close();
         }
-
-        _allowClose = true;
-        Close();
+        catch (Exception ex)
+        {
+            if (DataContext is MainViewModel vm) vm.Status = "Stop failed: " + ex.Message;
+            _closing = false;
+        }
     }
 
     private async void OnSettingsClick(object? sender, RoutedEventArgs e)
     {
-        var settingsPath = SettingsIntegration.GetDefaultSettingsPath();
-        var vm = new SettingsWindowViewModel(settingsPath);
-        var window = new SettingsWindow { DataContext = vm };
-        var result = await window.ShowDialog<bool?>(this);
-        if (result == true)
-        {
-            // OK pressed: changes already persisted by the dialog.
-        }
-        // Cancel/close (X): nothing saved.
+        if (DataContext is MainViewModel vm && vm.CanChangeSettings)
+            await new SettingsWindow(vm).ShowDialog<bool?>(this);
     }
 
     private void OnSchemaInspectorClick(object? sender, RoutedEventArgs e)
     {
         if (_schemaInspector is not null)
         {
-            if (_schemaInspector.WindowState == WindowState.Minimized)
-                _schemaInspector.WindowState = WindowState.Normal;
+            if (_schemaInspector.WindowState == WindowState.Minimized) _schemaInspector.WindowState = WindowState.Normal;
             _schemaInspector.Activate();
             return;
         }
-
         var inspector = new SchemaInspectorWindow();
         _schemaInspector = inspector;
         inspector.Closed += (_, _) => _schemaInspector = null;

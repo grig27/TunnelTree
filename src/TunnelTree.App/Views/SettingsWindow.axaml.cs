@@ -5,21 +5,12 @@ namespace TunnelTree.App.Views;
 
 public partial class SettingsWindow : Window
 {
-    public SettingsWindow()
-    {
-        InitializeComponent();
-    }
+    public SettingsWindow() => InitializeComponent();
 
-    public SettingsWindow(string settingsPath)
+    public SettingsWindow(MainViewModel main) : this()
     {
-        InitializeComponent();
-        DataContext = new SettingsWindowViewModel(settingsPath);
-    }
-
-    protected override void OnClosing(WindowClosingEventArgs e)
-    {
-        base.OnClosing(e);
-        // Cancel/close (X) must not save changes.
-        // The ViewModel only persists on explicit OK.
+        var vm = new SettingsWindowViewModel(this, main);
+        DataContext = vm;
+        Opened += async (_, _) => await vm.DetectVersionCommand.ExecuteAsync(null);
     }
 }

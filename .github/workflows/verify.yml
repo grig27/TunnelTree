@@ -1,0 +1,22 @@
+name: Verify Windows build
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.405'
+      - run: dotnet build TunnelTree.sln -c Debug
+      - run: dotnet build TunnelTree.sln -c Release
+      - shell: pwsh
+        run: ./scripts/Setup-SingBox.ps1
+      - run: dotnet run --project tests/TunnelTree.Schema.Tests -c Debug --no-build
+      - run: dotnet run --project tests/TunnelTree.Schema.Tests -c Release --no-build

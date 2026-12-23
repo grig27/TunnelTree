@@ -22,7 +22,7 @@ public sealed class VpnNode
             ? throw new ArgumentException("Node id must not be empty.", nameof(id))
             : id;
         ConnectionId = connectionId;
-        Children = children is null ? Array.Empty<VpnNode>() : Copy(children);
+        Children = children is null ? Array.Empty<VpnNode>() : Array.AsReadOnly(Copy(children));
     }
 
     private static VpnNode[] Copy(IReadOnlyList<VpnNode> source)

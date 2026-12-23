@@ -29,7 +29,7 @@ public sealed class VpnProfile
         var copy = new VpnNode[source.Count];
         for (int i = 0; i < source.Count; i++)
             copy[i] = source[i] ?? throw new ArgumentException("Root node must not be null.", nameof(source));
-        return copy;
+        return Array.AsReadOnly(copy);
     }
 
     /// <summary>
@@ -40,64 +40,22 @@ public sealed class VpnProfile
     public IReadOnlyList<VpnProfileValidationError> Validate(IReadOnlySet<string>? connectionIds = null)
     {
         var errors = new List<VpnProfileValidationError>();
-        connectionIds ??= new HashSet<string>(StringComparer.Ordinal);
-        if (connectionIds.Count == 0)
-            connectionIds = new HashSet<string>(StringComparer.Ordinal) { "conn-wg" };
-
         var nodeIds = new HashSet<string>(StringComparer.Ordinal);
-        var reportedMissingReferences = new HashSet<VpnNode>(ReferenceEqualityComparer.Instance);
-
-        // Iterative DFS: marks 0 = unvisited, 1 = visiting (on stack), 2 = done.
-        var state = new Dictionary<VpnNode, int>(ReferenceEqualityComparer.Instance);
-        var stack = new Stack<VpnNode>();
-        foreach (var root in RootNodes)
-            if (root is not null && !state.ContainsKey(root))
-                stack.Push(root);
-
-        while (stack.Count > 0)
+        var visited = new HashSet<VpnNode>(ReferenceEqualityComparer.Instance);
+        var stack = new Stack<VpnNode>(RootNodes);
+        while (stack.TryPop(out var node))
         {
-            var node = stack.Peek();
-            if (!state.TryGetValue(node, out int nodeState))
-                nodeState = 0;
-
-            if (nodeState == 0)
-            {
-                state[node] = 1;
-                ReportNode(node, nodeIds, connectionIds, reportedMissingReferences, errors);
-                for (int i = node.Children.Count - 1; i >= 0; i--)
-                {
-                    var child = node.Children[i];
-                    if (child is not null && !state.ContainsKey(child))
-                        stack.Push(child);
-                }
-                continue;
-            }
-
-            if (nodeState == 1)
-            {
-                state[node] = 2;
-                stack.Pop();
-                continue;
-            }
-
-            stack.Pop();
+            if (!nodeIds.Add(node.Id))
+                errors.Add(new("DuplicateNodeId", $"Node id '{node.Id}' is used more than once.", $"nodes/{node.Id}"));
+            if (string.IsNullOrWhiteSpace(node.ConnectionId) ||
+                (connectionIds is not null && !connectionIds.Contains(node.ConnectionId)))
+                errors.Add(new("MissingConnectionReference", $"Node '{node.Id}' has no valid connection reference.", $"nodes/{node.Id}"));
+            if (!visited.Add(node)) continue;
+            foreach (var child in node.Children) stack.Push(child);
         }
 
         errors.AddRange(FindCycles());
         return errors.ToImmutableArray();
-    }
-
-    private void ReportNode(VpnNode node, HashSet<string> nodeIds, IReadOnlySet<string> connectionIds,
-        HashSet<VpnNode> reportedMissingReferences, List<VpnProfileValidationError> errors)
-    {
-        string path = $"nodes/{node.Id}";
-        if (!nodeIds.Add(node.Id))
-            errors.Add(new VpnProfileValidationError("DuplicateNodeId", $"Node id '{node.Id}' is used more than once.", path));
-        if (string.IsNullOrWhiteSpace(node.ConnectionId))
-            errors.Add(new VpnProfileValidationError("MissingConnectionReference", $"Node '{node.Id}' has no connection reference.", path));
-        else if (!connectionIds.Contains(node.ConnectionId) && reportedMissingReferences.Add(node))
-            errors.Add(new VpnProfileValidationError("MissingConnectionReference",
-                $"Node '{node.Id}' references unknown connection '{node.ConnectionId}'.", path));
     }
 
     /// <summary>

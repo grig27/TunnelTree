@@ -231,6 +231,13 @@ public sealed class SchemaFieldDraft
         Reset();
     }
 
+    public void LoadValue(JsonNode? value)
+    {
+        Included = true;
+        Text = Field.Kind == SchemaEditorKind.String && value is JsonValue scalar && scalar.TryGetValue<string>(out string? text)
+            ? text ?? "" : value?.ToJsonString() ?? "null";
+    }
+
     public void Reset()
     {
         Included = Field.Required;

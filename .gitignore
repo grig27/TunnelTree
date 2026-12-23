@@ -480,3 +480,12 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# TunnelTree portable user data and credentials (never publish)
+data/
+/settings.json
+/settings.json.bak
+/singbox-base.json
+/singbox-base.json.bak
+/engine/
+/tmp/

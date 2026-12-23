@@ -29,7 +29,7 @@ public sealed class TunnelTreeConfiguration
         var copy = new VpnConnection[source.Count];
         for (int i = 0; i < source.Count; i++)
             copy[i] = source[i] ?? throw new ArgumentException("Connection entry must not be null.", nameof(source));
-        return copy;
+        return Array.AsReadOnly(copy);
     }
 
     private static IReadOnlyList<VpnProfile> CopyProfiles(IReadOnlyList<VpnProfile> source)
@@ -37,7 +37,7 @@ public sealed class TunnelTreeConfiguration
         var copy = new VpnProfile[source.Count];
         for (int i = 0; i < source.Count; i++)
             copy[i] = source[i] ?? throw new ArgumentException("Profile entry must not be null.", nameof(source));
-        return copy;
+        return Array.AsReadOnly(copy);
     }
 
     /// <summary>
@@ -47,6 +47,7 @@ public sealed class TunnelTreeConfiguration
     public IReadOnlyList<VpnProfileValidationError> Validate()
     {
         var errors = new List<VpnProfileValidationError>();
+        if (Version != FormatVersion) errors.Add(new("UnsupportedVersion", $"Unsupported configuration version {Version}.", "version"));
 
         var connectionIds = new HashSet<string>(StringComparer.Ordinal);
         for (int i = 0; i < Connections.Count; i++)

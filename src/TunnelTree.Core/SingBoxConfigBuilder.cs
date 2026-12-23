@@ -27,7 +27,9 @@ public static class SingBoxConfigBuilder
         if (profile is null) throw new ArgumentNullException(nameof(profile));
         if (connections is null) throw new ArgumentNullException(nameof(connections));
 
-        var errors = new List<VpnProfileValidationError>();
+        var errors = new List<VpnProfileValidationError>(profile.Validate(new HashSet<string>(connections.Keys, StringComparer.Ordinal)));
+        if (profile.RootNodes.Count == 0) errors.Add(new("EmptyProfile", "Profile has no VPN nodes.", "profile"));
+        if (errors.Count > 0) throw new InvalidOperationException(string.Join("; ", errors.Select(e => $"{e.Code}: {e.Message}")));
         var json = BuildBase(baseSettings);
 
         var endpoints = new JsonArray();
@@ -75,6 +77,7 @@ public static class SingBoxConfigBuilder
             }
 
             clone["tag"] = tag;
+            clone.Remove("detour");
 
             if (parentTag is not null)
             {
@@ -108,7 +111,7 @@ public static class SingBoxConfigBuilder
             if (json["outbounds"] is JsonArray existingOutbounds)
             {
                 foreach (var outbound in outbounds)
-                    existingOutbounds.Add(outbound);
+                    existingOutbounds.Add(outbound?.DeepClone());
             }
             else
             {
@@ -141,7 +144,7 @@ public static class SingBoxConfigBuilder
         {
             var route = json["route"] as JsonObject ?? new JsonObject();
             route["final"] = finalTag;
-            json["route"] = route;
+            if (json["route"] is null) json["route"] = route;
         }
         else if (leaves.Count > 1)
         {
@@ -186,9 +189,9 @@ public static class SingBoxConfigBuilder
         var json = new JsonObject();
 
         // log section
-        if (baseSettings.Logging is not null && baseSettings.Logging.Enabled)
+        if (baseSettings.Logging is not null)
         {
-            var log = new JsonObject();
+            var log = new JsonObject { ["disabled"] = !baseSettings.Logging.Enabled };
             if (!string.IsNullOrWhiteSpace(baseSettings.Logging.Level))
                 log["level"] = baseSettings.Logging.Level;
             log["timestamp"] = baseSettings.Logging.Timestamp;
@@ -211,6 +214,8 @@ public static class SingBoxConfigBuilder
                 ["listen"] = baseSettings.LocalProxy.ListenAddress,
                 ["listen_port"] = baseSettings.LocalProxy.ListenPort
             };
+            if (baseSettings.SystemProxy?.Enabled == true && baseSettings.LocalProxy.Type is LocalProxyType.Http or LocalProxyType.Mixed)
+                inbound["set_system_proxy"] = true;
             inbounds.Add(inbound);
         }
 
@@ -219,6 +224,7 @@ public static class SingBoxConfigBuilder
             if (string.IsNullOrWhiteSpace(baseSettings.Tun.InterfaceName))
                 errors.Add(new VpnProfileValidationError("TunInterfaceNameRequired", "TUN interface name is required when TUN is enabled.", "tun.interfaceName"));
 
+            if (baseSettings.Tun.Address.Count == 0) errors.Add(new("TunAddressRequired", "TUN requires at least one address.", "tun.address"));
             foreach (var cidr in baseSettings.Tun.Address)
                 ValidateCidr(cidr, "tun.address", errors);
 
@@ -233,6 +239,7 @@ public static class SingBoxConfigBuilder
                 ["auto_route"] = baseSettings.Tun.AutoRoute,
                 ["strict_route"] = baseSettings.Tun.StrictRoute
             };
+            if (baseSettings.Tun.Mtu is int configuredMtu) tunInbound["mtu"] = configuredMtu;
             inbounds.Add(tunInbound);
         }
 
@@ -240,8 +247,8 @@ public static class SingBoxConfigBuilder
         {
             // Compatibility: only allow system proxy when a local proxy inbound exists.
             bool hasLocalProxy = baseSettings.LocalProxy is not null && baseSettings.LocalProxy.Enabled;
-            if (!hasLocalProxy)
-                errors.Add(new VpnProfileValidationError("SystemProxyRequiresLocalProxy", "System proxy requires an enabled local proxy inbound.", "systemProxy.enabled"));
+            if (!hasLocalProxy || baseSettings.LocalProxy!.Type == LocalProxyType.Socks)
+                errors.Add(new VpnProfileValidationError("SystemProxyRequiresLocalProxy", "System proxy requires an enabled HTTP or mixed proxy inbound.", "systemProxy.enabled"));
         }
 
         if (errors.Count > 0)
@@ -251,9 +258,9 @@ public static class SingBoxConfigBuilder
             json["inbounds"] = inbounds;
 
         // Preserve any pre-existing sections from baseSettings.
-        if (baseSettings.Log is not null) json["log"] = baseSettings.Log.DeepClone();
+        if (baseSettings.Log is not null && baseSettings.Logging is null) json["log"] = baseSettings.Log.DeepClone();
         if (baseSettings.Dns is not null) json["dns"] = baseSettings.Dns.DeepClone();
-        if (baseSettings.Inbounds is not null) json["inbounds"] = baseSettings.Inbounds.DeepClone();
+        if (baseSettings.Inbounds is not null && baseSettings.LocalProxy is null && baseSettings.Tun is null) json["inbounds"] = baseSettings.Inbounds.DeepClone();
         if (baseSettings.Outbounds is not null) json["outbounds"] = baseSettings.Outbounds.DeepClone();
         if (baseSettings.Route is not null) json["route"] = baseSettings.Route.DeepClone();
         if (baseSettings.Experimental is not null) json["experimental"] = baseSettings.Experimental.DeepClone();
@@ -281,12 +288,12 @@ public static class SingBoxConfigBuilder
             return;
         }
         var parts = cidr.Split('/');
-        if (parts.Length != 2 || !IPAddress.TryParse(parts[0], out _))
+        if (parts.Length != 2 || !IPAddress.TryParse(parts[0], out var address))
         {
             errors.Add(new VpnProfileValidationError("InvalidCidr", $"CIDR '{cidr}' is not valid.", path));
             return;
         }
-        if (!int.TryParse(parts[1], out int prefix) || prefix < 0 || prefix > 32)
-            errors.Add(new VpnProfileValidationError("InvalidCidrPrefix", $"CIDR prefix '{parts[1]}' is out of range 0-32.", path));
+        if (!int.TryParse(parts[1], out int prefix) || prefix < 0 || prefix > (address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 ? 128 : 32))
+            errors.Add(new VpnProfileValidationError("InvalidCidrPrefix", $"CIDR prefix '{parts[1]}' is out of range for the address family.", path));
     }
 }

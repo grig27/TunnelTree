@@ -76,39 +76,18 @@ internal static class R012Tests
         // Validation: invalid port
         var badPort = new LocalProxySettings(enabled: true, listenPort: 99999);
         var baseBadPort = new SingBoxBaseSettings(localProxy: badPort);
-        try
-        {
-            SingBoxConfigBuilder.BuildBase(baseBadPort);
-            Check(false, "Invalid port throws");
-        }
-        catch (InvalidOperationException)
-        {
-            Check(true, "Invalid port throws");
-        }
-
-        // Validation: invalid CIDR
-        var badCidr = new TunSettings(enabled: true, interfaceName: "tun0", address: new[] { "not-a-cidr" });
-        var baseBadCidr = new SingBoxBaseSettings(tun: badCidr);
-        try
-        {
-            SingBoxConfigBuilder.BuildBase(baseBadCidr);
-            Check(false, "Invalid CIDR throws");
-        }
-        catch (InvalidOperationException)
-        {
-            Check(true, "Invalid CIDR throws");
-        }
-
-        // Validation: system proxy without local proxy
+        Check(Throws(() => SingBoxConfigBuilder.BuildBase(baseBadPort), "InvalidPort"), "Invalid port throws");
+        var badCidr = new TunSettings(enabled: true, interfaceName: "tun0", address: new[] { "not-a-cidr" }, mtu: 1420);
+        Check(Throws(() => SingBoxConfigBuilder.BuildBase(new SingBoxBaseSettings(tun: badCidr)), "InvalidCidr"), "Invalid CIDR throws");
         var sysOnly = new SingBoxBaseSettings(systemProxy: new SystemProxySettings(enabled: true));
-        try
+        Check(Throws(() => SingBoxConfigBuilder.BuildBase(sysOnly), "SystemProxyRequiresLocalProxy"), "System proxy without local proxy throws");
+        Check(jsonTun["inbounds"]![0]!["mtu"]!.GetValue<int>() == 1420, "TUN MTU emitted");
+        Check(SingBoxConfigBuilder.BuildBase(new SingBoxBaseSettings(tun: new TunSettings(true, "tun0", new[] { "fd00::1/64" })))["inbounds"] is JsonArray, "IPv6 CIDR supported");
+
+        static bool Throws(Action action, string code)
         {
-            SingBoxConfigBuilder.BuildBase(sysOnly);
-            Check(false, "System proxy without local proxy throws");
-        }
-        catch (InvalidOperationException)
-        {
-            Check(true, "System proxy without local proxy throws");
+            try { action(); return false; }
+            catch (InvalidOperationException ex) { return ex.Message.Contains(code, StringComparison.Ordinal); }
         }
 
         Console.WriteLine($"PASS: {passed} R012 assertions");

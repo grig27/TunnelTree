@@ -43,7 +43,7 @@ public static class VpnProfileSerializer
         };
     }
 
-    public static VpnProfileReadResult TryRead(JsonObject? json)
+    public static VpnProfileReadResult TryRead(JsonObject? json, IReadOnlySet<string>? connectionIds = null)
     {
         var errors = new List<VpnProfileValidationError>();
         if (json is null)
@@ -57,8 +57,9 @@ public static class VpnProfileSerializer
 
         var nodes = ReadNodeList(json, "nodes", errors);
 
+        if (string.IsNullOrWhiteSpace(id)) { errors.Add(new("InvalidProfileId", "Profile id is required.", "id")); return VpnProfileReadResult.Failure(errors); }
         var profile = new VpnProfile(id, name, nodes.Where(n => n is not null).Select(n => n!).ToArray());
-        errors.AddRange(profile.Validate(connectionIds: null));
+        errors.AddRange(profile.Validate(connectionIds));
         return new VpnProfileReadResult(profile, errors.ToImmutableArray(), errors.Count == 0);
     }
 

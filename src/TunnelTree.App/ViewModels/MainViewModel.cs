@@ -1,777 +1,421 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Text.Json.Nodes;
+using System.Net;
+using System.Net.Sockets;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using TunnelTree.Core;
-using TunnelTree.App;
+using TunnelTree.App.Services;
 using TunnelTree.App.Views;
+using TunnelTree.Core;
 
 namespace TunnelTree.App.ViewModels;
 
-public sealed class NodeViewModel : ObservableObject
+public sealed class ProfileTreeItem
 {
-    private readonly VpnNode _node;
+    public VpnProfile Profile { get; }
+    public VpnNode? Node { get; }
+    public string Name { get; }
+    public string Detail { get; }
+    public IReadOnlyList<ProfileTreeItem> Children { get; }
 
-    public NodeViewModel(VpnNode node)
+    public ProfileTreeItem(VpnProfile profile, VpnNode? node, IReadOnlyDictionary<string, VpnConnection> catalog)
     {
-        _node = node ?? throw new ArgumentNullException(nameof(node));
-        Children = new ObservableCollection<NodeViewModel>();
-        foreach (var child in _node.Children)
-            Children.Add(new NodeViewModel(child));
-    }
-
-    public string Id => _node.Id;
-    public string? ConnectionId => _node.ConnectionId;
-    public IReadOnlyList<VpnNode> ChildrenData => _node.Children;
-    public ObservableCollection<NodeViewModel> Children { get; }
-
-    public IEnumerable<NodeViewModel> ChildrenView => Children;
-
-    public void RefreshChildren()
-    {
-        Children.Clear();
-        foreach (var child in _node.Children)
-            Children.Add(new NodeViewModel(child));
-    }
-}
-
-public sealed class ProfileViewModel : ObservableObject
-{
-    private VpnProfile _profile;
-
-    public ProfileViewModel(VpnProfile profile)
-    {
-        _profile = profile ?? throw new ArgumentNullException(nameof(profile));
-        Roots = new ObservableCollection<NodeViewModel>();
-        foreach (var root in _profile.RootNodes)
-            Roots.Add(new NodeViewModel(root));
-    }
-
-    public string Id => _profile.Id;
-
-    public string Name
-    {
-        get => _profile.Name;
-        set
-        {
-            if (value == _profile.Name) return;
-            // VpnProfile is immutable; create a new instance preserving roots.
-            var updated = new VpnProfile(_profile.Id, value ?? string.Empty, _profile.RootNodes);
-            _profile = updated;
-            OnPropertyChanged(nameof(Name));
-        }
-    }
-
-    public IReadOnlyList<VpnNode> RootNodesData => _profile.RootNodes;
-    public ObservableCollection<NodeViewModel> Roots { get; }
-
-    public IEnumerable<NodeViewModel> Children => Roots;
-
-    public VpnProfile Profile => _profile;
-
-    public void ReplaceProfile(VpnProfile profile)
-    {
-        _profile = profile ?? throw new ArgumentNullException(nameof(profile));
-        RefreshRoots();
-        OnPropertyChanged(nameof(Name));
-        OnPropertyChanged(nameof(Profile));
-        OnPropertyChanged(nameof(RootNodesData));
-    }
-
-    public void RefreshRoots()
-    {
-        Roots.Clear();
-        foreach (var root in _profile.RootNodes)
-            Roots.Add(new NodeViewModel(root));
-    }
-}
-
-public sealed class ConnectionCatalogViewModel : ObservableObject
-{
-    public ObservableCollection<VpnConnection> Connections { get; } = new();
-
-    public void Load(IEnumerable<VpnConnection> connections)
-    {
-        Connections.Clear();
-        foreach (var c in connections)
-            Connections.Add(c);
+        Profile = profile;
+        Node = node;
+        if (node is null) { Name = profile.Name; Detail = "Profile"; }
+        else if (node.ConnectionId is string id && catalog.TryGetValue(id, out var connection))
+        { Name = connection.Name; Detail = connection.Settings?["type"]?.ToString() ?? connection.Section; }
+        else { Name = "Missing connection"; Detail = node.ConnectionId ?? ""; }
+        Children = (node?.Children ?? profile.RootNodes).Select(n => new ProfileTreeItem(profile, n, catalog)).ToArray();
     }
 }
 
 public sealed partial class MainViewModel : ViewModelBase
 {
-    private readonly List<VpnProfile> _profiles = new();
-    private readonly List<VpnConnection> _catalog = new();
+    private readonly string _settingsPath = SettingsIntegration.GetDefaultSettingsPath();
+    private ApplicationSettings _settings = new();
+    private TunnelTreeConfiguration _configuration = new(TunnelTreeConfiguration.FormatVersion);
     private readonly SingBoxProcessManager _processManager = new();
-    private readonly StringBuilder _processLog = new();
-    private const int MaxProcessLogChars = 24000;
+    private readonly Dictionary<string, int> _ports = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, StringBuilder> _logs = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _previews = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _checks = new(StringComparer.Ordinal);
+    private bool _loaded;
+    private bool _closing;
+    private bool _rebuilding;
+    private const int LogLimit = 100_000;
+    private static readonly JsonSerializerOptions PreviewOptions = new(JsonSerializerOptions.Default) { WriteIndented = true };
 
-    public ObservableCollection<ProfileViewModel> Profiles { get; } = new();
-    public ConnectionCatalogViewModel Catalog { get; } = new();
+    public ObservableCollection<ProfileTreeItem> Profiles { get; } = new();
+    public ObservableCollection<VpnConnection> Connections { get; } = new();
+    public ApplicationSettings Settings => _settings;
+    public bool CanChangeSettings => _loaded && !_closing && !AnyActive;
 
-    private object? _selectedTreeItem;
-    public object? SelectedTreeItem
-    {
-        get => _selectedTreeItem;
-        set
-        {
-            if (!SetProperty(ref _selectedTreeItem, value))
-                return;
+    [ObservableProperty] private ProfileTreeItem? _selectedTreeItem;
+    [ObservableProperty] private VpnConnection? _selectedConnection;
+    [ObservableProperty] private string _status = "";
+    [ObservableProperty] private string _processStateText = "Stopped";
+    [ObservableProperty] private string _processLogText = "";
+    [ObservableProperty] private string _generatedConfigPreview = "";
+    [ObservableProperty] private string _checkConfigResult = "";
 
-            if (value is ProfileViewModel profile)
-            {
-                SelectedProfile = profile;
-                SelectedNode = null;
-            }
-            else if (value is NodeViewModel node)
-            {
-                SelectedNode = node;
-                SelectedProfile = FindProfileContaining(node) ?? SelectedProfile;
-            }
-            else
-            {
-                SelectedNode = null;
-            }
-        }
-    }
-
-    private ProfileViewModel? _selectedProfile;
-    public ProfileViewModel? SelectedProfile
-    {
-        get => _selectedProfile;
-        set
-        {
-            if (SetProperty(ref _selectedProfile, value))
-            {
-                RenameProfileCommand.NotifyCanExecuteChanged();
-                DeleteProfileCommand.NotifyCanExecuteChanged();
-                AddRootNodeCommand.NotifyCanExecuteChanged();
-                GenerateConfigCommand.NotifyCanExecuteChanged();
-                CheckConfigCommand.NotifyCanExecuteChanged();
-                ConnectCommand.NotifyCanExecuteChanged();
-                DisconnectCommand.NotifyCanExecuteChanged();
-                RefreshProcessState();
-            }
-        }
-    }
-
-    private NodeViewModel? _selectedNode;
-    public NodeViewModel? SelectedNode
-    {
-        get => _selectedNode;
-        set
-        {
-            if (SetProperty(ref _selectedNode, value))
-            {
-                AddChildNodeCommand.NotifyCanExecuteChanged();
-                DeleteNodeCommand.NotifyCanExecuteChanged();
-            }
-        }
-    }
-
-    private VpnConnection? _selectedConnection;
-    public VpnConnection? SelectedConnection
-    {
-        get => _selectedConnection;
-        set
-        {
-            if (SetProperty(ref _selectedConnection, value))
-            {
-                EditConnectionCommand.NotifyCanExecuteChanged();
-                DeleteConnectionCommand.NotifyCanExecuteChanged();
-                AddRootNodeCommand.NotifyCanExecuteChanged();
-                AddChildNodeCommand.NotifyCanExecuteChanged();
-            }
-        }
-    }
-
-    public string ValidationSummary => _validationSummary;
-    private string _validationSummary = string.Empty;
+    public string SelectedProfileName => SelectedTreeItem?.Profile.Name ?? "No profile selected";
+    public string SelectedNodeName => SelectedTreeItem?.Node is null ? "" : SelectedTreeItem.Name;
+    public string ProxyAddress => SelectedTreeItem is { } item && _ports.TryGetValue(item.Profile.Id, out int port)
+        ? $"{_settings.BaseSettings.LocalProxy?.Type.ToString() ?? "Mixed"} {_settings.BaseSettings.LocalProxy?.ListenAddress ?? "127.0.0.1"}:{port}" : "Assigned on connect";
+    private VpnProfile? SelectedProfile => SelectedTreeItem?.Profile;
+    private bool AnyActive => _processManager.GetAllStates().Any(s => Active(s.State));
+    private static bool Active(SingBoxProcessState state) => state is SingBoxProcessState.Starting or SingBoxProcessState.Running or SingBoxProcessState.Stopping;
+    private bool IsActive(string id) => Active(_processManager.GetState(id).State);
+    private bool CanEdit => _loaded && !_closing;
+    private bool CanEditProfile => CanEdit && SelectedProfile is { } p && !IsActive(p.Id);
+    private bool CanEditConnection => CanEdit && SelectedConnection is { } c && !_configuration.Profiles.Any(p => IsActive(p.Id) && References(p, c.Id));
+    private bool CanAddRoot => CanEditProfile && SelectedConnection is not null;
+    private bool CanEditNode => CanEditProfile && SelectedTreeItem?.Node is not null;
+    private bool CanAddChild => CanEditNode && SelectedConnection is not null;
+    private bool CanGenerate => CanEdit && SelectedProfile is { RootNodes.Count: > 0 };
+    private bool CanConnect => CanGenerate && !IsActive(SelectedProfile!.Id);
+    private bool CanDisconnect => !_closing && SelectedProfile is { } p && IsActive(p.Id);
+    private static bool References(VpnProfile p, string id) => Walk(p.RootNodes).Any(n => n.ConnectionId == id);
 
     public MainViewModel()
     {
-        // Synthetic in-memory data.
-        var wg = new VpnConnection("conn-wg", "WireGuard home", "endpoint", new System.Text.Json.Nodes.JsonObject { ["type"] = "wireguard", ["mtu"] = 1420 });
-        var oc = new VpnConnection("conn-oc", "OpenConnect office", "endpoint", new System.Text.Json.Nodes.JsonObject { ["type"] = "openconnect" });
-        _catalog.Add(wg);
-        _catalog.Add(oc);
-        Catalog.Load(_catalog);
-
-        var root = new VpnNode("node-1", "conn-wg");
-        var profile = new VpnProfile("prof-home", "Home", new[] { root });
-        _profiles.Add(profile);
-        Profiles.Add(new ProfileViewModel(profile));
-
-        SelectedTreeItem = Profiles.Count > 0 ? Profiles[0] : null;
-        SelectedConnection = Catalog.Connections.Count > 0 ? Catalog.Connections[0] : null;
-        _processManager.StateChanged += OnProcessStateChanged;
-        _processManager.LogReceived += OnProcessLogReceived;
-        RefreshProcessState();
-        UpdateValidationSummary();
-    }
-
-    public Task StopOwnedProcessesAsync() => _processManager.StopAllAsync();
-
-    public void AddProfile(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name)) return;
-        var id = "prof-" + Guid.NewGuid().ToString("N")[..8];
-        var profile = new VpnProfile(id, name, Array.Empty<VpnNode>());
-        _profiles.Add(profile);
-        var vm = new ProfileViewModel(profile);
-        Profiles.Add(vm);
-        SelectedTreeItem = vm;
-        UpdateValidationSummary();
-    }
-
-    public void RenameProfile(ProfileViewModel vm, string name)
-    {
-        if (vm is null || string.IsNullOrWhiteSpace(name)) return;
-        vm.Name = name;
-        UpdateValidationSummary();
-    }
-
-    public void DeleteProfile(ProfileViewModel vm)
-    {
-        if (vm is null) return;
-        _profiles.RemoveAll(p => p.Id == vm.Id);
-        Profiles.Remove(vm);
-        if (SelectedProfile == vm)
+        _processManager.StateChanged += (_, info) => Dispatcher.UIThread.Post(() =>
         {
-            SelectedTreeItem = null;
-            SelectedProfile = null;
-            SelectedNode = null;
-        }
-        UpdateValidationSummary();
-    }
-
-    public void AddRootNode(ProfileViewModel profileVm, VpnConnection connection)
-    {
-        if (profileVm is null || connection is null) return;
-        var node = new VpnNode("node-" + Guid.NewGuid().ToString("N")[..8], connection.Id);
-        var updated = new VpnProfile(profileVm.Id, profileVm.Name, new List<VpnNode>(profileVm.RootNodesData) { node });
-        ReplaceProfile(profileVm, updated);
-        UpdateValidationSummary();
-    }
-
-    public void AddChildNode(NodeViewModel parentVm, VpnConnection connection)
-    {
-        if (parentVm is null || connection is null) return;
-        var parentNode = FindNodeData(SelectedProfile?.Profile, parentVm.Id);
-        if (parentNode is null) return;
-
-        var child = new VpnNode("node-" + Guid.NewGuid().ToString("N")[..8], connection.Id);
-        var updatedChildren = new List<VpnNode>(parentNode.Children) { child };
-        var updatedParent = new VpnNode(parentNode.Id, parentNode.ConnectionId, updatedChildren);
-        ReplaceNodeInProfile(SelectedProfile?.Profile, parentNode.Id, updatedParent);
-        UpdateValidationSummary();
-    }
-
-    public void DeleteNode(NodeViewModel nodeVm)
-    {
-        if (nodeVm is null || SelectedProfile is null) return;
-        // Confirmation is handled by the view; this method performs the structural removal.
-        var rootIndex = FindRootIndex(SelectedProfile.Profile, nodeVm.Id);
-        if (rootIndex >= 0)
+            if (!Active(_processManager.GetState(info.ProfileId).State)) _ports.Remove(info.ProfileId);
+            RefreshState();
+        });
+        _processManager.LogReceived += (_, e) => Dispatcher.UIThread.Post(() => AppendLog(e.ProfileId, e.Stream, e.Line));
+        try
         {
-            var roots = new List<VpnNode>(SelectedProfile.RootNodesData);
-            roots.RemoveAt(rootIndex);
-            var updated = new VpnProfile(SelectedProfile.Id, SelectedProfile.Name, roots);
-            ReplaceProfile(SelectedProfile, updated);
+            _settings = SettingsIntegration.Load(_settingsPath, out var warning);
+            string path = SettingsIntegration.ConfigurationPath(_settings);
+            if (SettingsIntegration.Exists(path))
+            {
+                var result = TunnelTreeConfigurationStorage.Load(path);
+                if (!result.Succeeded || result.Configuration is null)
+                    throw new InvalidDataException("Cannot load catalog: " + string.Join("; ", result.Errors.Select(e => e.Message)));
+                _configuration = result.Configuration;
+                if (result.Errors.Count > 0) warning = string.Join("; ", result.Errors.Select(e => e.Message));
+            }
+            else if (_settings.LegacyConnections.Count != 0)
+            {
+                _configuration = new(TunnelTreeConfiguration.FormatVersion, _settings.LegacyConnections);
+                TunnelTreeConfigurationStorage.Save(_configuration, path);
+                warning = "Legacy connection catalog migrated. Old settings retained.";
+            }
+            _loaded = true;
+            Status = warning ?? $"Data: {path}";
+            ApplyTheme();
         }
-        else
-        {
-            RemoveChildFromParent(SelectedProfile.Profile, nodeVm.Id);
-        }
-        SelectedNode = null;
-        UpdateValidationSummary();
+        catch (Exception ex) { Status = "Data loading failed; editing disabled to protect existing files. " + ex.Message; }
+        Rebuild();
     }
 
-    private void ReplaceProfile(ProfileViewModel vm, VpnProfile updated)
+    private void ApplyTheme()
     {
-        var idx = _profiles.FindIndex(p => p.Id == vm.Id);
-        if (idx >= 0) _profiles[idx] = updated;
-        vm.ReplaceProfile(updated);
-        OnPropertyChanged(nameof(Profiles));
+        if (Application.Current is { } app)
+            app.RequestedThemeVariant = _settings.Theme switch { "Light" => ThemeVariant.Light, "Dark" => ThemeVariant.Dark, _ => ThemeVariant.Default };
     }
 
-    private VpnNode? FindNodeData(VpnProfile? profile, string id)
+    public bool ApplySettings(ApplicationSettings settings, out string error)
     {
-        if (profile is null) return null;
-        foreach (var root in profile.RootNodes)
+        error = "";
+        if (!CanChangeSettings) { error = "Stop all profiles before changing settings."; return false; }
+        try
         {
-            var found = FindNodeRecursive(root, id);
-            if (found is not null) return found;
+            var oldPath = SettingsIntegration.ConfigurationPath(_settings);
+            var newPath = SettingsIntegration.ConfigurationPath(settings);
+            if (!string.Equals(oldPath, newPath, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+            {
+                if (SettingsIntegration.Exists(newPath)) throw new IOException("Destination already contains a catalog. Select an empty data directory.");
+                TunnelTreeConfigurationStorage.Save(_configuration, newPath);
+            }
+            ApplicationSettingsStorage.Save(settings, _settingsPath);
+            _settings = settings;
+            _ports.Clear(); _previews.Clear(); _checks.Clear();
+            ApplyTheme();
+            Status = $"Settings saved. Data: {newPath}";
+            RefreshState();
+            return true;
         }
+        catch (Exception ex) { error = ex.Message; return false; }
+    }
+
+    private bool Commit(TunnelTreeConfiguration updated, string? profileId = null, string? nodeId = null, string? connectionId = null)
+    {
+        if (!CanEdit) return false;
+        try
+        {
+            TunnelTreeConfigurationStorage.Save(updated, SettingsIntegration.ConfigurationPath(_settings));
+            _configuration = updated;
+            _previews.Clear(); _checks.Clear();
+            Status = "Saved.";
+            Rebuild(profileId, nodeId, connectionId);
+            return true;
+        }
+        catch (Exception ex) { Status = "Save failed: " + ex.Message; return false; }
+    }
+
+    private void Rebuild(string? profileId = null, string? nodeId = null, string? connectionId = null)
+    {
+        profileId ??= SelectedProfile?.Id;
+        nodeId ??= SelectedTreeItem?.Node?.Id;
+        connectionId ??= SelectedConnection?.Id;
+        _rebuilding = true;
+        try
+        {
+            var catalog = _configuration.Connections.ToDictionary(c => c.Id, StringComparer.Ordinal);
+            Connections.Clear();
+            foreach (var c in catalog.Values) Connections.Add(c);
+            Profiles.Clear();
+            foreach (var profile in _configuration.Profiles) Profiles.Add(new(profile, null, catalog));
+            var root = Profiles.FirstOrDefault(p => p.Profile.Id == profileId) ?? Profiles.FirstOrDefault();
+            SelectedTreeItem = root is null ? null : FindItem(root, nodeId) ?? root;
+            SelectedConnection = Connections.FirstOrDefault(c => c.Id == connectionId) ?? Connections.FirstOrDefault();
+        }
+        finally { _rebuilding = false; }
+        RefreshState();
+    }
+
+    private static ProfileTreeItem? FindItem(ProfileTreeItem item, string? nodeId)
+    {
+        if (nodeId is null || item.Node?.Id == nodeId) return item;
+        foreach (var child in item.Children) if (FindItem(child, nodeId) is { } found) return found;
         return null;
     }
 
-    private VpnNode? FindNodeRecursive(VpnNode node, string id)
+    partial void OnSelectedTreeItemChanged(ProfileTreeItem? value) { if (!_rebuilding) RefreshState(); }
+    partial void OnSelectedConnectionChanged(VpnConnection? value) { if (!_rebuilding) RefreshState(); }
+
+    private void RefreshState()
     {
-        if (node.Id == id) return node;
-        foreach (var child in node.Children)
-        {
-            var found = FindNodeRecursive(child, id);
-            if (found is not null) return found;
-        }
-        return null;
+        var p = SelectedProfile;
+        var info = p is null ? null : _processManager.GetState(p.Id);
+        if (p is not null && info is not null && !Active(info.State)) _ports.Remove(p.Id);
+        ProcessStateText = info is null ? "Stopped" : $"{info.State}" +
+            (info.ProcessId is int pid ? $" | PID {pid}" : "") +
+            (info.State == SingBoxProcessState.Running ? " | process running, connectivity unverified" : "") +
+            (info.LastError is null ? "" : " | " + info.LastError);
+        ProcessLogText = p is not null && _logs.TryGetValue(p.Id, out var log) ? log.ToString() : "";
+        GeneratedConfigPreview = p is not null && _previews.TryGetValue(p.Id, out var preview) ? preview : "";
+        CheckConfigResult = p is not null && _checks.TryGetValue(p.Id, out var check) ? check : "";
+        OnPropertyChanged(nameof(SelectedProfileName)); OnPropertyChanged(nameof(SelectedNodeName)); OnPropertyChanged(nameof(ProxyAddress)); OnPropertyChanged(nameof(CanChangeSettings));
+        AddProfileCommand.NotifyCanExecuteChanged(); RenameProfileCommand.NotifyCanExecuteChanged(); DeleteProfileCommand.NotifyCanExecuteChanged();
+        AddConnectionCommand.NotifyCanExecuteChanged(); EditConnectionCommand.NotifyCanExecuteChanged(); DeleteConnectionCommand.NotifyCanExecuteChanged();
+        AddRootNodeCommand.NotifyCanExecuteChanged(); AddChildNodeCommand.NotifyCanExecuteChanged(); DeleteNodeCommand.NotifyCanExecuteChanged();
+        GenerateConfigCommand.NotifyCanExecuteChanged(); CheckConfigCommand.NotifyCanExecuteChanged(); ConnectCommand.NotifyCanExecuteChanged(); DisconnectCommand.NotifyCanExecuteChanged();
     }
 
-    private int FindRootIndex(VpnProfile profile, string id)
-    {
-        for (int i = 0; i < profile.RootNodes.Count; i++)
-            if (profile.RootNodes[i].Id == id) return i;
-        return -1;
-    }
+    private static Window? Owner => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+    private static string NewId(string prefix) => prefix + Guid.NewGuid().ToString("N");
 
-    private void ReplaceNodeInProfile(VpnProfile? profile, string targetId, VpnNode replacement)
-    {
-        if (profile is null) return;
-        var roots = new List<VpnNode>();
-        foreach (var root in profile.RootNodes)
-            roots.Add(ReplaceRecursive(root, targetId, replacement) ?? root);
-        var updated = new VpnProfile(profile.Id, profile.Name, roots);
-        var vm = Profiles.FirstOrDefault(p => p.Id == profile.Id);
-        if (vm is not null) ReplaceProfile(vm, updated);
-    }
-
-    private VpnNode? ReplaceRecursive(VpnNode node, string targetId, VpnNode replacement)
-    {
-        if (node.Id == targetId) return replacement;
-        var children = new List<VpnNode>();
-        bool changed = false;
-        foreach (var child in node.Children)
-        {
-            var r = ReplaceRecursive(child, targetId, replacement);
-            if (r is not null) { children.Add(r); changed = true; }
-            else children.Add(child);
-        }
-        if (!changed) return null;
-        return new VpnNode(node.Id, node.ConnectionId, children);
-    }
-
-    private void RemoveChildFromParent(VpnProfile profile, string childId)
-    {
-        var roots = new List<VpnNode>();
-        foreach (var root in profile.RootNodes)
-            roots.Add(RemoveRecursive(root, childId) ?? root);
-        var updated = new VpnProfile(profile.Id, profile.Name, roots);
-        var vm = Profiles.FirstOrDefault(p => p.Id == profile.Id);
-        if (vm is not null) ReplaceProfile(vm, updated);
-    }
-
-    private VpnNode? RemoveRecursive(VpnNode node, string childId)
-    {
-        var children = new List<VpnNode>();
-        bool changed = false;
-        foreach (var child in node.Children)
-        {
-            if (child.Id == childId) { changed = true; continue; }
-            var r = RemoveRecursive(child, childId);
-            if (r is not null) { children.Add(r); changed = true; }
-            else children.Add(child);
-        }
-        if (!changed) return null;
-        return new VpnNode(node.Id, node.ConnectionId, children);
-    }
-
-    private void UpdateValidationSummary()
-    {
-        var connectionIds = new HashSet<string>(_catalog.Select(c => c.Id), StringComparer.Ordinal);
-        var errors = new List<VpnProfileValidationError>();
-        foreach (var p in _profiles)
-            errors.AddRange(p.Validate(connectionIds));
-
-        _validationSummary = errors.Count == 0 ? "Model valid." : string.Join("; ", errors.Select(e => $"{e.Code}: {e.Message}"));
-        OnPropertyChanged(nameof(ValidationSummary));
-    }
-
-    [RelayCommand]
-    private async Task AddConnectionAsync()
-    {
-        var window = new ConnectionEditorWindow(null, new TunnelTreeConfiguration(TunnelTreeConfiguration.FormatVersion, _catalog, _profiles));
-        var result = await window.ShowDialogAndGetResult();
-        if (result is null) return;
-        _catalog.Add(result);
-        Catalog.Load(_catalog);
-        UpdateValidationSummary();
-    }
-
-    [RelayCommand(CanExecute = nameof(CanEditConnection))]
-    private async Task EditConnectionAsync()
-    {
-        if (SelectedConnection is null) return;
-        var window = new ConnectionEditorWindow(SelectedConnection, new TunnelTreeConfiguration(TunnelTreeConfiguration.FormatVersion, _catalog, _profiles));
-        var result = await window.ShowDialogAndGetResult();
-        if (result is null) return;
-        var index = _catalog.FindIndex(c => c.Id == SelectedConnection.Id);
-        if (index >= 0) _catalog[index] = result;
-        Catalog.Load(_catalog);
-        SelectedConnection = result;
-        UpdateValidationSummary();
-    }
-    private bool CanEditConnection => SelectedConnection is not null;
-
-    [RelayCommand(CanExecute = nameof(CanEditConnection))]
-    private void DeleteConnection()
-    {
-        if (SelectedConnection is null) return;
-
-        var referencingProfiles = _profiles
-            .Where(p => p.RootNodes.Any(n => n.ConnectionId == SelectedConnection.Id))
-            .Select(p => p.Name)
-            .ToArray();
-
-        if (referencingProfiles.Length > 0)
-        {
-            var message = $"Connection '{SelectedConnection.Name}' is referenced by profiles: {string.Join(", ", referencingProfiles)}. Remove those nodes first.";
-            // In a real app show a MessageBox; here we keep it simple.
-            return;
-        }
-
-        _catalog.RemoveAll(c => c.Id == SelectedConnection.Id);
-        Catalog.Load(_catalog);
-        if (SelectedConnection != null && !_catalog.Contains(SelectedConnection)) SelectedConnection = null;
-        UpdateValidationSummary();
-    }
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEdit))]
     private async Task AddProfileAsync()
     {
-        var owner = GetOwnerWindow();
-        if (owner is null) return;
-        var dialog = new TextPromptWindow("New profile", "Enter profile name:", "New profile");
-        var result = await dialog.ShowDialogAndGetResult(owner);
-        if (string.IsNullOrWhiteSpace(result)) return;
-        AddProfile(result);
+        if (Owner is not { } owner) return;
+        var value = await new TextPromptWindow("New profile", "Profile name:", "New profile").ShowDialogAndGetResult(owner);
+        if (string.IsNullOrWhiteSpace(value)) return;
+        var profile = new VpnProfile(NewId("prof-"), value.Trim());
+        Commit(new(TunnelTreeConfiguration.FormatVersion, _configuration.Connections, _configuration.Profiles.Append(profile).ToArray()), profile.Id);
     }
 
-    [RelayCommand(CanExecute = nameof(CanDeleteProfile))]
+    [RelayCommand(CanExecute = nameof(CanEditProfile))]
     private async Task RenameProfileAsync()
     {
-        if (SelectedProfile is null) return;
-        var owner = GetOwnerWindow();
-        if (owner is null) return;
-        var dialog = new TextPromptWindow("Rename profile", "Enter new name:", SelectedProfile.Name);
-        var result = await dialog.ShowDialogAndGetResult(owner);
-        if (string.IsNullOrWhiteSpace(result)) return;
-        RenameProfile(SelectedProfile, result);
+        if (SelectedProfile is not { } p || Owner is not { } owner) return;
+        var value = await new TextPromptWindow("Rename profile", "Profile name:", p.Name).ShowDialogAndGetResult(owner);
+        if (!string.IsNullOrWhiteSpace(value)) ReplaceProfile(new(p.Id, value.Trim(), p.RootNodes));
     }
 
-    [RelayCommand(CanExecute = nameof(CanDeleteProfile))]
+    [RelayCommand(CanExecute = nameof(CanEditProfile))]
     private async Task DeleteProfileAsync()
     {
-        if (SelectedProfile is null) return;
-        var owner = GetOwnerWindow();
-        if (owner is null) return;
-        var confirm = new ConfirmWindow("Delete profile", $"Delete profile '{SelectedProfile.Name}'?");
-        if (await confirm.ShowDialogAndGetResult(owner) != true) return;
-        DeleteProfile(SelectedProfile);
+        if (SelectedProfile is not { } p || Owner is not { } owner) return;
+        if (await new ConfirmWindow("Delete profile", $"Delete '{p.Name}'?").ShowDialogAndGetResult(owner) != true) return;
+        Commit(new(TunnelTreeConfiguration.FormatVersion, _configuration.Connections, _configuration.Profiles.Where(x => x.Id != p.Id).ToArray()));
     }
-    private bool CanDeleteProfile => SelectedProfile is not null;
 
-    [RelayCommand(CanExecute = nameof(CanDeleteNode))]
-    private async Task DeleteNodeAsync()
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private Task AddConnectionAsync() => EditConnectionCoreAsync(null);
+
+    [RelayCommand(CanExecute = nameof(CanEditConnection))]
+    private Task EditConnectionAsync() => EditConnectionCoreAsync(SelectedConnection);
+
+    private async Task EditConnectionCoreAsync(VpnConnection? original)
     {
-        if (SelectedNode is null) return;
-        var owner = GetOwnerWindow();
-        if (owner is null) return;
-        var confirm = new ConfirmWindow("Delete node", $"Delete node '{SelectedNode.Id}' and its child branch?");
-        if (await confirm.ShowDialogAndGetResult(owner) != true) return;
-        DeleteNode(SelectedNode);
+        if (Owner is not { } owner) return;
+        try
+        {
+            JsonDocument doc;
+            string source;
+            string? engine = SingBoxEngineLocator.Resolve(_settings);
+            if (engine is not null && File.Exists(engine))
+            {
+                try { doc = await SingBoxSchemaProvider.LoadForEngineAsync(engine, Path.Combine(SettingsIntegration.ResolvePath(_settings.StorageDirectory), "schema-cache")); source = "Schema from selected sing-box"; }
+                catch (Exception ex) { doc = SingBoxSchemaProvider.LoadBundled(); source = "Bundled schema (engine schema unavailable): " + ex.Message; }
+            }
+            else { doc = SingBoxSchemaProvider.LoadBundled(); source = "Bundled schema (no engine selected)"; }
+            using (doc)
+            {
+                var editor = new ConnectionEditorWindow(original, new SchemaEditorModel(doc.RootElement), _settings.Language, source);
+                var result = await editor.ShowDialog<VpnConnection?>(owner);
+                if (result is null) return;
+                var catalog = original is null ? _configuration.Connections.Append(result) : _configuration.Connections.Select(c => c.Id == result.Id ? result : c);
+                Commit(new(TunnelTreeConfiguration.FormatVersion, catalog.ToArray(), _configuration.Profiles), connectionId: result.Id);
+            }
+        }
+        catch (Exception ex) { Status = "Connection editor: " + ex.Message; }
     }
-    private bool CanDeleteNode => SelectedNode is not null;
 
-    [RelayCommand(CanExecute = nameof(CanAddRootNode))]
+    [RelayCommand(CanExecute = nameof(CanEditConnection))]
+    private async Task DeleteConnectionAsync()
+    {
+        if (SelectedConnection is not { } c || Owner is not { } owner) return;
+        var references = _configuration.Profiles.Where(p => References(p, c.Id)).Select(p => p.Name).ToArray();
+        if (references.Length > 0) { Status = "Connection is used by: " + string.Join(", ", references); return; }
+        if (await new ConfirmWindow("Delete connection", $"Delete '{c.Name}'?").ShowDialogAndGetResult(owner) != true) return;
+        Commit(new(TunnelTreeConfiguration.FormatVersion, _configuration.Connections.Where(x => x.Id != c.Id).ToArray(), _configuration.Profiles));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanAddRoot))]
     private void AddRootNode()
     {
-        if (SelectedProfile is null || SelectedConnection is null) return;
-        AddRootNode(SelectedProfile, SelectedConnection);
+        if (SelectedProfile is not { } p || SelectedConnection is not { } c) return;
+        var node = new VpnNode(NewId("node-"), c.Id);
+        ReplaceProfile(new(p.Id, p.Name, p.RootNodes.Append(node).ToArray()), node.Id);
     }
-    private bool CanAddRootNode => SelectedProfile is not null && SelectedConnection is not null;
 
-    [RelayCommand(CanExecute = nameof(CanAddChildNode))]
+    [RelayCommand(CanExecute = nameof(CanAddChild))]
     private void AddChildNode()
     {
-        if (SelectedNode is null || SelectedConnection is null) return;
-        AddChildNode(SelectedNode, SelectedConnection);
+        if (SelectedProfile is not { } p || SelectedTreeItem?.Node is not { } parent || SelectedConnection is not { } c) return;
+        var child = new VpnNode(NewId("node-"), c.Id);
+        ReplaceProfile(new(p.Id, p.Name, Rewrite(p.RootNodes, parent.Id, n => new VpnNode(n.Id, n.ConnectionId, n.Children.Append(child).ToArray()))), child.Id);
     }
-    private bool CanAddChildNode => SelectedNode is not null && SelectedConnection is not null;
 
-    // Existing commands preserved.
-    [RelayCommand(CanExecute = nameof(CanDeleteProfile))]
+    [RelayCommand(CanExecute = nameof(CanEditNode))]
+    private async Task DeleteNodeAsync()
+    {
+        if (SelectedProfile is not { } p || SelectedTreeItem?.Node is not { } node || Owner is not { } owner) return;
+        if (await new ConfirmWindow("Delete branch", $"Delete '{SelectedTreeItem.Name}' and its children?").ShowDialogAndGetResult(owner) != true) return;
+        ReplaceProfile(new(p.Id, p.Name, Rewrite(p.RootNodes, node.Id, _ => null)));
+    }
+
+    private void ReplaceProfile(VpnProfile p, string? nodeId = null) =>
+        Commit(new(TunnelTreeConfiguration.FormatVersion, _configuration.Connections, _configuration.Profiles.Select(x => x.Id == p.Id ? p : x).ToArray()), p.Id, nodeId);
+
+    private static IReadOnlyList<VpnNode> Rewrite(IEnumerable<VpnNode> nodes, string target, Func<VpnNode, VpnNode?> replace) =>
+        nodes.Select(n => n.Id == target ? replace(n) : new VpnNode(n.Id, n.ConnectionId, Rewrite(n.Children, target, replace))).OfType<VpnNode>().ToArray();
+
+    private static IEnumerable<VpnNode> Walk(IEnumerable<VpnNode> roots)
+    {
+        var stack = new Stack<VpnNode>(roots);
+        while (stack.TryPop(out var n)) { yield return n; foreach (var child in n.Children) stack.Push(child); }
+    }
+
+    private int GetPort(string id)
+    {
+        if (_ports.TryGetValue(id, out int port)) return port;
+        int first = _settings.BaseSettings.LocalProxy?.ListenPort ?? 2080;
+        if (first is < 1 or > 65535) throw new InvalidOperationException("Invalid proxy port in settings.");
+        for (int candidate = first; candidate <= 65535; candidate++)
+        {
+            if (_ports.ContainsValue(candidate)) continue;
+            try { var test = new TcpListener(IPAddress.Parse(_settings.BaseSettings.LocalProxy?.ListenAddress ?? "127.0.0.1"), candidate); test.Start(); test.Stop(); return candidate; }
+            catch (SocketException) { }
+        }
+        throw new InvalidOperationException("No available loopback port.");
+    }
+
+    private JsonObject Build(VpnProfile profile, int port)
+    {
+        var config = SingBoxConfigBuilder.Build(profile, _configuration.Connections.ToDictionary(c => c.Id), SingBoxRuntimePolicy.CreateLoopbackOnlySettings(_settings.BaseSettings, port));
+        SingBoxRuntimePolicy.ValidateRuntimeConfig(config);
+        return config;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanGenerate))]
     private void GenerateConfig()
     {
-        if (SelectedProfile is null) return;
-        try
-        {
-            var connections = _catalog.ToDictionary(c => c.Id, StringComparer.Ordinal);
-            var baseSettings = SingBoxEngineLocator.LoadLoopbackOnlyBaseSettings();
-            var json = SingBoxConfigBuilder.Build(SelectedProfile.Profile, connections, baseSettings);
-            var text = json.ToJsonString();
-            var masked = MaskSecrets(text);
-            // In a real app: open a preview window or set a property bound to a TextBox.
-            // Here we keep it simple and store on the VM for binding.
-            GeneratedConfigPreview = masked;
-        }
-        catch (InvalidOperationException ex)
-        {
-            GeneratedConfigPreview = $"Error: {ex.Message}";
-        }
-        OnPropertyChanged(nameof(GeneratedConfigPreview));
+        if (SelectedProfile is not { } p) return;
+        try { _previews[p.Id] = SingBoxDiagnostics.Redact(Build(p, GetPort(p.Id)))!.ToJsonString(PreviewOptions); }
+        catch (Exception e) { _previews[p.Id] = "Error: " + e.Message; }
+        RefreshState();
     }
 
-    private string? _generatedConfigPreview;
-    public string? GeneratedConfigPreview
-    {
-        get => _generatedConfigPreview;
-        set => SetProperty(ref _generatedConfigPreview, value);
-    }
-
-    [RelayCommand(CanExecute = nameof(CanDeleteProfile))]
+    [RelayCommand(CanExecute = nameof(CanGenerate))]
     private async Task CheckConfigAsync()
     {
-        if (SelectedProfile is null) return;
-        string? tempPath = null;
+        if (SelectedProfile is not { } p) return;
         try
         {
-            var connections = _catalog.ToDictionary(c => c.Id, StringComparer.Ordinal);
-            var baseSettings = SingBoxEngineLocator.LoadLoopbackOnlyBaseSettings();
-            var json = SingBoxConfigBuilder.Build(SelectedProfile.Profile, connections, baseSettings);
-
-            tempPath = Path.Combine(Path.GetTempPath(), $"tunneltree-check-{Guid.NewGuid():N}.json");
-            await File.WriteAllTextAsync(tempPath, json.ToJsonString());
-
-            var enginePath = SingBoxEngineLocator.Resolve();
-            if (string.IsNullOrWhiteSpace(enginePath) || !File.Exists(enginePath))
-            {
-                CheckConfigResult = "sing-box path not configured or not found.";
-                OnPropertyChanged(nameof(CheckConfigResult));
-                return;
-            }
-
-            var psi = new ProcessStartInfo
-            {
-                FileName = enginePath,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            };
-            psi.ArgumentList.Add("check");
-            psi.ArgumentList.Add("-c");
-            psi.ArgumentList.Add(tempPath);
-
-            using var process = new Process { StartInfo = psi };
-            if (!process.Start())
-            {
-                CheckConfigResult = "Failed to start sing-box.";
-                OnPropertyChanged(nameof(CheckConfigResult));
-                return;
-            }
-
-            var stdout = await process.StandardOutput.ReadToEndAsync();
-            var stderr = await process.StandardError.ReadToEndAsync();
-            await process.WaitForExitAsync();
-
-            CheckConfigResult = $"ExitCode={process.ExitCode}; Output={stdout.Trim()}; Error={stderr.Trim()}";
+            var config = Build(p, GetPort(p.Id));
+            var engine = SingBoxEngineLocator.Resolve(_settings) ?? throw new InvalidOperationException("Select sing-box in Settings.");
+            var check = await _processManager.CheckAsync(engine, config.ToJsonString());
+            _checks[p.Id] = $"ExitCode={check.ExitCode}\n{check.Output}\n{check.Error}";
+            AppendLog(p.Id, "check", _checks[p.Id]);
         }
-        catch (Exception ex)
-        {
-            CheckConfigResult = $"Check failed: {ex.Message}";
-        }
-        finally
-        {
-            if (tempPath is not null && File.Exists(tempPath))
-            {
-                try { File.Delete(tempPath); } catch { /* best-effort cleanup */ }
-            }
-            OnPropertyChanged(nameof(CheckConfigResult));
-        }
+        catch (Exception ex) { _checks[p.Id] = "Check failed: " + ex.Message; AppendLog(p.Id, "check", _checks[p.Id]); }
+        RefreshState();
     }
 
-    private string? _checkConfigResult;
-    public string? CheckConfigResult
-    {
-        get => _checkConfigResult;
-        set => SetProperty(ref _checkConfigResult, value);
-    }
-
-    private static string MaskSecrets(string json)
-    {
-        // Simple mask for preview: replace quoted values of known sensitive keys.
-        // Does not write to logs; keeps structure for UI inspection.
-        return System.Text.RegularExpressions.Regex.Replace(
-            json,
-            "\"(private_key|password|secret|token|key)\"\\s*:\\s*\"[^\"]*\"",
-            "\"$1\":\"***\"",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-    }
-
-    private ProfileViewModel? FindProfileContaining(NodeViewModel node)
-    {
-        foreach (var profile in Profiles)
-        {
-            if (ContainsNode(profile.Roots, node.Id))
-                return profile;
-        }
-        return null;
-    }
-
-    private static bool ContainsNode(IEnumerable<NodeViewModel> nodes, string id)
-    {
-        foreach (var node in nodes)
-        {
-            if (node.Id == id) return true;
-            if (ContainsNode(node.Children, id)) return true;
-        }
-        return false;
-    }
-
-    private static Window? GetOwnerWindow()
-    {
-        return Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
-            ? desktop.MainWindow
-            : null;
-    }
-
-    private string _processStateText = "Stopped";
-    public string ProcessStateText
-    {
-        get => _processStateText;
-        private set => SetProperty(ref _processStateText, value);
-    }
-
-    private string _processLogText = string.Empty;
-    public string ProcessLogText
-    {
-        get => _processLogText;
-        private set => SetProperty(ref _processLogText, value);
-    }
-
-    [RelayCommand(CanExecute = nameof(CanConnect))]
+    [RelayCommand(CanExecute = nameof(CanConnect), AllowConcurrentExecutions = true)]
     private async Task ConnectAsync()
     {
-        if (SelectedProfile is null) return;
-
-        var enginePath = SingBoxEngineLocator.Resolve();
-        if (string.IsNullOrWhiteSpace(enginePath) || !File.Exists(enginePath))
-        {
-            ProcessStateText = "Failed: sing-box path not configured or not found.";
-            return;
-        }
-
+        if (SelectedProfile is not { } p) return;
         try
         {
-            var connections = _catalog.ToDictionary(c => c.Id, StringComparer.Ordinal);
-            var baseSettings = SingBoxEngineLocator.LoadLoopbackOnlyBaseSettings();
-            var json = SingBoxConfigBuilder.Build(SelectedProfile.Profile, connections, baseSettings);
-            AppendProcessLog("manager", "Starting sing-box with loopback local proxy only. TUN, system proxy, routes and DNS are not changed.");
-            await _processManager.StartAsync(SelectedProfile.Id, enginePath, json.ToJsonString());
+            var engine = SingBoxEngineLocator.Resolve(_settings) ?? throw new InvalidOperationException("Select sing-box in Settings.");
+            int port = GetPort(p.Id);
+            var config = Build(p, port);
+            _ports[p.Id] = port;
+            _previews[p.Id] = SingBoxDiagnostics.Redact(config)!.ToJsonString(PreviewOptions);
+            AppendLog(p.Id, "manager", $"Starting on loopback port {port}. TUN and system proxy are disabled.");
+            await _processManager.StartAsync(p.Id, engine, config.ToJsonString());
         }
-        catch (Exception ex)
-        {
-            AppendProcessLog("manager", "Connect failed: " + ex.Message);
-            RefreshProcessState();
-        }
+        catch (Exception ex) { AppendLog(p.Id, "manager", "Connect: " + ex.Message); }
+        RefreshState();
     }
 
-    private bool CanConnect =>
-        SelectedProfile is not null &&
-        _processManager.GetState(SelectedProfile.Id).State is SingBoxProcessState.Stopped or SingBoxProcessState.Failed;
-
-    [RelayCommand(CanExecute = nameof(CanDisconnect))]
+    [RelayCommand(CanExecute = nameof(CanDisconnect), AllowConcurrentExecutions = true)]
     private async Task DisconnectAsync()
     {
-        if (SelectedProfile is null) return;
-        try
-        {
-            await _processManager.StopAsync(SelectedProfile.Id);
-        }
-        catch (Exception ex)
-        {
-            AppendProcessLog("manager", "Disconnect failed: " + ex.Message);
-            RefreshProcessState();
-        }
+        if (SelectedProfile is not { } p) return;
+        try { await _processManager.StopAsync(p.Id); }
+        catch (Exception ex) { AppendLog(p.Id, "manager", "Stop failed: " + ex.Message); }
+        RefreshState();
     }
 
-    private bool CanDisconnect =>
-        SelectedProfile is not null &&
-        _processManager.GetState(SelectedProfile.Id).State is SingBoxProcessState.Starting or SingBoxProcessState.Running or SingBoxProcessState.Failed;
-
-    private void OnProcessStateChanged(object? sender, SingBoxProcessInfo info)
+    private void AppendLog(string id, string stream, string line)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (SelectedProfile?.Id == info.ProfileId)
-                RefreshProcessState();
-        });
-    }
-
-    private void OnProcessLogReceived(object? sender, SingBoxLogEventArgs e)
-    {
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (SelectedProfile is null || SelectedProfile.Id == e.ProfileId)
-                AppendProcessLog(e.Stream, e.Line);
-        });
-    }
-
-    private void RefreshProcessState()
-    {
-        if (SelectedProfile is null)
-        {
-            ProcessStateText = "Stopped";
-        }
-        else
-        {
-            var info = _processManager.GetState(SelectedProfile.Id);
-            var pid = info.ProcessId is int processId ? $", PID={processId}" : string.Empty;
-            var started = info.StartedAtUtc is DateTimeOffset startedAt ? $", started {startedAt.ToLocalTime():HH:mm:ss}" : string.Empty;
-            var error = string.IsNullOrWhiteSpace(info.LastError) ? string.Empty : $", {info.LastError}";
-            var meaning = info.State == SingBoxProcessState.Running
-                ? " — process started, VPN connectivity is not confirmed"
-                : string.Empty;
-            ProcessStateText = $"{info.State}{pid}{started}{meaning}{error}";
-        }
-
-        ConnectCommand.NotifyCanExecuteChanged();
-        DisconnectCommand.NotifyCanExecuteChanged();
-    }
-
-    private void AppendProcessLog(string stream, string line)
-    {
-        if (_processLog.Length > 0)
-            _processLog.AppendLine();
-        _processLog.Append('[').Append(stream).Append("] ").Append(line);
-        if (_processLog.Length > MaxProcessLogChars)
-            _processLog.Remove(0, _processLog.Length - MaxProcessLogChars);
-        ProcessLogText = _processLog.ToString();
+        if (!_logs.TryGetValue(id, out var log)) _logs[id] = log = new StringBuilder();
+        log.Append(DateTime.Now.ToString("HH:mm:ss.fff")).Append(" [").Append(stream).Append("] ").AppendLine(line);
+        if (log.Length > LogLimit) log.Remove(0, log.Length - LogLimit);
+        if (SelectedProfile?.Id == id) ProcessLogText = log.ToString();
     }
 
     [RelayCommand]
-    private static void Exit()
+    private void ClearLog() { if (SelectedProfile is { } p) { _logs.Remove(p.Id); ProcessLogText = ""; } }
+
+    public async Task StopOwnedProcessesAsync()
     {
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.Shutdown();
+        _closing = true;
+        RefreshState();
+        await _processManager.DisposeAsync();
     }
 
-    [RelayCommand]
-    private static void Copy() { }
-
-    [RelayCommand]
-    private static void Paste() { }
-
-    [RelayCommand]
-    private static void About() { }
+    [RelayCommand] private static void Exit() => Owner?.Close();
 }

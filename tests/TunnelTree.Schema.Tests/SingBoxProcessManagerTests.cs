@@ -43,7 +43,7 @@ internal static class SingBoxProcessManagerTests
             var missingEngineFailed = false;
             try
             {
-                manager.StartAsync("prof-missing", Path.Combine(runtimeDir, "missing-sing-box.exe"), "{}").GetAwaiter().GetResult();
+                manager.StartAsync("prof-missing", Path.Combine(runtimeDir, "missing-sing-box.exe"), BuildLoopbackDirectConfig(2080)).GetAwaiter().GetResult();
             }
             catch (Exception)
             {
@@ -53,7 +53,8 @@ internal static class SingBoxProcessManagerTests
             Check(!HasConfigFiles(runtimeDir), "Missing engine does not leave a runtime config");
         }
 
-        var enginePath = FindEnginePath();
+        var enginePath = Environment.GetEnvironmentVariable("TUNNELTREE_TEST_ENGINE") ?? FindEnginePath();
+        if (enginePath is null) { Console.WriteLine("SKIP: process integration (set TUNNELTREE_TEST_ENGINE or run Setup-SingBox.ps1)"); Directory.Delete(runtimeDir, true); return passed; }
         Check(enginePath is not null && File.Exists(enginePath), "Local sing-box 1.15.0-beta.4 is available for process tests");
 
         using (var manager = new SingBoxProcessManager(runtimeDir))
@@ -81,6 +82,13 @@ internal static class SingBoxProcessManagerTests
             var logs = 0;
             manager.LogReceived += (_, _) => Interlocked.Increment(ref logs);
 
+            using (var cts = new CancellationTokenSource())
+            {
+                cts.Cancel();
+                try { manager.StartAsync("prof-cancelled", enginePath!, BuildLoopbackDirectConfig(GetFreeLoopbackPort()), cts.Token).GetAwaiter().GetResult(); }
+                catch (OperationCanceledException) { }
+                Check(manager.GetState("prof-cancelled").State == SingBoxProcessState.Stopped && !HasConfigFiles(runtimeDir), "Cancelled start leaves no process or configuration");
+            }
             int port = GetFreeLoopbackPort();
             var config = BuildLoopbackDirectConfig(port);
             manager.StartAsync("prof-run", enginePath!, config).GetAwaiter().GetResult();
@@ -116,8 +124,15 @@ internal static class SingBoxProcessManagerTests
             manager.StartAsync("prof-run", enginePath!, BuildLoopbackDirectConfig(GetFreeLoopbackPort())).GetAwaiter().GetResult();
             var restarted = manager.GetState("prof-run");
             Check(restarted.State == SingBoxProcessState.Running, "Profile can start again after stop");
-            manager.StopAllAsync().GetAwaiter().GetResult();
-            Check(manager.GetState("prof-run").State == SingBoxProcessState.Stopped, "StopAllAsync stops owned processes");
+            int otherPort = GetFreeLoopbackPort();
+            manager.StartAsync("prof-other", enginePath!, BuildLoopbackDirectConfig(otherPort)).GetAwaiter().GetResult();
+            Check(manager.GetState("prof-other").State == SingBoxProcessState.Running && manager.GetState("prof-run").State == SingBoxProcessState.Running, "Two profiles run independently");
+            var otherPid = manager.GetState("prof-other").ProcessId!.Value;
+            manager.StopAsync("prof-run").GetAwaiter().GetResult();
+            Check(IsProcessAlive(otherPid), "Stopping first profile leaves second running");
+            manager.Dispose();
+            Check(!IsProcessAlive(otherPid), "Dispose stops owned process");
+            Check(manager.GetState("prof-other").State == SingBoxProcessState.Stopped, "Dispose stops remaining session");
             Check(foreign is not null && !foreign.HasExited, "StopAllAsync does not terminate a foreign process");
             Check(!HasConfigFiles(runtimeDir), "StopAllAsync deletes temporary configuration");
         }
@@ -214,7 +229,8 @@ internal static class SingBoxProcessManagerTests
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
-        startInfo.ArgumentList.Add("-t");
+        startInfo.ArgumentList.Add(OperatingSystem.IsWindows() ? "-t" : "-i");
+        if (!OperatingSystem.IsWindows()) startInfo.ArgumentList.Add("1");
         startInfo.ArgumentList.Add("127.0.0.1");
         return Process.Start(startInfo);
     }

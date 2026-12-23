@@ -9,7 +9,8 @@ public sealed class VpnConnection
     public string Id { get; }
     public string Name { get; }
     public string Section { get; }
-    public JsonObject? Settings { get; }
+    private readonly JsonObject? _settings;
+    public JsonObject? Settings => _settings?.DeepClone() as JsonObject;
 
     public VpnConnection(string id, string name, string section, JsonObject? settings)
     {
@@ -20,7 +21,7 @@ public sealed class VpnConnection
         Section = string.IsNullOrWhiteSpace(section)
             ? throw new ArgumentException("Connection schema section must not be empty.", nameof(section))
             : section;
-        Settings = settings is null ? null : (settings.DeepClone() as JsonObject);
+        _settings = settings is null ? null : (settings.DeepClone() as JsonObject);
     }
 
     public JsonObject WriteJson()
@@ -31,8 +32,8 @@ public sealed class VpnConnection
             ["name"] = Name,
             ["section"] = Section
         };
-        if (Settings is not null)
-            json["settings"] = Settings.DeepClone();
+        if (_settings is not null)
+            json["settings"] = _settings.DeepClone();
         return json;
     }
 }

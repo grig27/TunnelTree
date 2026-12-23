@@ -79,9 +79,6 @@ internal static class VpnModelTests
         var json = VpnProfileSerializer.Write(profile);
         Check(json["id"]!.GetValue<string>() == "prof-home" && json["name"]!.GetValue<string>() == "Home" && json["nodes"] is JsonArray, "Write emits id/name/nodes");
         var read = VpnProfileSerializer.TryRead(json);
-        Console.WriteLine("JSON=" + json.ToJsonString());
-        Console.WriteLine("TryRead.Succeeded=" + read.Succeeded);
-        Console.WriteLine("Errors=" + string.Join("; ", read.Errors.Select(e => e.Code + ":" + e.Path)));
         Check(read.Succeeded && read.Profile is not null, "Round-trip read succeeds");
         Check(read.Profile!.Validate(new HashSet<string>(StringComparer.Ordinal) { "conn-wg" }).Count == 0, "Round-tripped profile validates cleanly");
         Check(VpnProfileSerializer.Write(read.Profile!).ToJsonString() == json.ToJsonString(), "Round-trip is byte-stable");
@@ -92,7 +89,7 @@ internal static class VpnModelTests
             ["name"] = "Broken",
             ["nodes"] = new JsonArray { new JsonObject { ["id"] = "lonely", ["connectionId"] = "conn-ghost", ["children"] = new JsonArray() } }
         };
-        var brokenResult = VpnProfileSerializer.TryRead(brokenJson);
+        var brokenResult = VpnProfileSerializer.TryRead(brokenJson, new HashSet<string>(StringComparer.Ordinal) { "conn-wg" });
         Check(!brokenResult.Succeeded && brokenResult.Profile is not null && brokenResult.Errors.Any(e => e.Code == "MissingConnectionReference"), "Broken reference survives read with error and best-effort profile");
 
         var cycleJson = new JsonObject
@@ -189,7 +186,7 @@ internal static class VpnModelTests
 
 // Atomic save/load with backup restore.
         //string tempDir = Path.GetTempPath();
-        string tempDir = ".//tmp//";
+        string tempDir = Path.Combine(Path.GetTempPath(), "TunnelTree-model-" + Guid.NewGuid().ToString("N"));
 
         System.IO.Directory.CreateDirectory(tempDir);
     
@@ -212,6 +209,7 @@ internal static class VpnModelTests
         {
             try { if (File.Exists(configPath)) File.Delete(configPath); } catch { }
             try { if (File.Exists(backupPath)) File.Delete(backupPath); } catch { }
+            Directory.Delete(tempDir, recursive: true);
         }
 
         // Non-object / damaged documents are rejected without throwing.

@@ -2,16 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace TunnelTree.Core;
 
-/// <summary>
-/// Owns sing-box processes started by TunnelTree: one process per active profile.
-/// Does not attach to or terminate foreign VPN processes.
-/// </summary>
+/// <summary>One owned sing-box process per active profile, with cancellation of preflight and run.</summary>
 public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
 {
     private readonly object _gate = new();
@@ -19,478 +18,266 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
     private readonly string _runtimeDirectory;
     private bool _disposed;
 
-    public SingBoxProcessManager(string? runtimeDirectory = null)
-    {
-        _runtimeDirectory = string.IsNullOrWhiteSpace(runtimeDirectory)
-            ? Path.Combine(Path.GetTempPath(), "TunnelTree", "runtime")
-            : runtimeDirectory!;
-    }
+    public SingBoxProcessManager(string? runtimeDirectory = null) =>
+        _runtimeDirectory = runtimeDirectory ?? Path.Combine(Path.GetTempPath(), "TunnelTree", "runtime");
 
     public event EventHandler<SingBoxProcessInfo>? StateChanged;
     public event EventHandler<SingBoxLogEventArgs>? LogReceived;
 
     public SingBoxProcessInfo GetState(string profileId)
     {
-        if (string.IsNullOrWhiteSpace(profileId))
-            throw new ArgumentException("Profile id must not be empty.", nameof(profileId));
-
-        lock (_gate)
-        {
-            if (_sessions.TryGetValue(profileId, out var session))
-                return session.Snapshot();
-        }
-
-        return new SingBoxProcessInfo(profileId, SingBoxProcessState.Stopped, null, null, null, null);
+        lock (_gate) return _sessions.TryGetValue(profileId, out var s) ? s.Info : new(profileId, SingBoxProcessState.Stopped, null, null, null, null);
     }
 
     public IReadOnlyList<SingBoxProcessInfo> GetAllStates()
     {
-        lock (_gate)
-        {
-            var list = new List<SingBoxProcessInfo>(_sessions.Count);
-            foreach (var session in _sessions.Values)
-                list.Add(session.Snapshot());
-            return list;
-        }
+        lock (_gate) return _sessions.Values.Select(s => s.Info).ToArray();
     }
 
     public async Task StartAsync(string profileId, string enginePath, string configJson, CancellationToken cancellationToken = default)
     {
-        ThrowIfDisposed();
-        if (string.IsNullOrWhiteSpace(profileId))
-            throw new ArgumentException("Profile id must not be empty.", nameof(profileId));
-        if (string.IsNullOrWhiteSpace(enginePath))
-            throw new ArgumentException("Engine path must not be empty.", nameof(enginePath));
-        if (configJson is null)
-            throw new ArgumentNullException(nameof(configJson));
-
+        ArgumentException.ThrowIfNullOrWhiteSpace(profileId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(enginePath);
         Session session;
         lock (_gate)
         {
-            if (_sessions.TryGetValue(profileId, out var existing) &&
-                existing.State is SingBoxProcessState.Starting or SingBoxProcessState.Running or SingBoxProcessState.Stopping)
-            {
-                throw new InvalidOperationException($"Profile '{profileId}' already has an active sing-box process.");
-            }
-
-            session = new Session(profileId);
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_sessions.TryGetValue(profileId, out var old) && !old.Finished.Task.IsCompleted)
+                throw new InvalidOperationException($"Profile '{profileId}' already has an active session.");
+            session = new Session(profileId, cancellationToken);
             _sessions[profileId] = session;
-            session.SetState(SingBoxProcessState.Starting, null, null, null);
         }
-
-        RaiseState(session);
-
-        string? configPath = null;
-        try
-        {
-            if (!File.Exists(enginePath))
-                throw new FileNotFoundException("sing-box executable was not found.", enginePath);
-
-            configPath = CreateConfigPath(profileId);
-            session.ConfigPath = configPath;
-            await WriteConfigAsync(configPath, configJson, cancellationToken).ConfigureAwait(false);
-
-            var check = await RunEngineAsync(enginePath, new[] { "check", "-c", configPath }, cancellationToken).ConfigureAwait(false);
-            AppendLog(session, "check", $"ExitCode={check.ExitCode}");
-            if (!string.IsNullOrWhiteSpace(check.Output))
-                AppendLog(session, "check", check.Output.Trim());
-            if (!string.IsNullOrWhiteSpace(check.Error))
-                AppendLog(session, "check", check.Error.Trim());
-
-            if (check.ExitCode != 0)
-                throw new InvalidOperationException($"sing-box check failed with ExitCode={check.ExitCode}.");
-
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var process = StartRunProcess(enginePath, configPath);
-            session.Process = process;
-            session.StartedAtUtc = DateTimeOffset.UtcNow;
-            session.ProcessId = process.Id;
-            session.SetState(SingBoxProcessState.Running, process.Id, session.StartedAtUtc, null);
-            RaiseState(session);
-            AppendLog(session, "manager", $"Process started. PID={process.Id}. Running means the process is alive, not that VPN connectivity is confirmed.");
-
-            session.ReaderCts = new CancellationTokenSource();
-            _ = ReadStreamAsync(session, process.StandardOutput, "stdout", session.ReaderCts.Token);
-            _ = ReadStreamAsync(session, process.StandardError, "stderr", session.ReaderCts.Token);
-            _ = WatchExitAsync(session);
-        }
-        catch (Exception exception)
-        {
-            await FailStartAsync(session, exception).ConfigureAwait(false);
-            throw;
-        }
+        Notify(session);
+        _ = RunSessionAsync(session, enginePath, configJson);
+        await session.Ready.Task.ConfigureAwait(false);
     }
 
     public async Task StopAsync(string profileId, CancellationToken cancellationToken = default)
     {
-        ThrowIfDisposed();
-        if (string.IsNullOrWhiteSpace(profileId))
-            throw new ArgumentException("Profile id must not be empty.", nameof(profileId));
-
         Session? session;
-        lock (_gate)
-        {
-            _sessions.TryGetValue(profileId, out session);
-        }
-
-        if (session is null)
-            return;
-
-        await StopSessionAsync(session, cancellationToken).ConfigureAwait(false);
+        lock (_gate) _sessions.TryGetValue(profileId, out session);
+        if (session is not null) await StopSessionAsync(session, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task StopAllAsync(CancellationToken cancellationToken = default)
     {
-        ThrowIfDisposed();
         Session[] sessions;
-        lock (_gate)
-        {
-            sessions = new Session[_sessions.Count];
-            _sessions.Values.CopyTo(sessions, 0);
-        }
-
-        foreach (var session in sessions)
-            await StopSessionAsync(session, cancellationToken).ConfigureAwait(false);
-    }
-
-    public void Dispose()
-    {
-        if (_disposed) return;
-        _disposed = true;
-        try
-        {
-            StopAllAsync().GetAwaiter().GetResult();
-        }
-        catch
-        {
-            // Best-effort shutdown of owned processes.
-        }
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_disposed) return;
-        _disposed = true;
-        try
-        {
-            await StopAllAsync().ConfigureAwait(false);
-        }
-        catch
-        {
-            // Best-effort shutdown of owned processes.
-        }
-    }
-
-    private async Task FailStartAsync(Session session, Exception exception)
-    {
-        session.LastError = exception.Message;
-        session.SetState(SingBoxProcessState.Failed, session.ProcessId, session.StartedAtUtc, session.ExitCode);
-        RaiseState(session);
-        AppendLog(session, "manager", "Start failed: " + exception.Message);
-        await CleanupProcessAsync(session).ConfigureAwait(false);
-        DeleteConfig(session);
+        lock (_gate) sessions = _sessions.Values.ToArray();
+        await Task.WhenAll(sessions.Select(s => StopSessionAsync(s, cancellationToken))).ConfigureAwait(false);
     }
 
     private async Task StopSessionAsync(Session session, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
-            if (session.State is SingBoxProcessState.Stopped)
-                return;
-            if (session.State is SingBoxProcessState.Stopping)
-                return;
-            session.SetState(SingBoxProcessState.Stopping, session.ProcessId, session.StartedAtUtc, session.ExitCode);
+            if (session.Finished.Task.IsCompleted) return;
+            var info = session.Info;
+            session.Info = new(info.ProfileId, SingBoxProcessState.Stopping, info.ProcessId, info.StartedAtUtc, info.ExitCode, null);
+            session.Stop.Cancel();
         }
+        Notify(session);
+        await session.Finished.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+    }
 
-        RaiseState(session);
-        AppendLog(session, "manager", "Stopping owned sing-box process.");
+    public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
 
+    public async ValueTask DisposeAsync()
+    {
+        lock (_gate) _disposed = true; // reject new starts before stopping the current sessions
+        await StopAllAsync().ConfigureAwait(false);
+    }
+
+    private async Task RunSessionAsync(Session session, string enginePath, string configJson)
+    {
+        string? path = null;
+        Process? process = null;
+        Task? stdout = null, stderr = null;
+        int? exitCode = null;
+        Exception? failure = null;
+        DateTimeOffset? started = null;
         try
         {
-            await CleanupProcessAsync(session, cancellationToken).ConfigureAwait(false);
+            var config = JsonNode.Parse(configJson) as JsonObject ?? throw new InvalidOperationException("Configuration must be a JSON object.");
+            session.Redact = SingBoxDiagnostics.CreateLogRedactor(config);
+            SingBoxRuntimePolicy.ValidateRuntimeConfig(config);
+            enginePath = Path.GetFullPath(enginePath);
+            if (!File.Exists(enginePath)) throw new FileNotFoundException("sing-box executable was not found.", enginePath);
+            path = await WriteConfigAsync(configJson, session.Stop.Token).ConfigureAwait(false);
+            Log(session, "manager", "Checking configuration...");
+            var check = await RunCheckAsync(enginePath, path, session.Stop.Token).ConfigureAwait(false);
+            Log(session, "check", $"ExitCode={check.ExitCode}");
+            if (!string.IsNullOrWhiteSpace(check.Output)) Log(session, "check/stdout", check.Output.Trim());
+            if (!string.IsNullOrWhiteSpace(check.Error)) Log(session, "check/stderr", check.Error.Trim());
+            if (check.ExitCode != 0) throw new InvalidOperationException($"sing-box check failed with ExitCode={check.ExitCode}.");
+            session.Stop.Token.ThrowIfCancellationRequested();
+
+            process = StartProcess(enginePath, "run", path);
+            started = DateTimeOffset.UtcNow;
+            stdout = ReadStreamAsync(session, process.StandardOutput, "stdout");
+            stderr = ReadStreamAsync(session, process.StandardError, "stderr");
+            lock (_gate)
+            {
+                session.Stop.Token.ThrowIfCancellationRequested();
+                session.Info = new(session.Id, SingBoxProcessState.Running, process.Id, started, null, null);
+            }
+            Notify(session);
+            Log(session, "manager", $"Process started. PID={process.Id}; VPN connectivity is not yet verified.");
+            session.Ready.TrySetResult();
+            await process.WaitForExitAsync(session.Stop.Token).ConfigureAwait(false);
+            exitCode = process.ExitCode;
+            if (exitCode != 0) failure = new InvalidOperationException($"sing-box exited with code {exitCode}.");
         }
+        catch (OperationCanceledException) when (session.Stop.IsCancellationRequested) { }
+        catch (Exception ex) { failure = ex; }
         finally
         {
-            DeleteConfig(session);
-            session.ProcessId = null;
-            session.SetState(SingBoxProcessState.Stopped, null, session.StartedAtUtc, session.ExitCode);
-            RaiseState(session);
-            AppendLog(session, "manager", "Process stopped. Temporary configuration deleted.");
-        }
-    }
-
-    private async Task WatchExitAsync(Session session)
-    {
-        var process = session.Process;
-        if (process is null) return;
-
-        try
-        {
-            await process.WaitForExitAsync().ConfigureAwait(false);
-        }
-        catch
-        {
-            return;
-        }
-
-        SingBoxProcessState stateAfterExit;
-        lock (_gate)
-        {
-            session.ExitCode = SafeExitCode(process);
-            if (session.State is SingBoxProcessState.Stopping or SingBoxProcessState.Stopped)
-                return;
-
-            stateAfterExit = session.ExitCode == 0 ? SingBoxProcessState.Stopped : SingBoxProcessState.Failed;
-            if (stateAfterExit == SingBoxProcessState.Failed)
-                session.LastError = $"sing-box exited unexpectedly with ExitCode={session.ExitCode}.";
-            session.SetState(stateAfterExit, null, session.StartedAtUtc, session.ExitCode);
-        }
-
-        DeleteConfig(session);
-        RaiseState(session);
-        AppendLog(session, "manager", $"Process exited. ExitCode={session.ExitCode}.");
-    }
-
-    private async Task CleanupProcessAsync(Session session, CancellationToken cancellationToken = default)
-    {
-        var process = session.Process;
-        session.ReaderCts?.Cancel();
-
-        if (process is null)
-            return;
-
-        try
-        {
-            if (!process.HasExited)
+            if (process is not null)
             {
                 try
                 {
-                    process.Kill(entireProcessTree: true);
-                }
-                catch (InvalidOperationException)
-                {
-                    // Process already exited.
-                }
-
-                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                timeout.CancelAfter(TimeSpan.FromSeconds(8));
-                try
-                {
-                    await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException)
-                {
                     if (!process.HasExited)
                     {
-                        try { process.Kill(entireProcessTree: true); } catch { /* already exited */ }
+                        Log(session, "manager", "Stopping owned process.");
+                        await TerminateAsync(process).ConfigureAwait(false);
                     }
+                    exitCode = process.ExitCode;
+                    if (stdout is not null && stderr is not null)
+                        await Task.WhenAll(stdout, stderr).WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
                 }
+                catch (Exception ex) { failure ??= ex; }
+                finally { process.Dispose(); }
             }
-
-            session.ExitCode = SafeExitCode(process);
+            if (path is not null)
+            {
+                try { File.Delete(path); }
+                catch (Exception ex) { failure ??= ex; Log(session, "manager", "Could not delete temporary config: " + ex.Message); }
+            }
+            string? error = failure is null ? null : session.Redact(failure.Message);
+            if (error is not null) Log(session, "manager", error);
+            lock (_gate)
+            {
+                session.Info = new(session.Id, failure is null ? SingBoxProcessState.Stopped : SingBoxProcessState.Failed, null, started, exitCode, error);
+                if (failure is not null) session.Ready.TrySetException(new InvalidOperationException(error));
+                else session.Ready.TrySetCanceled();
+                session.Finished.TrySetResult();
+                session.Stop.Dispose();
+            }
+            Notify(session);
+            Log(session, "manager", $"Session ended. ExitCode={exitCode?.ToString() ?? "n/a"}.");
         }
-        finally
+    }
+
+    /// <summary>Same preflight as StartAsync, with timeout and redacted stdout/stderr.</summary>
+    public async Task<SingBoxCheckResult> CheckAsync(string enginePath, string configJson, CancellationToken cancellationToken = default)
+    {
+        var config = JsonNode.Parse(configJson) as JsonObject ?? throw new InvalidOperationException("Invalid configuration.");
+        SingBoxRuntimePolicy.ValidateRuntimeConfig(config);
+        var redact = SingBoxDiagnostics.CreateLogRedactor(config);
+        string path = await WriteConfigAsync(configJson, cancellationToken).ConfigureAwait(false);
+        try
         {
-            try { process.Dispose(); } catch { /* ignore */ }
-            session.Process = null;
+            var result = await RunCheckAsync(Path.GetFullPath(enginePath), path, cancellationToken).ConfigureAwait(false);
+            return new(result.ExitCode, redact(result.Output), redact(result.Error));
         }
+        finally { File.Delete(path); }
     }
 
-    private Process StartRunProcess(string enginePath, string configPath)
+    private async Task<string> WriteConfigAsync(string json, CancellationToken cancellationToken)
     {
-        var startInfo = CreateStartInfo(enginePath, new[] { "run", "-c", configPath });
-        var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
-        if (!process.Start())
-            throw new InvalidOperationException("Failed to start sing-box.");
-        return process;
+        Directory.CreateDirectory(_runtimeDirectory);
+        string path = Path.Combine(_runtimeDirectory, "config-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None, Options = FileOptions.Asynchronous };
+            if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            await using var stream = new FileStream(path, options);
+            await stream.WriteAsync(Encoding.UTF8.GetBytes(json), cancellationToken).ConfigureAwait(false);
+            await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+            return path;
+        }
+        catch { File.Delete(path); throw; }
     }
 
-    private static async Task<EngineRunResult> RunEngineAsync(string enginePath, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    private static Process StartProcess(string enginePath, string command, string path)
     {
-        var startInfo = CreateStartInfo(enginePath, arguments);
-        using var process = new Process { StartInfo = startInfo };
-        if (!process.Start())
-            throw new InvalidOperationException("Failed to start sing-box.");
+        var info = new ProcessStartInfo
+        {
+            FileName = enginePath, WorkingDirectory = Path.GetDirectoryName(enginePath)!,
+            UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true
+        };
+        info.ArgumentList.Add(command);
+        info.ArgumentList.Add("-c");
+        info.ArgumentList.Add(path);
+        var process = new Process { StartInfo = info };
+        try { if (!process.Start()) throw new InvalidOperationException("Could not start sing-box."); return process; }
+        catch { process.Dispose(); throw; }
+    }
 
-        var stdoutTask = process.StandardOutput.ReadToEndAsync();
-        var stderrTask = process.StandardError.ReadToEndAsync();
+    private static async Task<SingBoxCheckResult> RunCheckAsync(string enginePath, string path, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var process = StartProcess(enginePath, "check", path);
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(20));
         try
         {
             await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+            await Task.WhenAll(stdout, stderr).WaitAsync(timeout.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
-            try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { /* ignore */ }
-            throw;
+            await TerminateAsync(process).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            throw new TimeoutException("sing-box check timed out.");
         }
-
-        var stdout = await stdoutTask.ConfigureAwait(false);
-        var stderr = await stderrTask.ConfigureAwait(false);
-        return new EngineRunResult(process.ExitCode, stdout, stderr);
+        return new(process.ExitCode, await stdout.ConfigureAwait(false), await stderr.ConfigureAwait(false));
     }
 
-    private static ProcessStartInfo CreateStartInfo(string enginePath, IReadOnlyList<string> arguments)
+    private static async Task TerminateAsync(Process process)
     {
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = enginePath,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            WorkingDirectory = Path.GetDirectoryName(enginePath) ?? Environment.CurrentDirectory
-        };
-        foreach (var argument in arguments)
-            startInfo.ArgumentList.Add(argument);
-        return startInfo;
+        try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+        catch (InvalidOperationException) when (process.HasExited) { }
+        await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(8)).ConfigureAwait(false);
     }
 
-    private string CreateConfigPath(string profileId)
-    {
-        var directory = Path.Combine(_runtimeDirectory, Sanitize(profileId));
-        Directory.CreateDirectory(directory);
-        TryRestrictDirectory(directory);
-        return Path.Combine(directory, "config-" + Guid.NewGuid().ToString("N") + ".json");
-    }
-
-    private static async Task WriteConfigAsync(string path, string configJson, CancellationToken cancellationToken)
-    {
-        var bytes = Encoding.UTF8.GetBytes(configJson);
-        await using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.Asynchronous);
-        await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
-        await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-        try { File.SetAttributes(path, FileAttributes.Temporary | FileAttributes.NotContentIndexed); } catch { /* best effort */ }
-    }
-
-    private static void TryRestrictDirectory(string directory)
+    private async Task ReadStreamAsync(Session session, StreamReader reader, string stream)
     {
         try
         {
-            var info = new DirectoryInfo(directory);
-            info.Attributes |= FileAttributes.NotContentIndexed;
+            while (await reader.ReadLineAsync().ConfigureAwait(false) is string line) Log(session, stream, line);
         }
-        catch
-        {
-            // Directory hardening is best-effort; deletion after stop remains required.
-        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException) { }
     }
 
-    private void DeleteConfig(Session session)
+    // Subscriber failures must not interrupt process cleanup.
+    private void Log(Session s, string stream, string line)
     {
-        var path = session.ConfigPath;
-        session.ConfigPath = null;
-        if (string.IsNullOrWhiteSpace(path))
-            return;
-
-        try
-        {
-            if (File.Exists(path))
-                File.Delete(path);
-        }
-        catch
-        {
-            // Best-effort cleanup.
-        }
-
-        try
-        {
-            var directory = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(directory) && Directory.Exists(directory) && Directory.GetFileSystemEntries(directory).Length == 0)
-                Directory.Delete(directory);
-        }
-        catch
-        {
-            // Best-effort cleanup.
-        }
+        try { LogReceived?.Invoke(this, new SingBoxLogEventArgs(s.Id, stream, s.Redact(line))); } catch { }
     }
-
-    private async Task ReadStreamAsync(Session session, StreamReader reader, string stream, CancellationToken cancellationToken)
+    private void Notify(Session s)
     {
-        try
-        {
-            while (!cancellationToken.IsCancellationRequested)
-            {
-                var line = await reader.ReadLineAsync().ConfigureAwait(false);
-                if (line is null)
-                    break;
-                AppendLog(session, stream, line);
-            }
-        }
-        catch (ObjectDisposedException)
-        {
-        }
-        catch (IOException)
-        {
-        }
-        catch (OperationCanceledException)
-        {
-        }
-    }
-
-    private void AppendLog(Session session, string stream, string line)
-    {
-        LogReceived?.Invoke(this, new SingBoxLogEventArgs(session.ProfileId, stream, line));
-    }
-
-    private void RaiseState(Session session)
-    {
-        StateChanged?.Invoke(this, session.Snapshot());
-    }
-
-    private void ThrowIfDisposed()
-    {
-        if (_disposed)
-            throw new ObjectDisposedException(nameof(SingBoxProcessManager));
-    }
-
-    private static int? SafeExitCode(Process process)
-    {
-        try { return process.HasExited ? process.ExitCode : null; }
-        catch { return null; }
-    }
-
-    private static string Sanitize(string profileId)
-    {
-        var buffer = new char[profileId.Length];
-        for (int i = 0; i < profileId.Length; i++)
-        {
-            var c = profileId[i];
-            buffer[i] = char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_';
-        }
-        return new string(buffer);
+        SingBoxProcessInfo info;
+        lock (_gate) info = s.Info;
+        try { StateChanged?.Invoke(this, info); } catch { }
     }
 
     private sealed class Session
     {
-        public Session(string profileId)
+        public string Id { get; }
+        public CancellationTokenSource Stop { get; }
+        public TaskCompletionSource Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Finished { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public SingBoxProcessInfo Info { get; set; }
+        public Func<string, string> Redact { get; set; } = s => s;
+        public Session(string id, CancellationToken token)
         {
-            ProfileId = profileId;
+            Id = id;
+            Stop = CancellationTokenSource.CreateLinkedTokenSource(token);
+            Info = new(id, SingBoxProcessState.Starting, null, null, null, null);
         }
-
-        public string ProfileId { get; }
-        public SingBoxProcessState State { get; private set; } = SingBoxProcessState.Stopped;
-        public int? ProcessId { get; set; }
-        public DateTimeOffset? StartedAtUtc { get; set; }
-        public int? ExitCode { get; set; }
-        public string? LastError { get; set; }
-        public string? ConfigPath { get; set; }
-        public Process? Process { get; set; }
-        public CancellationTokenSource? ReaderCts { get; set; }
-
-        public void SetState(SingBoxProcessState state, int? processId, DateTimeOffset? startedAtUtc, int? exitCode)
-        {
-            State = state;
-            ProcessId = processId;
-            StartedAtUtc = startedAtUtc;
-            ExitCode = exitCode;
-        }
-
-        public SingBoxProcessInfo Snapshot() =>
-            new(ProfileId, State, ProcessId, StartedAtUtc, ExitCode, LastError);
     }
-
-    private readonly record struct EngineRunResult(int ExitCode, string Output, string Error);
 }
+
+public sealed record SingBoxCheckResult(int ExitCode, string Output, string Error);
