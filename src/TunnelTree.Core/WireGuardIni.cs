@@ -161,7 +161,7 @@ public static class WireGuardIni
         }
     }
 
-    public static WireGuardIniResult Build(WireGuardIniDocument document, JsonObject? original = null)
+    public static WireGuardIniResult Build(WireGuardIniDocument document, JsonObject? original = null, bool requireComplete = true)
     {
         var errors = new List<string>();
         var warnings = new List<string>();
@@ -176,7 +176,7 @@ public static class WireGuardIni
             warnings.Add("[Interface] DNS is not a WireGuard endpoint property in sing-box; configure DNS separately. It will not be imported.");
 
         PutKey(values, "private_key", Get(iface, "PrivateKey"), "[Interface] PrivateKey", required: true);
-        values["address"] = Prefixes(Get(iface, "Address"), "[Interface] Address");
+        if (requireComplete || Get(iface, "Address").Length > 0) values["address"] = Prefixes(Get(iface, "Address"), "[Interface] Address");
         PutNumber(values, "mtu", Get(iface, "MTU"), uint.MaxValue, "[Interface] MTU");
         PutNumber(values, "listen_port", Get(iface, "ListenPort"), ushort.MaxValue, "[Interface] ListenPort");
 
@@ -198,7 +198,7 @@ public static class WireGuardIni
             foreach (string key in ManagedPeer) peer.Remove(key);
             PutKey(peer, "public_key", publicKey, context + " PublicKey", required: true);
             PutKey(peer, "pre_shared_key", Get(fields, "PresharedKey"), context + " PresharedKey", required: false);
-            peer["allowed_ips"] = Prefixes(Get(fields, "AllowedIPs"), context + " AllowedIPs");
+            if (requireComplete || Get(fields, "AllowedIPs").Length > 0) peer["allowed_ips"] = Prefixes(Get(fields, "AllowedIPs"), context + " AllowedIPs");
             string endpoint = Get(fields, "Endpoint");
             if (endpoint.Length > 0)
             {
@@ -215,7 +215,7 @@ public static class WireGuardIni
             PutNumber(peer, "persistent_keepalive_interval", keepalive, ushort.MaxValue, context + " PersistentKeepalive");
             peers.Add(peer);
         }
-        if (peers.Count == 0) errors.Add("At least one [Peer] section is required.");
+        if (requireComplete && peers.Count == 0) errors.Add("At least one [Peer] section is required.");
         if (oldPeers.Any(p => !publicKeys.Contains(p["public_key"]?.ToString() ?? "") &&
                               p.Any(kv => !ManagedPeer.Contains(kv.Key, StringComparer.Ordinal))))
             warnings.Add("A removed or re-keyed peer has sing-box-only properties. Those properties will not be transferred to another peer.");
@@ -235,7 +235,7 @@ public static class WireGuardIni
 
         void PutKey(JsonObject target, string name, string value, string caption, bool required)
         {
-            if (value.Length == 0 && !required) return;
+            if (value.Length == 0 && (!required || !requireComplete)) return;
             Span<byte> decoded = stackalloc byte[32];
             if (value.Length != 44 || !Convert.TryFromBase64String(value, decoded, out int size) || size != 32 ||
                 !Convert.ToBase64String(decoded).Equals(value, StringComparison.Ordinal))

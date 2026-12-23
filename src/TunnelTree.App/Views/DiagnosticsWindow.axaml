@@ -1,0 +1,33 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TunnelTree.App.Views.DiagnosticsWindow"
+        Title="sing-box diagnostics" Width="980" Height="720" MinWidth="620" MinHeight="480"
+        WindowStartupLocation="CenterOwner">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="12" RowSpacing="8">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+            <ComboBox x:Name="ProfilePicker" HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+            <CheckBox Grid.Column="1" x:Name="AutoRefresh" Content="Auto refresh" IsChecked="True"/>
+            <Button Grid.Column="2" Content="Refresh" Click="OnRefresh"/>
+            <Button Grid.Column="3" Content="Copy tab" Click="OnCopy"/>
+        </Grid>
+        <TextBlock Grid.Row="1" x:Name="StateLabel" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TabControl Grid.Row="2" x:Name="Pages">
+            <TabItem Header="Overview"><TextBox x:Name="OverviewBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="Wrap"/></TabItem>
+            <TabItem Header="Traffic"><TextBox x:Name="TrafficBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/></TabItem>
+            <TabItem Header="Connections"><TextBox x:Name="ConnectionsBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/></TabItem>
+            <TabItem Header="Outbounds / rules"><TextBox x:Name="OutboundsBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/></TabItem>
+            <TabItem Header="Runtime JSON"><TextBox x:Name="ConfigBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/></TabItem>
+            <TabItem Header="Check"><TextBox x:Name="CheckBoxText" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="Wrap"/></TabItem>
+            <TabItem Header="Log"><TextBox x:Name="LogTextBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/></TabItem>
+            <TabItem Header="Network">
+                <Grid RowDefinitions="Auto,*" RowSpacing="6">
+                    <Button Content="Read interfaces and routing table" Click="OnNetwork"/>
+                    <TextBox Grid.Row="1" x:Name="NetworkBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/>
+                </Grid>
+            </TabItem>
+        </TabControl>
+        <TextBlock Grid.Row="3" x:Name="Footer" Text="Read-only diagnostics. Connection records can contain private addresses and domains. Review before sharing." Opacity=".7" TextWrapping="Wrap"/>
+    </Grid>
+</Window>

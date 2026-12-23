@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Text.Json;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -36,7 +39,7 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
         lock (_gate) return _sessions.Values.Select(s => s.Info).ToArray();
     }
 
-    public async Task StartAsync(string profileId, string enginePath, string configJson, CancellationToken cancellationToken = default)
+    public async Task StartAsync(string profileId, string enginePath, string configJson, CancellationToken cancellationToken = default, SingBoxRuntimeMode mode = SingBoxRuntimeMode.Proxy, bool enableDiagnostics = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(profileId);
         ArgumentException.ThrowIfNullOrWhiteSpace(enginePath);
@@ -46,7 +49,10 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (_sessions.TryGetValue(profileId, out var old) && (!old.Finished.Task.IsCompleted || old.PendingProcess is not null))
                 throw new InvalidOperationException($"Profile '{profileId}' already has an active session.");
-            session = new Session(profileId, cancellationToken);
+            if (_sessions.Values.Any(s => (!s.Finished.Task.IsCompleted || s.PendingProcess is not null) &&
+                (mode == SingBoxRuntimeMode.Tun || s.Mode == SingBoxRuntimeMode.Tun)))
+                throw new InvalidOperationException("TUN is exclusive; stop all other profiles first.");
+            session = new Session(profileId, cancellationToken, mode, enableDiagnostics);
             _sessions[profileId] = session;
         }
         Notify(session);
@@ -77,7 +83,7 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
             if (running)
             {
                 var info = session.Info;
-                session.Info = new(info.ProfileId, SingBoxProcessState.Stopping, info.ProcessId, info.StartedAtUtc, info.ExitCode, null);
+                session.Info = new(info.ProfileId, SingBoxProcessState.Stopping, info.ProcessId, info.StartedAtUtc, info.ExitCode, null, session.Mode);
                 session.Stop.Cancel();
             }
         }
@@ -93,16 +99,17 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
             Process? retained;
             lock (_gate) retained = session.PendingProcess;
             if (retained is null) return;
-            await TerminateAsync(retained).ConfigureAwait(false);
+            await TerminateSessionAsync(session, retained).ConfigureAwait(false);
             int exit = retained.ExitCode;
             retained.Dispose();
             string? path;
             lock (_gate)
             {
                 session.PendingProcess = null;
+                session.Api = null;
                 path = session.PendingPath;
                 session.PendingPath = null;
-                session.Info = new(session.Id, SingBoxProcessState.Stopped, null, session.Info.StartedAtUtc, exit, null);
+                session.Info = new(session.Id, SingBoxProcessState.Stopped, null, session.Info.StartedAtUtc, exit, null, session.Mode);
             }
             if (path is not null) File.Delete(path);
             Notify(session);
@@ -138,26 +145,45 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
         {
             var config = JsonNode.Parse(configJson) as JsonObject ?? throw new InvalidOperationException("Configuration must be a JSON object.");
             session.Redact = SingBoxDiagnostics.CreateLogRedactor(config);
-            SingBoxRuntimePolicy.ValidateRuntimeConfig(config);
+            SingBoxRuntimePolicy.ValidateRuntimeConfig(config, session.Mode);
+            if (session.Mode == SingBoxRuntimeMode.Tun)
+            {
+                if (!OperatingSystem.IsWindows()) throw new InvalidOperationException("TUN runtime is currently supported on Windows only.");
+                if (!SingBoxRuntimePolicy.HasTunPrivileges()) throw new InvalidOperationException("TUN requires administrator rights. Restart TunnelTree as administrator.");
+            }
+            if (session.EnableDiagnostics)
+            {
+                lock (_gate)
+                {
+                    session.Api = AllocateApi(config);
+                    session.Api.Apply(config);
+                }
+                configJson = config.ToJsonString();
+                session.Redact = SingBoxDiagnostics.CreateLogRedactor(config);
+            }
+            session.RuntimeJson = SingBoxDiagnostics.Redact(config)!.ToJsonString(new JsonSerializerOptions(JsonSerializerOptions.Default) { WriteIndented = true });
             enginePath = Path.GetFullPath(enginePath);
             if (!File.Exists(enginePath)) throw new FileNotFoundException("sing-box executable was not found.", enginePath);
+            session.EnginePath = enginePath;
             path = await WriteConfigAsync(configJson, session.Stop.Token).ConfigureAwait(false);
             Log(session, "manager", "Checking configuration...");
             var check = await RunCheckAsync(enginePath, path, session.Stop.Token).ConfigureAwait(false);
+            session.Preflight = session.Redact($"ExitCode={check.ExitCode}\n{check.Output}\n{check.Error}");
             Log(session, "check", $"ExitCode={check.ExitCode}");
             if (!string.IsNullOrWhiteSpace(check.Output)) Log(session, "check/stdout", check.Output.Trim());
             if (!string.IsNullOrWhiteSpace(check.Error)) Log(session, "check/stderr", check.Error.Trim());
             if (check.ExitCode != 0) throw new InvalidOperationException($"sing-box check failed with ExitCode={check.ExitCode}.");
             session.Stop.Token.ThrowIfCancellationRequested();
 
-            process = StartProcess(enginePath, "run", path);
+            process = StartProcess(enginePath, "run", path, session.Mode == SingBoxRuntimeMode.Tun);
             started = DateTimeOffset.UtcNow;
             stdout = ReadStreamAsync(session, process.StandardOutput, "stdout");
             stderr = ReadStreamAsync(session, process.StandardError, "stderr");
             lock (_gate)
             {
                 session.Stop.Token.ThrowIfCancellationRequested();
-                session.Info = new(session.Id, SingBoxProcessState.Running, process.Id, started, null, null);
+                session.RunningProcess = process;
+                session.Info = new(session.Id, SingBoxProcessState.Running, process.Id, started, null, null, session.Mode);
             }
             Notify(session);
             Log(session, "manager", $"Process started. PID={process.Id}; VPN connectivity is not yet verified.");
@@ -177,7 +203,7 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
                     if (!process.HasExited)
                     {
                         Log(session, "manager", "Stopping owned process.");
-                        await TerminateAsync(process).ConfigureAwait(false);
+                        await TerminateSessionAsync(session, process).ConfigureAwait(false);
                     }
                     exitCode = process.ExitCode;
                     if (stdout is not null && stderr is not null)
@@ -204,7 +230,9 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
             if (error is not null) Log(session, "manager", error);
             lock (_gate)
             {
-                session.Info = new(session.Id, failure is null ? SingBoxProcessState.Stopped : SingBoxProcessState.Failed, retainedPid, started, exitCode, error);
+                session.RunningProcess = null;
+                if (retainedPid is null) session.Api = null;
+                session.Info = new(session.Id, failure is null ? SingBoxProcessState.Stopped : SingBoxProcessState.Failed, retainedPid, started, exitCode, error, session.Mode);
                 if (failure is not null) session.Ready.TrySetException(new InvalidOperationException(error));
                 else session.Ready.TrySetCanceled();
                 session.Finished.TrySetResult();
@@ -216,7 +244,7 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
     }
 
     /// <summary>Same preflight as StartAsync, with timeout and redacted stdout/stderr.</summary>
-    public async Task<SingBoxCheckResult> CheckAsync(string enginePath, string configJson, CancellationToken cancellationToken = default)
+    public async Task<SingBoxCheckResult> CheckAsync(string enginePath, string configJson, CancellationToken cancellationToken = default, SingBoxRuntimeMode mode = SingBoxRuntimeMode.Proxy)
     {
         var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         CancellationTokenSource linked;
@@ -230,7 +258,7 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
         try
         {
             var config = JsonNode.Parse(configJson) as JsonObject ?? throw new InvalidOperationException("Invalid configuration.");
-            SingBoxRuntimePolicy.ValidateRuntimeConfig(config);
+            SingBoxRuntimePolicy.ValidateRuntimeConfig(config, mode);
             var redact = SingBoxDiagnostics.CreateLogRedactor(config);
             path = await WriteConfigAsync(configJson, linked.Token).ConfigureAwait(false);
             var result = await RunCheckAsync(Path.GetFullPath(enginePath), path, linked.Token).ConfigureAwait(false);
@@ -245,6 +273,62 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
                 lock (_gate) { _checks.Remove(finished); finished.TrySetResult(); }
             }
         }
+    }
+
+    /// <summary>Read-only snapshot. API credentials are never returned or persisted in diagnostics.</summary>
+    public async Task<SingBoxDiagnosticSnapshot> GetDiagnosticsAsync(string profileId, CancellationToken token = default)
+    {
+        Session? session;
+        SingBoxProcessInfo info;
+        SingBoxApiAccess? api;
+        Process? process;
+        lock (_gate)
+        {
+            _sessions.TryGetValue(profileId, out session);
+            info = session?.Info ?? new(profileId, SingBoxProcessState.Stopped, null, null, null, null);
+            api = info.State == SingBoxProcessState.Running ? session?.Api : null;
+            process = session?.RunningProcess ?? session?.PendingProcess;
+        }
+        var metrics = SingBoxLiveDiagnostics.ReadMetrics(process);
+        var results = api is null ? Array.Empty<SingBoxApiSnapshot>() :
+            await SingBoxLiveDiagnostics.QueryAsync(api, session!.Redact, token).ConfigureAwait(false);
+        return new(info, session?.EnginePath, api?.Port, metrics, session?.RuntimeJson ?? "",
+            session?.Preflight ?? "", results, DateTimeOffset.UtcNow);
+    }
+
+    private SingBoxApiAccess AllocateApi(JsonObject config)
+    {
+        var used = _sessions.Values.Where(s => s.Api is not null).Select(s => s.Api!.Port).ToHashSet();
+        if (config["inbounds"] is JsonArray inbounds)
+            foreach (var inbound in inbounds.OfType<JsonObject>())
+                if (inbound["listen_port"] is JsonValue value && value.TryGetValue<int>(out int port)) used.Add(port);
+        for (int i = 0; i < 10; i++)
+        {
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            try
+            {
+                listener.Start();
+                int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+                if (!used.Contains(port)) return new SingBoxApiAccess(port);
+            }
+            finally { listener.Stop(); }
+        }
+        throw new InvalidOperationException("Could not allocate a loopback diagnostics port.");
+    }
+
+    private async Task TerminateSessionAsync(Session session, Process process)
+    {
+        if (session.Mode == SingBoxRuntimeMode.Tun && !process.HasExited)
+        {
+            if (WindowsConsoleInterrupt.TrySend(process))
+            {
+                Log(session, "manager", "Requested graceful TUN shutdown (Ctrl+C).");
+                try { await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false); return; }
+                catch (TimeoutException) { }
+            }
+            Log(session, "manager", "Graceful TUN shutdown unavailable; terminating owned process. Verify system routes and DNS.");
+        }
+        await TerminateAsync(process).ConfigureAwait(false);
     }
 
     private async Task<string> WriteConfigAsync(string json, CancellationToken cancellationToken)
@@ -263,12 +347,12 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
         catch { File.Delete(path); throw; }
     }
 
-    private static Process StartProcess(string enginePath, string command, string path)
+    private static Process StartProcess(string enginePath, string command, string path, bool privateConsole = false)
     {
         var info = new ProcessStartInfo
         {
             FileName = enginePath, WorkingDirectory = Path.GetDirectoryName(enginePath)!,
-            UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true
+            UseShellExecute = false, CreateNoWindow = !privateConsole, WindowStyle = ProcessWindowStyle.Hidden, RedirectStandardOutput = true, RedirectStandardError = true
         };
         info.ArgumentList.Add(command);
         info.ArgumentList.Add("-c");
@@ -331,6 +415,13 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
     private sealed class Session
     {
         public string Id { get; }
+        public SingBoxRuntimeMode Mode { get; }
+        public bool EnableDiagnostics { get; }
+        public SingBoxApiAccess? Api { get; set; }
+        public Process? RunningProcess { get; set; }
+        public string? EnginePath { get; set; }
+        public string RuntimeJson { get; set; } = "";
+        public string Preflight { get; set; } = "";
         public CancellationTokenSource Stop { get; }
         public TaskCompletionSource Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Finished { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -339,11 +430,12 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
         public string? PendingPath { get; set; }
         public SemaphoreSlim RetryGate { get; } = new(1, 1);
         public Func<string, string> Redact { get; set; } = s => s;
-        public Session(string id, CancellationToken token)
+        public Session(string id, CancellationToken token, SingBoxRuntimeMode mode, bool enableDiagnostics)
         {
             Id = id;
+            Mode = mode; EnableDiagnostics = enableDiagnostics;
             Stop = CancellationTokenSource.CreateLinkedTokenSource(token);
-            Info = new(id, SingBoxProcessState.Starting, null, null, null, null);
+            Info = new(id, SingBoxProcessState.Starting, null, null, null, null, mode);
         }
     }
 }

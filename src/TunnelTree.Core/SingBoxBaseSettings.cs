@@ -62,8 +62,10 @@ public sealed class TunSettings
     public int? Mtu { get; }
     public bool AutoRoute { get; }
     public bool StrictRoute { get; }
+    public string DnsServer { get; }
+    public string BootstrapDnsServer { get; }
 
-    public TunSettings(bool enabled = false, string? interfaceName = null, IReadOnlyList<string>? address = null, int? mtu = null, bool autoRoute = false, bool strictRoute = false)
+    public TunSettings(bool enabled = false, string? interfaceName = null, IReadOnlyList<string>? address = null, int? mtu = null, bool autoRoute = false, bool strictRoute = false, string? dnsServer = null, string? bootstrapDnsServer = null)
     {
         Enabled = enabled;
         InterfaceName = interfaceName;
@@ -71,6 +73,8 @@ public sealed class TunSettings
         Mtu = mtu;
         AutoRoute = autoRoute;
         StrictRoute = strictRoute;
+        DnsServer = dnsServer ?? "1.1.1.1";
+        BootstrapDnsServer = bootstrapDnsServer ?? "1.1.1.1";
     }
 }
 
@@ -128,7 +132,7 @@ public sealed class SingBoxBaseSettings
             var addresses = new JsonArray();
             foreach (var address in tun.Address) addresses.Add(address);
             json["tun"] = new JsonObject { ["enabled"] = tun.Enabled, ["interfaceName"] = tun.InterfaceName, ["address"] = addresses,
-                ["mtu"] = tun.Mtu is int mtu ? JsonValue.Create(mtu) : null, ["autoRoute"] = tun.AutoRoute, ["strictRoute"] = tun.StrictRoute };
+                ["mtu"] = tun.Mtu is int mtu ? JsonValue.Create(mtu) : null, ["autoRoute"] = tun.AutoRoute, ["strictRoute"] = tun.StrictRoute, ["dnsServer"] = tun.DnsServer, ["bootstrapDnsServer"] = tun.BootstrapDnsServer };
         }
         if (Log is not null) json["log"] = Log.DeepClone();
         if (Dns is not null) json["dns"] = Dns.DeepClone();
@@ -183,7 +187,7 @@ public sealed class SingBoxBaseSettings
                 if (t["address"] is JsonArray items)
                     foreach (var item in items) addresses.Add(item?.GetValue<string>() ?? throw new ArgumentException("Invalid TUN address."));
                 tun = new TunSettings(t["enabled"]?.GetValue<bool>() ?? false, t["interfaceName"]?.GetValue<string>(), addresses,
-                    t["mtu"]?.GetValue<int>(), t["autoRoute"]?.GetValue<bool>() ?? false, t["strictRoute"]?.GetValue<bool>() ?? false);
+                    t["mtu"]?.GetValue<int>(), t["autoRoute"]?.GetValue<bool>() ?? false, t["strictRoute"]?.GetValue<bool>() ?? false, t["dnsServer"]?.GetValue<string>(), t["bootstrapDnsServer"]?.GetValue<string>());
             }
             foreach (var key in new[] { "logging", "localProxy", "systemProxy", "tun", "log", "dns", "route", "experimental" })
                 if (json[key] is not null and not JsonObject) throw new ArgumentException($"'{key}' must be an object.");

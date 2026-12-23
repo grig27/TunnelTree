@@ -10,7 +10,7 @@ public sealed class SingBoxProcessInfo
         int? processId,
         DateTimeOffset? startedAtUtc,
         int? exitCode,
-        string? lastError)
+        string? lastError, SingBoxRuntimeMode mode = SingBoxRuntimeMode.Proxy)
     {
         ProfileId = profileId ?? throw new ArgumentNullException(nameof(profileId));
         State = state;
@@ -18,6 +18,7 @@ public sealed class SingBoxProcessInfo
         StartedAtUtc = startedAtUtc;
         ExitCode = exitCode;
         LastError = lastError;
+        Mode = mode;
     }
 
     public string ProfileId { get; }
@@ -26,6 +27,7 @@ public sealed class SingBoxProcessInfo
     public DateTimeOffset? StartedAtUtc { get; }
     public int? ExitCode { get; }
     public string? LastError { get; }
+    public SingBoxRuntimeMode Mode { get; }
 }
 
 public sealed class SingBoxLogEventArgs : EventArgs

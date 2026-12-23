@@ -35,6 +35,13 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
     [ObservableProperty] private bool _loggingEnabled = true;
     [ObservableProperty] private string _loggingLevel = "info";
     [ObservableProperty] private bool _loggingTimestamp = true;
+    [ObservableProperty] private bool _tunDefault;
+    [ObservableProperty] private string _tunName = "TunnelTree";
+    [ObservableProperty] private string _tunAddresses = "172.19.0.1/30, fdfe:dcba:9876::1/126";
+    [ObservableProperty] private int _tunMtu = 1500;
+    [ObservableProperty] private bool _tunStrictRoute = true;
+    [ObservableProperty] private string _tunDns = "1.1.1.1";
+    [ObservableProperty] private string _tunBootstrapDns = "1.1.1.1";
     [ObservableProperty] private string _error = "";
     [ObservableProperty] private string _generatedConfigPreview = "";
 
@@ -54,6 +61,14 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
         LoggingEnabled = _original.Logging?.Enabled ?? true;
         LoggingLevel = _original.Logging?.Level == "warning" ? "warn" : _original.Logging?.Level ?? "info";
         LoggingTimestamp = _original.Logging?.Timestamp ?? true;
+        var tun = _original.Tun ?? SingBoxRuntimePolicy.DefaultTunSettings;
+        TunDefault = tun.Enabled;
+        TunName = tun.InterfaceName ?? SingBoxRuntimePolicy.DefaultTunSettings.InterfaceName!;
+        TunAddresses = string.Join(", ", tun.Address.Count == 0 ? SingBoxRuntimePolicy.DefaultTunSettings.Address : tun.Address);
+        TunMtu = tun.Mtu ?? 1500;
+        TunStrictRoute = tun.Address.Count == 0 || tun.StrictRoute;
+        TunDns = tun.DnsServer;
+        TunBootstrapDns = tun.BootstrapDnsServer;
         UpdatePreview();
     }
 
@@ -64,12 +79,25 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
     partial void OnLoggingLevelChanged(string value) => UpdatePreview();
     partial void OnLoggingTimestampChanged(bool value) => UpdatePreview();
 
+    partial void OnTunDefaultChanged(bool value) => UpdatePreview();
+    partial void OnTunNameChanged(string value) => UpdatePreview();
+    partial void OnTunAddressesChanged(string value) => UpdatePreview();
+    partial void OnTunMtuChanged(int value) => UpdatePreview();
+    partial void OnTunStrictRouteChanged(bool value) => UpdatePreview();
+    partial void OnTunDnsChanged(string value) => UpdatePreview();
+    partial void OnTunBootstrapDnsChanged(string value) => UpdatePreview();
+
     private SingBoxBaseSettings BuildSettings()
     {
         if (!SingBoxRuntimePolicy.IsLoopbackListenAddress(ProxyListenAddress)) throw new InvalidOperationException("Listen address must be loopback (127.0.0.1 or ::1).");
         if (!Enum.TryParse<LocalProxyType>(ProxyType, true, out var type) || !Enum.IsDefined(type)) throw new InvalidOperationException("Select proxy type.");
+        if (string.IsNullOrWhiteSpace(TunName) || string.IsNullOrWhiteSpace(TunAddresses))
+            throw new InvalidOperationException("TUN interface name and addresses are required.");
+        var tun = new TunSettings(TunDefault, TunName.Trim(),
+            TunAddresses.Split(new[] { ',', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            TunMtu, true, TunStrictRoute, TunDns.Trim(), TunBootstrapDns.Trim());
         return new SingBoxBaseSettings(new LoggingSettings(LoggingEnabled, LoggingLevel, LoggingTimestamp), new LocalProxySettings(true, type, ProxyListenAddress, ProxyListenPort),
-            _original.SystemProxy ?? new SystemProxySettings(false), _original.Tun ?? new TunSettings(false),
+            new SystemProxySettings(false), tun,
             _original.Log, _original.Dns, _original.Inbounds, _original.Outbounds, _original.Route, _original.Experimental);
     }
 
@@ -77,7 +105,8 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
     {
         try
         {
-            var json = SingBoxConfigBuilder.BuildBase(SingBoxRuntimePolicy.CreateLoopbackOnlySettings(BuildSettings()));
+            var settings = BuildSettings();
+            var json = SingBoxConfigBuilder.BuildBase(TunDefault ? SingBoxRuntimePolicy.CreateTunSettings(settings) : SingBoxRuntimePolicy.CreateLoopbackOnlySettings(settings));
             GeneratedConfigPreview = json.ToJsonString(new JsonSerializerOptions(JsonSerializerOptions.Default) { WriteIndented = true });
         }
         catch (Exception ex) { GeneratedConfigPreview = ex.Message; }
@@ -132,6 +161,7 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
         {
             var settings = new ApplicationSettings(SettingsIntegration.PortablePath(StorageDirectory.Trim()), Language, Theme, SettingsIntegration.PortablePath(SingBoxPath.Trim()), BuildSettings());
             SingBoxConfigBuilder.BuildBase(SingBoxRuntimePolicy.CreateLoopbackOnlySettings(settings.BaseSettings));
+            SingBoxConfigBuilder.BuildBase(SingBoxRuntimePolicy.CreateTunSettings(settings.BaseSettings));
             if (!string.IsNullOrWhiteSpace(settings.SingBoxPath) && !File.Exists(SettingsIntegration.ResolvePath(settings.SingBoxPath)))
                 throw new InvalidOperationException("Configured engine path does not exist.");
             if (!_main.ApplySettings(settings, out string error)) { Error = error; return; }

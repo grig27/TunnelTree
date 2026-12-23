@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
+using System.Net.Http;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
@@ -97,7 +98,7 @@ internal static class SingBoxProcessManagerTests
 
             int port = GetFreeLoopbackPort();
             var config = BuildLoopbackDirectConfig(port);
-            manager.StartAsync("prof-run", enginePath!, config).GetAwaiter().GetResult();
+            manager.StartAsync("prof-run", enginePath!, config, enableDiagnostics: true).GetAwaiter().GetResult();
 
             var running = manager.GetState("prof-run");
             Check(running.State == SingBoxProcessState.Running, "Valid loopback config reaches Running");
@@ -106,6 +107,26 @@ internal static class SingBoxProcessManagerTests
             Check(IsProcessAlive(running.ProcessId!.Value), "Owned sing-box process is alive");
             Check(WaitForPort(port), "Owned local proxy accepts loopback TCP");
             Check(HasConfigFiles(runtimeDir), "Temporary configuration exists while process is running");
+
+            var snapshot = manager.GetDiagnosticsAsync("prof-run").GetAwaiter().GetResult();
+            for (int attempt = 0; attempt < 4 && !System.Linq.Enumerable.Any(snapshot.Api, x => x.Endpoint == "version" && x.Succeeded); attempt++)
+            {
+                Thread.Sleep(250);
+                snapshot = manager.GetDiagnosticsAsync("prof-run").GetAwaiter().GetResult();
+            }
+            Check(snapshot.ApiPort is not null && snapshot.Metrics?.WorkingSetBytes > 0 &&
+                  System.Linq.Enumerable.Any(snapshot.Api, x => x.Endpoint == "version" && x.Succeeded) &&
+                  System.Linq.Enumerable.Any(snapshot.Api, x => x.Endpoint == "connections" && x.Succeeded), "Authenticated Clash API and process metrics available");
+            Check(snapshot.RuntimeJson.Contains("\"secret\": \"***\"") && snapshot.Preflight.Contains("ExitCode=0"),
+                  "Runtime diagnostic snapshot masks the API secret and includes check");
+            using (var http = new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(4) })
+            using (var response = http.GetAsync($"http://127.0.0.1:{snapshot.ApiPort}/version").GetAwaiter().GetResult())
+                Check(response.StatusCode == HttpStatusCode.Unauthorized, "Clash API requires authentication");
+            bool tunRejected = false;
+            try { manager.StartAsync("tun-blocked", enginePath!, config, mode: SingBoxRuntimeMode.Tun).GetAwaiter().GetResult(); }
+            catch (InvalidOperationException ex) { tunRejected = ex.Message.Contains("exclusive", StringComparison.Ordinal); }
+            Check(tunRejected, "TUN cannot start while a proxy profile is running");
+
 
             var duplicateRejected = false;
             try

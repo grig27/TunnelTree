@@ -8,6 +8,7 @@ namespace TunnelTree.App.Views;
 public partial class MainWindow : Window
 {
     private SchemaInspectorWindow? _schemaInspector;
+    private DiagnosticsWindow? _diagnostics;
     private bool _allowClose;
     private bool _closing;
 
@@ -47,6 +48,21 @@ public partial class MainWindow : Window
     {
         if (DataContext is MainViewModel vm && vm.CanChangeSettings)
             await new SettingsWindow(vm).ShowDialog<bool?>(this);
+    }
+
+    private void OnDiagnosticsClick(object? sender, RoutedEventArgs e)
+    {
+        if (_diagnostics is not null)
+        {
+            if (_diagnostics.WindowState == WindowState.Minimized) _diagnostics.WindowState = WindowState.Normal;
+            _diagnostics.Activate();
+            return;
+        }
+        if (DataContext is not MainViewModel vm) return;
+        var window = new DiagnosticsWindow(vm);
+        _diagnostics = window;
+        window.Closed += (_, _) => _diagnostics = null;
+        window.Show(this);
     }
 
     private void OnSchemaInspectorClick(object? sender, RoutedEventArgs e)

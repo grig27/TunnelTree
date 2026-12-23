@@ -10,9 +10,9 @@ public static class SingBoxDiagnostics
 {
     private static bool Sensitive(string key)
     {
-        key = key.ToLowerInvariant();
+        key = key.Replace("_", "", StringComparison.Ordinal).Replace("-", "", StringComparison.Ordinal).ToLowerInvariant();
         return key.Contains("password") || key.Contains("secret") || key.Contains("token") ||
-            key.Contains("private_key") || key.Contains("preshared_key") || key.Contains("auth_key") ||
+            key.Contains("privatekey") || key.Contains("presharedkey") || key.Contains("authkey") ||
             key is "key" or "uuid" or "cookie" or "authorization" or "auth" or "username" or "psk";
     }
 

@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/TunnelTree.App/Models/SchemaEditorModel.cs" Link="SchemaEditorModel.cs" />
+    <Compile Include="../../src/TunnelTree.App/Models/ConnectionEditDraft.cs" Link="ConnectionEditDraft.cs" />
     <Compile Include="../../src/TunnelTree.App/Services/SchemaPresentationCatalog.cs" Link="SchemaPresentationCatalog.cs" />
     <ProjectReference Include="../../src/TunnelTree.Core/TunnelTree.Core.csproj" />
   </ItemGroup>

@@ -38,8 +38,27 @@
                     <TextBox Text="{Binding ProxyListenAddress}"/>
                     <TextBlock Text="Starting port"/>
                     <NumericUpDown Minimum="1" Maximum="65535" Value="{Binding ProxyListenPort}" Increment="1"/>
-                    <TextBlock Text="Each active profile gets a separate port. TUN and Windows system proxy are intentionally disabled in this runtime." TextWrapping="Wrap" Opacity=".7"/>
+                    <TextBlock Text="Each proxy profile gets a separate loopback port. TUN also provides a local proxy; Windows system proxy is not modified." TextWrapping="Wrap" Opacity=".7"/>
                 </StackPanel>
+            </TabItem>
+            <TabItem Header="TUN">
+                <ScrollViewer>
+                    <StackPanel Margin="10" Spacing="8">
+                        <CheckBox Content="Use TUN by default" IsChecked="{Binding TunDefault}"/>
+                        <TextBlock Text="Interface name"/>
+                        <TextBox Text="{Binding TunName}"/>
+                        <TextBlock Text="Tunnel addresses (CIDR, comma-separated)"/>
+                        <TextBox Text="{Binding TunAddresses}"/>
+                        <TextBlock Text="MTU"/>
+                        <NumericUpDown Minimum="1280" Maximum="1500" Value="{Binding TunMtu}" Increment="10"/>
+                        <CheckBox Content="Strict routing" IsChecked="{Binding TunStrictRoute}"/>
+                        <TextBlock Text="DNS through final tunnel (IP)"/>
+                        <TextBox Text="{Binding TunDns}"/>
+                        <TextBlock Text="Direct bootstrap DNS (IP; used to resolve endpoint names)"/>
+                        <TextBox Text="{Binding TunBootstrapDns}"/>
+                        <TextBlock Text="TUN changes Windows routes and DNS; run TunnelTree as administrator. Only one TUN profile may run at a time; stop proxy profiles first. Auto route is always enabled. Direct bootstrap DNS is not sent through the VPN. Verify routes after stopping." TextWrapping="Wrap" Opacity=".75"/>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
             <TabItem Header="Logging">
                 <StackPanel Margin="10" Spacing="8">

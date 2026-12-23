@@ -64,6 +64,17 @@ public sealed partial class MainViewModel : ViewModelBase
     public ObservableCollection<VpnConnection> Connections { get; } = new();
     public ApplicationSettings Settings => _settings;
     public bool CanChangeSettings => _loaded && !_closing && !AnyActive;
+    public SingBoxRuntimeMode[] ModeOptions { get; } = [SingBoxRuntimeMode.Proxy, SingBoxRuntimeMode.Tun];
+    [ObservableProperty] private SingBoxRuntimeMode _selectedMode = SingBoxRuntimeMode.Proxy;
+    [ObservableProperty] private string _nodeSettingsJson = "";
+    [ObservableProperty] private string _nodeSettingsTitle = "";
+    [ObservableProperty] private bool _showNodeSecrets;
+    public string ModeHint => SelectedMode == SingBoxRuntimeMode.Tun
+        ? (SingBoxRuntimePolicy.HasTunPrivileges() ? "TUN: system routes/DNS; exclusive session." : "TUN: run TunnelTree as administrator.")
+        : "Proxy: per-profile loopback listener.";
+    private VpnConnection? SelectedNodeConnection => SelectedTreeItem?.Node?.ConnectionId is string id
+        ? _configuration.Connections.FirstOrDefault(c => c.Id == id) : null;
+    private VpnConnection? InspectedConnection => SelectedTreeItem?.Node is not null ? SelectedNodeConnection : SelectedConnection;
 
     [ObservableProperty] private ProfileTreeItem? _selectedTreeItem;
     [ObservableProperty] private VpnConnection? _selectedConnection;
@@ -83,12 +94,15 @@ public sealed partial class MainViewModel : ViewModelBase
     private bool IsActive(string id) => Active(_processManager.GetState(id));
     private bool CanEdit => _loaded && !_closing;
     private bool CanEditProfile => CanEdit && SelectedProfile is { } p && !IsActive(p.Id);
+    private bool CanEditInspectedConnection => CanEdit && InspectedConnection is { } c && !_configuration.Profiles.Any(p => IsActive(p.Id) && References(p, c.Id));
     private bool CanEditConnection => CanEdit && SelectedConnection is { } c && !_configuration.Profiles.Any(p => IsActive(p.Id) && References(p, c.Id));
     private bool CanAddRoot => CanEditProfile && SelectedConnection is not null;
     private bool CanEditNode => CanEditProfile && SelectedTreeItem?.Node is not null;
     private bool CanAddChild => CanEditNode && SelectedConnection is not null;
     private bool CanGenerate => CanEdit && SelectedProfile is { RootNodes.Count: > 0 };
-    private bool CanConnect => CanGenerate && !IsActive(SelectedProfile!.Id);
+    private bool CanConnect => CanGenerate && !IsActive(SelectedProfile!.Id) &&
+        !_processManager.GetAllStates().Any(info => Active(info) &&
+            (SelectedMode == SingBoxRuntimeMode.Tun || info.Mode == SingBoxRuntimeMode.Tun));
     private bool CanDisconnect => !_closing && SelectedProfile is { } p && IsActive(p.Id);
     private static bool References(VpnProfile p, string id) => Walk(p.RootNodes).Any(n => n.ConnectionId == id);
 
@@ -118,6 +132,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 TunnelTreeConfigurationStorage.Save(_configuration, path);
                 warning = "Legacy connection catalog migrated. Old settings retained.";
             }
+            SelectedMode = _settings.BaseSettings.Tun?.Enabled == true ? SingBoxRuntimeMode.Tun : SingBoxRuntimeMode.Proxy;
             _loaded = true;
             Status = warning ?? $"Data: {path}";
             ApplyTheme();
@@ -147,6 +162,7 @@ public sealed partial class MainViewModel : ViewModelBase
             }
             ApplicationSettingsStorage.Save(settings, _settingsPath);
             _settings = settings;
+            SelectedMode = settings.BaseSettings.Tun?.Enabled == true ? SingBoxRuntimeMode.Tun : SingBoxRuntimeMode.Proxy;
             _ports.Clear(); _previews.Clear(); _checks.Clear();
             ApplyTheme();
             Status = $"Settings saved. Data: {newPath}";
@@ -199,28 +215,45 @@ public sealed partial class MainViewModel : ViewModelBase
         return null;
     }
 
-    partial void OnSelectedTreeItemChanged(ProfileTreeItem? value) { if (!_rebuilding) RefreshState(); }
-    partial void OnSelectedConnectionChanged(VpnConnection? value) { if (!_rebuilding) RefreshState(); }
+    partial void OnSelectedTreeItemChanged(ProfileTreeItem? value) { ShowNodeSecrets = false; if (!_rebuilding) RefreshState(); }
+    partial void OnSelectedConnectionChanged(VpnConnection? value) { ShowNodeSecrets = false; if (!_rebuilding) RefreshState(); }
+    partial void OnSelectedModeChanged(SingBoxRuntimeMode value) { OnPropertyChanged(nameof(ModeHint)); if (!_rebuilding) RefreshState(); }
+    partial void OnShowNodeSecretsChanged(bool value) => RefreshNodeSettings();
+
+    private void RefreshNodeSettings()
+    {
+        var connection = InspectedConnection;
+        NodeSettingsTitle = connection is null ? "Select a node or catalog connection." :
+            (SelectedTreeItem?.Node is not null ? "Node connection: " : "Catalog connection: ") + connection.Name;
+        var settings = connection?.Settings;
+        NodeSettingsJson = settings is null ? "" : (ShowNodeSecrets ? settings : SingBoxDiagnostics.Redact(settings))!.ToJsonString(PreviewOptions);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanEditInspectedConnection))]
+    private Task EditInspectedConnectionAsync() => EditConnectionCoreAsync(InspectedConnection);
+
 
     private void RefreshState()
     {
         foreach (var item in Profiles)
         {
             var state = _processManager.GetState(item.Profile.Id);
-            item.Detail = state.State.ToString() + (_ports.TryGetValue(item.Profile.Id, out int port) ? $" :{port}" : "");
+            item.Detail = state.State.ToString() + (Active(state) ? " " + state.Mode : "") + (_ports.TryGetValue(item.Profile.Id, out int port) ? $" :{port}" : "");
         }
         var p = SelectedProfile;
         var info = p is null ? null : _processManager.GetState(p.Id);
         if (p is not null && info is not null && !Active(info)) _ports.Remove(p.Id);
-        ProcessStateText = info is null ? "Stopped" : $"{info.State}" +
+        ProcessStateText = info is null ? "Stopped" : $"{info.State}" + (Active(info) ? " | " + info.Mode : "") +
             (info.ProcessId is int pid ? $" | PID {pid}" : "") +
             (info.State == SingBoxProcessState.Running ? " | process running, connectivity unverified" : "") +
             (info.LastError is null ? "" : " | " + info.LastError);
         ProcessLogText = p is not null && _logs.TryGetValue(p.Id, out var log) ? log.ToString() : "";
         GeneratedConfigPreview = p is not null && _previews.TryGetValue(p.Id, out var preview) ? preview : "";
         CheckConfigResult = p is not null && _checks.TryGetValue(p.Id, out var check) ? check : "";
-        OnPropertyChanged(nameof(SelectedProfileName)); OnPropertyChanged(nameof(SelectedNodeName)); OnPropertyChanged(nameof(ProxyAddress)); OnPropertyChanged(nameof(CanChangeSettings));
+        RefreshNodeSettings();
+        OnPropertyChanged(nameof(ModeHint)); OnPropertyChanged(nameof(SelectedProfileName)); OnPropertyChanged(nameof(SelectedNodeName)); OnPropertyChanged(nameof(ProxyAddress)); OnPropertyChanged(nameof(CanChangeSettings));
         AddProfileCommand.NotifyCanExecuteChanged(); RenameProfileCommand.NotifyCanExecuteChanged(); DeleteProfileCommand.NotifyCanExecuteChanged();
+        EditInspectedConnectionCommand.NotifyCanExecuteChanged();
         AddConnectionCommand.NotifyCanExecuteChanged(); EditConnectionCommand.NotifyCanExecuteChanged(); DeleteConnectionCommand.NotifyCanExecuteChanged();
         AddRootNodeCommand.NotifyCanExecuteChanged(); AddChildNodeCommand.NotifyCanExecuteChanged(); DeleteNodeCommand.NotifyCanExecuteChanged();
         GenerateConfigCommand.NotifyCanExecuteChanged(); CheckConfigCommand.NotifyCanExecuteChanged(); ConnectCommand.NotifyCanExecuteChanged(); DisconnectCommand.NotifyCanExecuteChanged();
@@ -347,18 +380,20 @@ public sealed partial class MainViewModel : ViewModelBase
         throw new InvalidOperationException("No available loopback port.");
     }
 
-    private JsonObject Build(VpnProfile profile, int port)
+    private SingBoxRuntimeMode ModeFor(VpnProfile profile)
     {
-        var config = SingBoxConfigBuilder.Build(profile, _configuration.Connections.ToDictionary(c => c.Id), SingBoxRuntimePolicy.CreateLoopbackOnlySettings(_settings.BaseSettings, port));
-        SingBoxRuntimePolicy.ValidateRuntimeConfig(config);
-        return config;
+        var info = _processManager.GetState(profile.Id);
+        return Active(info) ? info.Mode : SelectedMode;
     }
+
+    private JsonObject Build(VpnProfile profile, int port, SingBoxRuntimeMode mode) =>
+        SingBoxRuntimePolicy.BuildRuntime(profile, _configuration.Connections.ToDictionary(c => c.Id), _settings.BaseSettings, port, mode);
 
     [RelayCommand(CanExecute = nameof(CanGenerate))]
     private void GenerateConfig()
     {
         if (SelectedProfile is not { } p) return;
-        try { _previews[p.Id] = SingBoxDiagnostics.Redact(Build(p, GetPort(p.Id)))!.ToJsonString(PreviewOptions); }
+        try { _previews[p.Id] = SingBoxDiagnostics.Redact(Build(p, GetPort(p.Id), ModeFor(p)))!.ToJsonString(PreviewOptions); }
         catch (Exception e) { _previews[p.Id] = "Error: " + e.Message; }
         RefreshState();
     }
@@ -369,9 +404,10 @@ public sealed partial class MainViewModel : ViewModelBase
         if (SelectedProfile is not { } p) return;
         try
         {
-            var config = Build(p, GetPort(p.Id));
+            var mode = ModeFor(p);
+            var config = Build(p, GetPort(p.Id), mode);
             var engine = SingBoxEngineLocator.Resolve(_settings) ?? throw new InvalidOperationException("Select sing-box in Settings.");
-            var check = await _processManager.CheckAsync(engine, config.ToJsonString());
+            var check = await _processManager.CheckAsync(engine, config.ToJsonString(), mode: mode);
             _checks[p.Id] = $"ExitCode={check.ExitCode}\n{check.Output}\n{check.Error}";
             AppendLog(p.Id, "check", _checks[p.Id]);
         }
@@ -386,14 +422,25 @@ public sealed partial class MainViewModel : ViewModelBase
         try
         {
             var engine = SingBoxEngineLocator.Resolve(_settings) ?? throw new InvalidOperationException("Select sing-box in Settings.");
+            var mode = SelectedMode;
+            if (mode == SingBoxRuntimeMode.Tun)
+            {
+                if (!SingBoxRuntimePolicy.HasTunPrivileges())
+                    throw new InvalidOperationException("TUN requires administrator rights on Windows. Restart TunnelTree as administrator.");
+                if (Owner is not { } owner) return;
+                var confirm = new ConfirmWindow("TUN", "TUN changes system routes and DNS. Stop other VPN clients first. Start this exclusive TUN session?");
+                confirm.Height = 200;
+                if (await confirm.ShowDialogAndGetResult(owner) != true) return;
+                if (AnyActive) throw new InvalidOperationException("Stop all other profiles before starting TUN.");
+            }
             int port = GetPort(p.Id);
-            var config = Build(p, port);
+            var config = Build(p, port, mode);
             _ports[p.Id] = port;
             _previews[p.Id] = SingBoxDiagnostics.Redact(config)!.ToJsonString(PreviewOptions);
-            AppendLog(p.Id, "manager", $"Starting on loopback port {port}. TUN and system proxy are disabled.");
-            await _processManager.StartAsync(p.Id, engine, config.ToJsonString());
+            AppendLog(p.Id, "manager", $"Starting {mode} with loopback port {port}. Windows system proxy is disabled.");
+            await _processManager.StartAsync(p.Id, engine, config.ToJsonString(), mode: mode, enableDiagnostics: true);
         }
-        catch (Exception ex) { AppendLog(p.Id, "manager", "Connect: " + ex.Message); }
+        catch (Exception ex) { Status = "Connect: " + ex.Message; AppendLog(p.Id, "manager", Status); }
         RefreshState();
     }
 
@@ -416,6 +463,16 @@ public sealed partial class MainViewModel : ViewModelBase
 
     [RelayCommand]
     private void ClearLog() { if (SelectedProfile is { } p) { _logs.Remove(p.Id); ProcessLogText = ""; } }
+
+    public IReadOnlyList<VpnProfile> DiagnosticProfiles => _configuration.Profiles;
+    public string? SelectedProfileId => SelectedProfile?.Id;
+    public Task<SingBoxDiagnosticSnapshot> GetDiagnosticsAsync(string id, System.Threading.CancellationToken token) =>
+        _processManager.GetDiagnosticsAsync(id, token);
+    public string DiagnosticLog(string id) => _logs.TryGetValue(id, out var log) ? log.ToString() : "";
+    public string DiagnosticPreview(string id) => _previews.TryGetValue(id, out var preview) ? preview : "";
+    public string DiagnosticCheck(string id) => _checks.TryGetValue(id, out var result) ? result : "";
+    public string DiagnosticEnginePath => SingBoxEngineLocator.Resolve(_settings) ?? "Not configured";
+    public string DiagnosticProxy(string id) => _ports.TryGetValue(id, out int port) ? $"{_settings.BaseSettings.LocalProxy?.ListenAddress ?? "127.0.0.1"}:{port}" : "Not assigned";
 
     public async Task StopOwnedProcessesAsync()
     {

@@ -33,7 +33,8 @@ public sealed class WireGuardEditor : UserControl
     private bool _iniActive;
     private bool _changing;
 
-    public SchemaPropertyGrid AdvancedGrid { get; } = new();
+    private bool _dirty;
+    public bool IsDirty => _dirty;
 
     public WireGuardEditor(JsonObject? original, string language)
     {
@@ -47,11 +48,6 @@ public sealed class WireGuardEditor : UserControl
         AddAction(L("Копировать INI", "Copy INI"), CopyAsync);
         _tabs.Items.Add(new TabItem { Header = L("Параметры", "Parameters"), Content = new ScrollViewer { Content = _form } });
         _tabs.Items.Add(new TabItem { Header = "INI", Content = _ini });
-        _tabs.Items.Add(new TabItem
-        {
-            Header = L("Дополнительно", "Advanced"),
-            Content = new ScrollViewer { Content = AdvancedGrid }
-        });
         _tabs.SelectedIndex = 0;
         var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto"), RowSpacing = 6 };
         layout.Children.Add(actions);
@@ -72,7 +68,10 @@ public sealed class WireGuardEditor : UserControl
         _ini.TextChanged += (_, _) =>
         {
             if (!_changing && _iniActive)
+            {
+                _dirty = true;
                 ShowDiagnostics(Validate());
+            }
         };
 
         void AddAction(string caption, Func<Task> action)
@@ -145,6 +144,7 @@ public sealed class WireGuardEditor : UserControl
             remove.Click += (_, _) =>
             {
                 _document.Peers.Remove(peer);
+                _dirty = true;
                 RenderForm();
                 ShowDiagnostics(Validate());
             };
@@ -157,6 +157,7 @@ public sealed class WireGuardEditor : UserControl
         add.Click += (_, _) =>
         {
             _document.AddPeer();
+            _dirty = true;
             RenderForm();
             ShowDiagnostics(Validate());
         };
@@ -181,17 +182,18 @@ public sealed class WireGuardEditor : UserControl
         editor.TextChanged += (_, _) =>
         {
             target[field] = editor.Text ?? "";
+            _dirty = true;
             ShowDiagnostics(Validate());
         };
         _form.Children.Add(row);
     }
 
-    public WireGuardIniResult Validate()
+    public WireGuardIniResult Validate(bool requireComplete = true)
     {
-        if (!_iniActive) return WireGuardIni.Build(_document, _original);
+        if (!_iniActive) return WireGuardIni.Build(_document, _original, requireComplete);
         if (!WireGuardIni.TryParse(_ini.Text, out var document, out var errors))
             return new WireGuardIniResult(null, errors, Array.Empty<string>());
-        return WireGuardIni.Build(document, _original);
+        return WireGuardIni.Build(document, _original, requireComplete);
     }
 
     public void ShowDiagnostics(WireGuardIniResult result)
@@ -211,6 +213,7 @@ public sealed class WireGuardEditor : UserControl
         try
         {
             _ini.Text = text;
+            _dirty = true;
             _iniActive = true;
             _tabs.SelectedIndex = 1;
         }

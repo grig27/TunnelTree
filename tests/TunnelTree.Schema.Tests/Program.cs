@@ -20,6 +20,12 @@ if (args.Contains("--wireguard-ini", StringComparer.Ordinal))
 using var stream = typeof(SchemaEditorModel).Assembly.GetManifestResourceStream("TunnelTree.SingBox.Schema.json")!;
 using var document = JsonDocument.Parse(stream);
 var model = new SchemaEditorModel(document.RootElement);
+if (args.Contains("--r021", StringComparer.Ordinal))
+{
+    TunnelTree.Schema.Tests.R021Tests.Run(Check, model);
+    Console.WriteLine($"PASS: {passed} R021 assertions");
+    return;
+}
 var endpoints = model.GetVariants("endpoints");
 var inbounds = model.GetVariants("inbounds");
 var outbounds = model.GetVariants("outbounds");
@@ -70,6 +76,7 @@ passed += TunnelTree.Schema.Tests.SingBoxConfigBuilderTests.Run(Check);
 passed += TunnelTree.Schema.Tests.SingBoxProcessManagerTests.Run(Check);
 TunnelTree.Schema.Tests.RegressionTests.Run(Check, model);
 TunnelTree.Schema.Tests.WireGuardIniTests.Run(Check);
+TunnelTree.Schema.Tests.R021Tests.Run(Check, model);
 Console.WriteLine($"PASS: {passed} schema and presentation assertions");
 
 void Check(bool condition, string name)

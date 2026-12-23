@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using TunnelTree.App.Controls;
@@ -16,23 +18,15 @@ public partial class ConnectionEditorWindow : Window
     private readonly VpnConnection? _original;
     private readonly SchemaEditorModel? _model;
     private readonly SchemaPresentationCatalog? _catalog;
-    private readonly Dictionary<string, IReadOnlyList<SchemaFieldDraft>> _drafts = new(StringComparer.Ordinal);
-    private IReadOnlyList<SchemaFieldDraft> _current = Array.Empty<SchemaFieldDraft>();
-    private SchemaVariant? _variant;
+    private readonly Dictionary<string, ConnectionEditDraft> _drafts = new(StringComparer.Ordinal);
+    private IReadOnlyList<SchemaFieldDraft> _fields = Array.Empty<SchemaFieldDraft>();
+    private ConnectionEditDraft? _draft;
+    private VariantChoice? _choice;
+    private TabItem? _activeTab;
     private bool _changing;
-    private string _language = "ru-RU";
+    private readonly string _language = "ru-RU";
     private WireGuardEditor? _wireGuard;
-
-    private TextBlock SourceLabel => this.FindControl<TextBlock>("SourceText")!;
-    private TextBox ConnectionName => this.FindControl<TextBox>("NameBox")!;
-    private ComboBox SectionPicker => this.FindControl<ComboBox>("SectionBox")!;
-    private ComboBox ProtocolPicker => this.FindControl<ComboBox>("ProtocolBox")!;
-    private TextBox FilterEditor => this.FindControl<TextBox>("FilterBox")!;
-    private SchemaPropertyGrid EditorGrid => this.FindControl<SchemaPropertyGrid>("PropertyGrid")!;
-    private ScrollViewer PropertyScrollView => this.FindControl<ScrollViewer>("PropertyScroll")!;
-    private ContentControl WireGuardContainer => this.FindControl<ContentControl>("WireGuardHost")!;
-    private TextBlock ErrorLabel => this.FindControl<TextBlock>("ErrorText")!;
-    private Button AcceptButton => this.FindControl<Button>("OkButton")!;
+    private static readonly JsonSerializerOptions Pretty = new(JsonSerializerOptions.Default) { WriteIndented = true };
 
     public ConnectionEditorWindow() => InitializeComponent();
 
@@ -42,127 +36,177 @@ public partial class ConnectionEditorWindow : Window
         _language = language;
         _model = model;
         _catalog = SchemaPresentationCatalog.LoadBundled(language == "en-US" ? "en-US" : "ru-RU");
-        SourceLabel.Text = source;
-        ConnectionName.Text = original?.Name ?? "";
-        SectionPicker.ItemsSource = new[] { "endpoints", "outbounds" };
-        SectionPicker.SelectedItem = NormalizeSection(original?.Section);
+        SourceText.Text = source;
+        NameBox.Text = original?.Name ?? "";
+        SpecialTab.Header = language == "en-US" ? "WireGuard" : "WireGuard";
+        UniversalTab.Header = language == "en-US" ? "Universal (schema)" : "Универсальная";
+        SectionBox.ItemsSource = new[] { "endpoints", "outbounds" };
+        _changing = true;
+        SectionBox.SelectedItem = NormalizeSection(original?.Section);
         RefreshProtocols(initial: true);
-        SectionPicker.SelectionChanged += (_, _) => { if (!_changing) RefreshProtocols(false); };
-        ProtocolPicker.SelectionChanged += (_, _) => { if (!_changing) LoadSelected(); };
-        FilterEditor.TextChanged += (_, _) => EditorGrid.SetFilter(FilterEditor.Text);
+        _changing = false;
+        SectionBox.SelectionChanged += async (_, _) => await ChangeSectionAsync();
+        ProtocolBox.SelectionChanged += async (_, _) => await ChangeProtocolAsync();
+        ModeTabs.SelectionChanged += async (_, _) => await ChangeModeAsync();
+        FilterBox.TextChanged += (_, _) => PropertyGrid.SetFilter(FilterBox.Text);
     }
 
     private static string NormalizeSection(string? section) => section is "outbound" or "outbounds" ? "outbounds" : "endpoints";
+    private static bool IsWireGuard(SchemaVariant variant) => variant.Section == "endpoints" && variant.Protocol == "wireguard";
 
     private void RefreshProtocols(bool initial)
     {
-        if (_model is null || _catalog is null || SectionPicker.SelectedItem is not string section) return;
+        if (_model is null || _catalog is null || SectionBox.SelectedItem is not string section) return;
         var choices = _model.GetVariants(section).Select(v => new VariantChoice(v, _catalog.ResolveProtocolTitle(v.Section, v.Protocol))).ToArray();
+        ProtocolBox.ItemsSource = choices;
+        var settings = _original?.Settings;
+        string? type = settings?["type"]?.ToString();
+        string? version = settings?["version"]?.ToJsonString();
+        ProtocolBox.SelectedItem = initial && _original is not null
+            ? choices.FirstOrDefault(c => c.Variant.Protocol == type && (c.Variant.Version is null || c.Variant.Version == version))
+            : choices.FirstOrDefault();
+        LoadSelected();
+    }
+
+    private async Task ChangeSectionAsync()
+    {
+        if (_changing || SectionBox.SelectedItem is not string section) return;
         _changing = true;
         try
         {
-            ProtocolPicker.ItemsSource = choices;
-            var settings = _original?.Settings;
-            string? type = settings?["type"]?.ToString();
-            string? version = settings?["version"]?.ToJsonString();
-            ProtocolPicker.SelectedItem = initial && _original is not null
-                ? choices.FirstOrDefault(c => c.Variant.Protocol == type && (c.Variant.Version is null || c.Variant.Version == version))
-                : choices.FirstOrDefault();
+            if (!await CaptureAsync(false))
+            {
+                SectionBox.SelectedItem = _draft?.Variant.Section ?? NormalizeSection(_original?.Section);
+                return;
+            }
+            RefreshProtocols(false);
         }
         finally { _changing = false; }
-        LoadSelected();
+    }
+
+    private async Task ChangeProtocolAsync()
+    {
+        if (_changing || Equals(ProtocolBox.SelectedItem, _choice)) return;
+        _changing = true;
+        try
+        {
+            if (!await CaptureAsync(false)) { ProtocolBox.SelectedItem = _choice; return; }
+            LoadSelected();
+        }
+        finally { _changing = false; }
+    }
+
+    private async Task ChangeModeAsync()
+    {
+        if (_changing || ModeTabs.SelectedItem is not TabItem next || next == _activeTab) return;
+        _changing = true;
+        try
+        {
+            if (!await CaptureAsync(false)) { ModeTabs.SelectedItem = _activeTab; return; }
+            LoadMode(next);
+        }
+        finally { _changing = false; }
     }
 
     private void LoadSelected()
     {
-        if (_model is null || _catalog is null) return;
-        if (ProtocolPicker.SelectedItem is not VariantChoice selected)
+        _choice = ProtocolBox.SelectedItem as VariantChoice;
+        _draft = null;
+        if (_choice is null || _model is null || _catalog is null)
         {
-            _variant = null;
-            PropertyScrollView.IsVisible = false;
-            WireGuardContainer.IsVisible = false;
-            FilterEditor.IsVisible = false;
-            AcceptButton.IsEnabled = false;
-            ErrorLabel.Text = "Select a supported protocol. Existing settings have not been changed.";
+            ModeTabs.IsVisible = false;
+            FilterBox.IsVisible = false;
+            OkButton.IsEnabled = false;
+            ErrorText.Text = "Select a supported protocol. Existing settings have not been changed.";
             return;
         }
-        _variant = selected.Variant;
-        bool isWireGuard = _variant.Section == "endpoints" && _variant.Protocol == "wireguard";
-        PropertyScrollView.IsVisible = !isWireGuard;
-        WireGuardContainer.IsVisible = isWireGuard;
-        FilterEditor.IsVisible = !isWireGuard;
-        AcceptButton.IsEnabled = true;
-        ErrorLabel.Text = "";
-        if (!_drafts.TryGetValue(_variant.Id, out var drafts))
+        var variant = _choice.Variant;
+        if (!_drafts.TryGetValue(variant.Id, out _draft))
         {
-            var fields = _model.GetFields(_variant.Schema)
-                .Where(f => f.Name is not ("tag" or "detour") && (!isWireGuard || !WireGuardIni.IsManagedField(f.Name))).ToArray();
-            drafts = fields.Select(f => new SchemaFieldDraft(f)).ToArray();
-            if (MatchesOriginal(_variant) && _original?.Settings is { } original)
-                foreach (var draft in drafts)
-                    if (original.TryGetPropertyValue(draft.Field.Name, out var value)) draft.LoadValue(value);
-            _drafts.Add(_variant.Id, drafts);
+            var original = _original?.Settings;
+            bool matches = original is not null && NormalizeSection(_original?.Section) == variant.Section &&
+                original["type"]?.ToString() == variant.Protocol && (variant.Version is null || original["version"]?.ToJsonString() == variant.Version);
+            _draft = new ConnectionEditDraft(_model, variant, matches ? original : null);
+            _drafts.Add(variant.Id, _draft);
         }
-        _current = drafts;
-        if (isWireGuard)
-        {
-            if (_wireGuard is null)
-            {
-                _wireGuard = new WireGuardEditor(MatchesOriginal(_variant) ? _original?.Settings : null, _language);
-                WireGuardContainer.Content = _wireGuard;
-            }
-            _wireGuard.AdvancedGrid.Load(_model, _variant, drafts, _catalog);
-        }
-        else EditorGrid.Load(_model, _variant, drafts, _catalog);
+        ModeTabs.IsVisible = true;
+        OkButton.IsEnabled = true;
+        SpecialTab.IsVisible = IsWireGuard(variant);
+        LoadMode(SpecialTab.IsVisible ? SpecialTab : UniversalTab);
     }
 
-    private bool MatchesOriginal(SchemaVariant variant) =>
-        _original?.Settings is { } settings &&
-        NormalizeSection(_original.Section) == variant.Section &&
-        settings["type"]?.ToString() == variant.Protocol &&
-        (variant.Version is null || settings["version"]?.ToJsonString() == variant.Version);
+    private void LoadMode(TabItem next)
+    {
+        if (_draft is null || _model is null || _catalog is null) return;
+        _activeTab = next;
+        ModeTabs.SelectedItem = next;
+        FilterBox.IsVisible = next == UniversalTab;
+        ErrorText.Text = "";
+        if (next == SpecialTab)
+        {
+            _wireGuard = new WireGuardEditor(_draft.Values, _language);
+            WireGuardHost.Content = _wireGuard;
+        }
+        else if (next == UniversalTab)
+        {
+            _fields = _draft.CreateFields();
+            PropertyGrid.Load(_model, _draft.Variant, _fields, _catalog);
+        }
+        else if (next == JsonTab) JsonBox.Text = _draft.Values.ToJsonString(Pretty);
+    }
+
+    private async Task<bool> CaptureAsync(bool complete)
+    {
+        if (_draft is null) return true;
+        string error;
+        bool success;
+        if (_activeTab == SpecialTab && _wireGuard is not null)
+        {
+            if (!_wireGuard.IsDirty && !complete) return true;
+            var result = _wireGuard.Validate(complete);
+            _wireGuard.ShowDiagnostics(result);
+            if (!result.Succeeded)
+            {
+                ErrorText.Text = "WireGuard configuration is invalid.";
+                return false;
+            }
+            if (result.Warnings.Count > 0)
+            {
+                // Commit only after explicit acceptance; options not representable in JSON are never silently dropped.
+                ErrorText.Text = string.Join(Environment.NewLine, result.Warnings);
+                var confirm = new ConfirmWindow("WireGuard", _language == "en-US"
+                    ? "Some INI options cannot be transferred. Continue with supported options only?"
+                    : "Некоторые параметры INI не будут перенесены. Продолжить только с поддерживаемыми параметрами?");
+                confirm.Height = 200;
+                if (await confirm.ShowDialogAndGetResult(this) != true) return false;
+            }
+            success = _draft.TryApplyValues(_wireGuard.IsDirty ? result.Settings! : _draft.Values, complete, out error);
+        }
+        else if (_activeTab == JsonTab) success = _draft.TryApplyJson(JsonBox.Text, complete, out error);
+        else success = _draft.TryApplyFields(_fields, complete, out error);
+        if (!success) { ErrorText.Text = error; return false; }
+        if (complete && IsWireGuard(_draft.Variant))
+        {
+            var values = _draft.Values;
+            if (values["peers"] is not JsonArray peers || peers.Any(p => p is not JsonObject) ||
+                !WireGuardIni.Build(WireGuardIni.FromSettings(values), values).Succeeded)
+            { ErrorText.Text = "WireGuard keys, local addresses, peers or peer settings are invalid."; return false; }
+        }
+        ErrorText.Text = "";
+        return true;
+    }
 
     private async void OnOkClick(object? sender, RoutedEventArgs e)
     {
-        if (_model is null || _variant is null) return;
-        if (string.IsNullOrWhiteSpace(ConnectionName.Text)) { ErrorLabel.Text = "Connection name is required."; return; }
-        bool isWireGuard = _variant.Section == "endpoints" && _variant.Protocol == "wireguard" && _wireGuard is not null;
-        WireGuardIniResult? wireGuardResult = null;
-        var values = new JsonObject();
-        if (isWireGuard)
+        if (_changing || _draft is null) return;
+        if (string.IsNullOrWhiteSpace(NameBox.Text)) { ErrorText.Text = "Connection name is required."; return; }
+        _changing = true;
+        try
         {
-            wireGuardResult = _wireGuard!.Validate();
-            _wireGuard.ShowDiagnostics(wireGuardResult);
-            if (!wireGuardResult.Succeeded)
-            {
-                ErrorLabel.Text = "WireGuard configuration is invalid.";
-                return;
-            }
-            values = wireGuardResult.Settings!;
+            if (!await CaptureAsync(true)) return;
+            Close(new VpnConnection(_original?.Id ?? "conn-" + Guid.NewGuid().ToString("N"), NameBox.Text.Trim(), _draft.Variant.Section, _draft.Values));
         }
-        foreach (var draft in _current)
-        {
-            if (!draft.Included) { if (draft.Field.Required) { ErrorLabel.Text = "Required field: " + draft.Field.Name; return; } values.Remove(draft.Field.Name); continue; }
-            if (!_model.TryParse(draft.Field, draft.Text, out var value, out string? error))
-            { ErrorLabel.Text = draft.Field.Name + ": " + error; return; }
-            values[draft.Field.Name] = value?.DeepClone();
-        }
-        // Unknown fields belong to their original protocol, not a newly selected one.
-        if (!isWireGuard && MatchesOriginal(_variant) && _original?.Settings is { } original)
-            foreach (var (key, value) in original)
-                if (key is not ("tag" or "detour") && !_current.Any(d => d.Field.Name == key))
-                    values[key] = value?.DeepClone();
-        values["type"] = _variant.Protocol;
-        if (wireGuardResult is { Warnings.Count: > 0 })
-        {
-            ErrorLabel.Text = "";
-            var confirm = new ConfirmWindow("WireGuard", _language == "en-US"
-                ? "Some INI options cannot be imported. See the warnings below the editor. Save supported options only?"
-                : "Некоторые параметры INI не будут перенесены. См. предупреждения под редактором. Сохранить только поддерживаемые параметры?");
-            confirm.Height = 200;
-            if (await confirm.ShowDialogAndGetResult(this) != true) return;
-        }
-        Close(new VpnConnection(_original?.Id ?? "conn-" + Guid.NewGuid().ToString("N"), ConnectionName.Text.Trim(), _variant.Section, values));
+        finally { _changing = false; }
     }
 
     private void OnCancelClick(object? sender, RoutedEventArgs e) => Close(null);

@@ -7,7 +7,7 @@
         <Menu DockPanel.Dock="Top">
             <MenuItem Header="_File"><MenuItem Header="_Exit" Command="{Binding ExitCommand}"/></MenuItem>
             <MenuItem Header="_Edit"><MenuItem Header="_Settings" Click="OnSettingsClick" IsEnabled="{Binding CanChangeSettings}"/></MenuItem>
-            <MenuItem Header="_Tools"><MenuItem Header="_Schema Inspector" Click="OnSchemaInspectorClick"/></MenuItem>
+            <MenuItem Header="_Tools"><MenuItem Header="_Schema Inspector" Click="OnSchemaInspectorClick"/><MenuItem Header="sing-box _Diagnostics" Click="OnDiagnosticsClick"/></MenuItem>
         </Menu>
         <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="Gray" Padding="8,5">
             <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
@@ -61,6 +61,9 @@
                             <Button Content="Delete branch" Command="{Binding DeleteNodeCommand}" Margin="0,0,4,4"/>
                         </WrapPanel>
                         <Separator/>
+                        <TextBlock Text="Connection mode"/>
+                        <ComboBox ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+                        <TextBlock Text="{Binding ModeHint}" TextWrapping="Wrap" Opacity=".75"/>
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <Button Content="Connect" Command="{Binding ConnectCommand}"/>
                             <Button Content="Disconnect" Command="{Binding DisconnectCommand}"/>
@@ -70,6 +73,7 @@
                         <WrapPanel>
                             <Button Content="Generate config" Command="{Binding GenerateConfigCommand}" Margin="0,0,4,4"/>
                             <Button Content="Check config" Command="{Binding CheckConfigCommand}" Margin="0,0,4,4"/>
+                            <Button Content="Diagnostics…" Click="OnDiagnosticsClick" Margin="0,0,4,4"/>
                         </WrapPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -84,6 +88,16 @@
                             <TextBlock Text="{Binding SelectedProfileName}" VerticalAlignment="Center"/>
                         </DockPanel>
                         <TextBox Grid.Row="1" x:Name="LogBox" Text="{Binding ProcessLogText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" FontSize="12" TextWrapping="NoWrap"/>
+                    </Grid>
+                </TabItem>
+                <TabItem Header="Node settings">
+                    <Grid RowDefinitions="Auto,*">
+                        <DockPanel Margin="0,4,0,4">
+                            <Button DockPanel.Dock="Right" Content="Edit connection" Command="{Binding EditInspectedConnectionCommand}"/>
+                            <CheckBox DockPanel.Dock="Right" Content="Show secrets" IsChecked="{Binding ShowNodeSecrets, Mode=TwoWay}" Margin="8,0"/>
+                            <TextBlock Text="{Binding NodeSettingsTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                        <TextBox Grid.Row="1" Text="{Binding NodeSettingsJson, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/>
                     </Grid>
                 </TabItem>
                 <TabItem Header="Generated JSON">
