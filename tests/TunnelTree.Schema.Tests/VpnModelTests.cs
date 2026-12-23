@@ -41,7 +41,7 @@ internal static class VpnModelTests
 
         var broken = new VpnNode("node-5", "conn-missing");
         var missingRef = new VpnProfile("prof-missingref", "MissingRef", new[] { broken });
-        var missingErrors = missingRef.Validate().Where(e => e.Code == "MissingConnectionReference").ToList();
+        var missingErrors = missingRef.Validate(new HashSet<string>(StringComparer.Ordinal) { "conn-wg" }).Where(e => e.Code == "MissingConnectionReference").ToList();
         Check(missingErrors.Count == 1 && missingErrors[0].Path == "nodes/node-5", "Missing connection reference detected");
 
         var noRef = new VpnNode("node-6", null);

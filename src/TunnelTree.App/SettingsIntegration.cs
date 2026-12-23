@@ -18,6 +18,14 @@ public static class SettingsIntegration
 
     public static bool Exists(string path) => File.Exists(path) || File.Exists(path + ".bak");
     public static string ResolvePath(string path) => Path.GetFullPath(path, AppContext.BaseDirectory);
+    public static string PortablePath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return "";
+        string full = ResolvePath(path);
+        string relative = Path.GetRelativePath(AppContext.BaseDirectory, full);
+        return Path.IsPathRooted(relative) || relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ? full : relative;
+    }
+
     public static string ConfigurationPath(ApplicationSettings settings) => Path.Combine(ResolvePath(settings.StorageDirectory), "configuration.json");
 
     public static ApplicationSettings Load(string path, out string? warning)

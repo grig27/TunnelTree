@@ -130,7 +130,7 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
     {
         try
         {
-            var settings = new ApplicationSettings(StorageDirectory.Trim(), Language, Theme, SingBoxPath.Trim(), BuildSettings());
+            var settings = new ApplicationSettings(SettingsIntegration.PortablePath(StorageDirectory.Trim()), Language, Theme, SettingsIntegration.PortablePath(SingBoxPath.Trim()), BuildSettings());
             SingBoxConfigBuilder.BuildBase(SingBoxRuntimePolicy.CreateLoopbackOnlySettings(settings.BaseSettings));
             if (!string.IsNullOrWhiteSpace(settings.SingBoxPath) && !File.Exists(SettingsIntegration.ResolvePath(settings.SingBoxPath)))
                 throw new InvalidOperationException("Configured engine path does not exist.");

@@ -35,7 +35,8 @@ public sealed class VpnProfile
     /// <summary>
     /// Collects structural problems: duplicate node ids, missing connection references, cycles.
     /// Duplicate ids are reported for every repeated occurrence, each error carries the offending path.
-    /// Connection references are checked against the supplied global connection id set.
+    /// When a catalog is supplied, all references are resolved against it (including an empty catalog).
+    /// A null catalog validates structure only.
     /// </summary>
     public IReadOnlyList<VpnProfileValidationError> Validate(IReadOnlySet<string>? connectionIds = null)
     {
