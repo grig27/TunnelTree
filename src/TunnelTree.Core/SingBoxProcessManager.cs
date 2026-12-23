@@ -17,6 +17,8 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
     private readonly Dictionary<string, Session> _sessions = new(StringComparer.Ordinal);
     private readonly string _runtimeDirectory;
     private bool _disposed;
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly HashSet<TaskCompletionSource> _checks = new();
 
     public SingBoxProcessManager(string? runtimeDirectory = null) =>
         _runtimeDirectory = runtimeDirectory ?? Path.Combine(Path.GetTempPath(), "TunnelTree", "runtime");
@@ -42,7 +44,7 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_sessions.TryGetValue(profileId, out var old) && !old.Finished.Task.IsCompleted)
+            if (_sessions.TryGetValue(profileId, out var old) && (!old.Finished.Task.IsCompleted || old.PendingProcess is not null))
                 throw new InvalidOperationException($"Profile '{profileId}' already has an active session.");
             session = new Session(profileId, cancellationToken);
             _sessions[profileId] = session;
@@ -68,23 +70,59 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
 
     private async Task StopSessionAsync(Session session, CancellationToken cancellationToken)
     {
+        bool running;
         lock (_gate)
         {
-            if (session.Finished.Task.IsCompleted) return;
-            var info = session.Info;
-            session.Info = new(info.ProfileId, SingBoxProcessState.Stopping, info.ProcessId, info.StartedAtUtc, info.ExitCode, null);
-            session.Stop.Cancel();
+            running = !session.Finished.Task.IsCompleted;
+            if (running)
+            {
+                var info = session.Info;
+                session.Info = new(info.ProfileId, SingBoxProcessState.Stopping, info.ProcessId, info.StartedAtUtc, info.ExitCode, null);
+                session.Stop.Cancel();
+            }
         }
-        Notify(session);
-        await session.Finished.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+        if (running)
+        {
+            Notify(session);
+            await session.Finished.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        // If Windows refused termination, keep the actual process handle and try again.
+        await session.RetryGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            Process? retained;
+            lock (_gate) retained = session.PendingProcess;
+            if (retained is null) return;
+            await TerminateAsync(retained).ConfigureAwait(false);
+            int exit = retained.ExitCode;
+            retained.Dispose();
+            string? path;
+            lock (_gate)
+            {
+                session.PendingProcess = null;
+                path = session.PendingPath;
+                session.PendingPath = null;
+                session.Info = new(session.Id, SingBoxProcessState.Stopped, null, session.Info.StartedAtUtc, exit, null);
+            }
+            if (path is not null) File.Delete(path);
+            Notify(session);
+            Log(session, "manager", "Retained process stopped.");
+        }
+        finally { session.RetryGate.Release(); }
     }
 
     public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
 
     public async ValueTask DisposeAsync()
     {
-        lock (_gate) _disposed = true; // reject new starts before stopping the current sessions
-        await StopAllAsync().ConfigureAwait(false);
+        Task[] checks;
+        lock (_gate)
+        {
+            _disposed = true; // reject new starts and checks
+            _lifetime.Cancel();
+            checks = _checks.Select(x => x.Task).ToArray();
+        }
+        await Task.WhenAll(StopAllAsync(), Task.WhenAll(checks)).ConfigureAwait(false);
     }
 
     private async Task RunSessionAsync(Session session, string enginePath, string configJson)
@@ -95,6 +133,7 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
         int? exitCode = null;
         Exception? failure = null;
         DateTimeOffset? started = null;
+        int? retainedPid = null;
         try
         {
             var config = JsonNode.Parse(configJson) as JsonObject ?? throw new InvalidOperationException("Configuration must be a JSON object.");
@@ -144,8 +183,17 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
                     if (stdout is not null && stderr is not null)
                         await Task.WhenAll(stdout, stderr).WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
                 }
-                catch (Exception ex) { failure ??= ex; }
-                finally { process.Dispose(); }
+                catch (Exception ex)
+                {
+                    failure ??= ex;
+                    if (!process.HasExited)
+                    {
+                        retainedPid = process.Id;
+                        lock (_gate) { session.PendingProcess = process; session.PendingPath = path; }
+                        path = null;
+                    }
+                }
+                finally { if (retainedPid is null) process.Dispose(); }
             }
             if (path is not null)
             {
@@ -156,7 +204,7 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
             if (error is not null) Log(session, "manager", error);
             lock (_gate)
             {
-                session.Info = new(session.Id, failure is null ? SingBoxProcessState.Stopped : SingBoxProcessState.Failed, null, started, exitCode, error);
+                session.Info = new(session.Id, failure is null ? SingBoxProcessState.Stopped : SingBoxProcessState.Failed, retainedPid, started, exitCode, error);
                 if (failure is not null) session.Ready.TrySetException(new InvalidOperationException(error));
                 else session.Ready.TrySetCanceled();
                 session.Finished.TrySetResult();
@@ -170,16 +218,33 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
     /// <summary>Same preflight as StartAsync, with timeout and redacted stdout/stderr.</summary>
     public async Task<SingBoxCheckResult> CheckAsync(string enginePath, string configJson, CancellationToken cancellationToken = default)
     {
-        var config = JsonNode.Parse(configJson) as JsonObject ?? throw new InvalidOperationException("Invalid configuration.");
-        SingBoxRuntimePolicy.ValidateRuntimeConfig(config);
-        var redact = SingBoxDiagnostics.CreateLogRedactor(config);
-        string path = await WriteConfigAsync(configJson, cancellationToken).ConfigureAwait(false);
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationTokenSource linked;
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+            _checks.Add(finished);
+        }
+        string? path = null;
         try
         {
-            var result = await RunCheckAsync(Path.GetFullPath(enginePath), path, cancellationToken).ConfigureAwait(false);
+            var config = JsonNode.Parse(configJson) as JsonObject ?? throw new InvalidOperationException("Invalid configuration.");
+            SingBoxRuntimePolicy.ValidateRuntimeConfig(config);
+            var redact = SingBoxDiagnostics.CreateLogRedactor(config);
+            path = await WriteConfigAsync(configJson, linked.Token).ConfigureAwait(false);
+            var result = await RunCheckAsync(Path.GetFullPath(enginePath), path, linked.Token).ConfigureAwait(false);
             return new(result.ExitCode, redact(result.Output), redact(result.Error));
         }
-        finally { File.Delete(path); }
+        finally
+        {
+            try { if (path is not null) File.Delete(path); }
+            finally
+            {
+                linked.Dispose();
+                lock (_gate) { _checks.Remove(finished); finished.TrySetResult(); }
+            }
+        }
     }
 
     private async Task<string> WriteConfigAsync(string json, CancellationToken cancellationToken)
@@ -270,6 +335,9 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
         public TaskCompletionSource Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Finished { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public SingBoxProcessInfo Info { get; set; }
+        public Process? PendingProcess { get; set; }
+        public string? PendingPath { get; set; }
+        public SemaphoreSlim RetryGate { get; } = new(1, 1);
         public Func<string, string> Redact { get; set; } = s => s;
         public Session(string id, CancellationToken token)
         {

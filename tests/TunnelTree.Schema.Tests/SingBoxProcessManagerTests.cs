@@ -89,6 +89,12 @@ internal static class SingBoxProcessManagerTests
                 catch (OperationCanceledException) { }
                 Check(manager.GetState("prof-cancelled").State == SingBoxProcessState.Stopped && !HasConfigFiles(runtimeDir), "Cancelled start leaves no process or configuration");
             }
+            // Cancel during the preflight rather than only testing an already-cancelled token.
+            var pendingStart = manager.StartAsync("prof-start-stop", enginePath!, BuildLoopbackDirectConfig(GetFreeLoopbackPort()));
+            manager.StopAsync("prof-start-stop").GetAwaiter().GetResult();
+            try { pendingStart.GetAwaiter().GetResult(); } catch (OperationCanceledException) { }
+            Check(manager.GetState("prof-start-stop").State == SingBoxProcessState.Stopped && !HasConfigFiles(runtimeDir), "Stop during startup waits for cleanup");
+
             int port = GetFreeLoopbackPort();
             var config = BuildLoopbackDirectConfig(port);
             manager.StartAsync("prof-run", enginePath!, config).GetAwaiter().GetResult();
@@ -98,6 +104,7 @@ internal static class SingBoxProcessManagerTests
             Check(running.ProcessId is int pid && pid > 0, "Running state exposes PID");
             Check(running.StartedAtUtc is not null, "Running state exposes start time");
             Check(IsProcessAlive(running.ProcessId!.Value), "Owned sing-box process is alive");
+            Check(WaitForPort(port), "Owned local proxy accepts loopback TCP");
             Check(HasConfigFiles(runtimeDir), "Temporary configuration exists while process is running");
 
             var duplicateRejected = false;
@@ -121,11 +128,15 @@ internal static class SingBoxProcessManagerTests
             Check(!HasConfigFiles(runtimeDir), "StopAsync deletes temporary configuration");
             Check(foreign is not null && !foreign.HasExited, "StopAsync does not terminate a foreign process");
 
-            manager.StartAsync("prof-run", enginePath!, BuildLoopbackDirectConfig(GetFreeLoopbackPort())).GetAwaiter().GetResult();
+            int restartPort = GetFreeLoopbackPort();
+            manager.StartAsync("prof-run", enginePath!, BuildLoopbackDirectConfig(restartPort)).GetAwaiter().GetResult();
+            Check(WaitForPort(restartPort), "Restarted proxy accepts loopback TCP");
             var restarted = manager.GetState("prof-run");
             Check(restarted.State == SingBoxProcessState.Running, "Profile can start again after stop");
             int otherPort = GetFreeLoopbackPort();
+            Check(otherPort != restartPort, "Second session uses distinct port");
             manager.StartAsync("prof-other", enginePath!, BuildLoopbackDirectConfig(otherPort)).GetAwaiter().GetResult();
+            Check(WaitForPort(otherPort), "Second proxy accepts loopback TCP");
             Check(manager.GetState("prof-other").State == SingBoxProcessState.Running && manager.GetState("prof-run").State == SingBoxProcessState.Running, "Two profiles run independently");
             var otherPid = manager.GetState("prof-other").ProcessId!.Value;
             manager.StopAsync("prof-run").GetAwaiter().GetResult();
@@ -172,6 +183,18 @@ internal static class SingBoxProcessManagerTests
               ]
             }
             """;
+    }
+
+    private static bool WaitForPort(int port)
+    {
+        var clock = Stopwatch.StartNew();
+        while (clock.Elapsed < TimeSpan.FromSeconds(5))
+        {
+            using var client = new TcpClient();
+            try { client.Connect(IPAddress.Loopback, port); return true; }
+            catch (SocketException) { Thread.Sleep(50); }
+        }
+        return false;
     }
 
     private static int GetFreeLoopbackPort()

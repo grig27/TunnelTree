@@ -23,12 +23,13 @@ using TunnelTree.Core;
 
 namespace TunnelTree.App.ViewModels;
 
-public sealed class ProfileTreeItem
+public sealed class ProfileTreeItem : ObservableObject
 {
     public VpnProfile Profile { get; }
     public VpnNode? Node { get; }
     public string Name { get; }
-    public string Detail { get; }
+    private string _detail = "";
+    public string Detail { get => _detail; set => SetProperty(ref _detail, value); }
     public IReadOnlyList<ProfileTreeItem> Children { get; }
 
     public ProfileTreeItem(VpnProfile profile, VpnNode? node, IReadOnlyDictionary<string, VpnConnection> catalog)
@@ -77,9 +78,9 @@ public sealed partial class MainViewModel : ViewModelBase
     public string ProxyAddress => SelectedTreeItem is { } item && _ports.TryGetValue(item.Profile.Id, out int port)
         ? $"{_settings.BaseSettings.LocalProxy?.Type.ToString() ?? "Mixed"} {_settings.BaseSettings.LocalProxy?.ListenAddress ?? "127.0.0.1"}:{port}" : "Assigned on connect";
     private VpnProfile? SelectedProfile => SelectedTreeItem?.Profile;
-    private bool AnyActive => _processManager.GetAllStates().Any(s => Active(s.State));
-    private static bool Active(SingBoxProcessState state) => state is SingBoxProcessState.Starting or SingBoxProcessState.Running or SingBoxProcessState.Stopping;
-    private bool IsActive(string id) => Active(_processManager.GetState(id).State);
+    private bool AnyActive => _processManager.GetAllStates().Any(Active);
+    private static bool Active(SingBoxProcessInfo info) => info.ProcessId is not null || info.State is SingBoxProcessState.Starting or SingBoxProcessState.Running or SingBoxProcessState.Stopping;
+    private bool IsActive(string id) => Active(_processManager.GetState(id));
     private bool CanEdit => _loaded && !_closing;
     private bool CanEditProfile => CanEdit && SelectedProfile is { } p && !IsActive(p.Id);
     private bool CanEditConnection => CanEdit && SelectedConnection is { } c && !_configuration.Profiles.Any(p => IsActive(p.Id) && References(p, c.Id));
@@ -95,7 +96,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         _processManager.StateChanged += (_, info) => Dispatcher.UIThread.Post(() =>
         {
-            if (!Active(_processManager.GetState(info.ProfileId).State)) _ports.Remove(info.ProfileId);
+            if (!Active(_processManager.GetState(info.ProfileId))) _ports.Remove(info.ProfileId);
             RefreshState();
         });
         _processManager.LogReceived += (_, e) => Dispatcher.UIThread.Post(() => AppendLog(e.ProfileId, e.Stream, e.Line));
@@ -203,9 +204,14 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private void RefreshState()
     {
+        foreach (var item in Profiles)
+        {
+            var state = _processManager.GetState(item.Profile.Id);
+            item.Detail = state.State.ToString() + (_ports.TryGetValue(item.Profile.Id, out int port) ? $" :{port}" : "");
+        }
         var p = SelectedProfile;
         var info = p is null ? null : _processManager.GetState(p.Id);
-        if (p is not null && info is not null && !Active(info.State)) _ports.Remove(p.Id);
+        if (p is not null && info is not null && !Active(info)) _ports.Remove(p.Id);
         ProcessStateText = info is null ? "Stopped" : $"{info.State}" +
             (info.ProcessId is int pid ? $" | PID {pid}" : "") +
             (info.State == SingBoxProcessState.Running ? " | process running, connectivity unverified" : "") +
@@ -415,7 +421,8 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         _closing = true;
         RefreshState();
-        await _processManager.DisposeAsync();
+        try { await _processManager.DisposeAsync(); }
+        catch { _closing = false; RefreshState(); throw; }
     }
 
     [RelayCommand] private static void Exit() => Owner?.Close();
