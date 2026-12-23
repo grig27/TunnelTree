@@ -122,6 +122,49 @@ internal static class SingBoxProcessManagerTests
             using (var http = new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(4) })
             using (var response = http.GetAsync($"http://127.0.0.1:{snapshot.ApiPort}/version").GetAwaiter().GetResult())
                 Check(response.StatusCode == HttpStatusCode.Unauthorized, "Clash API requires authentication");
+            var narrow = manager.GetDiagnosticsAsync("prof-run", endpoints: new[] { "version" }).GetAwaiter().GetResult();
+            Check(narrow.Api.Count == 1 && narrow.Api[0].Endpoint == "version" && narrow.Api[0].Succeeded,
+                  "Diagnostic tab requests only its selected API endpoints");
+            // Local SOCKS transfer only: no internet, no TUN and no system routing changes.
+            var beforeTraffic = manager.GetTrafficAsync("prof-run").GetAwaiter().GetResult();
+            Check(beforeTraffic.Succeeded && beforeTraffic.Profile!.UploadPerSecond is null,
+                  "First actual traffic sample exposes session total before computing speed");
+            using (var echo = new TcpListener(IPAddress.Loopback, 0))
+            {
+                echo.Start();
+                int targetPort = ((IPEndPoint)echo.LocalEndpoint).Port;
+                using var client = new TcpClient { ReceiveTimeout = 5000, SendTimeout = 5000 };
+                client.Connect(IPAddress.Loopback, port);
+                using var proxyStream = client.GetStream();
+                proxyStream.Write(new byte[] { 5, 1, 0 });
+                byte[] greeting = new byte[2]; proxyStream.ReadExactly(greeting);
+                Check(greeting[0] == 5 && greeting[1] == 0, "SOCKS local integration negotiates no authentication");
+                proxyStream.Write(new byte[] { 5, 1, 0, 1, 127, 0, 0, 1, (byte)(targetPort >> 8), (byte)targetPort });
+                using var peer = echo.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
+                peer.ReceiveTimeout = 5000; peer.SendTimeout = 5000;
+                using var peerStream = peer.GetStream();
+                byte[] reply = new byte[4]; proxyStream.ReadExactly(reply);
+                Check(reply[0] == 5 && reply[1] == 0, "SOCKS direct connects to local test peer");
+                int addressLength = reply[3] switch { 1 => 4, 4 => 16, 3 => proxyStream.ReadByte(), _ => throw new InvalidOperationException("Invalid SOCKS response") };
+                if (addressLength < 0) throw new InvalidOperationException("Incomplete SOCKS response");
+                proxyStream.ReadExactly(new byte[addressLength + 2]);
+                byte[] up = new byte[4096], down = new byte[8192];
+                proxyStream.Write(up);
+                peerStream.ReadExactly(new byte[up.Length]);
+                peerStream.Write(down);
+                proxyStream.ReadExactly(new byte[down.Length]);
+                var sample = manager.GetTrafficAsync("prof-run").GetAwaiter().GetResult();
+                for (int attempt = 0; attempt < 10 && (!sample.Succeeded || sample.Profile!.Upload < up.Length || sample.Profile.Download < down.Length); attempt++)
+                { Thread.Sleep(100); sample = manager.GetTrafficAsync("prof-run").GetAwaiter().GetResult(); }
+                Check(sample.Succeeded && sample.Profile!.Upload >= up.Length && sample.Profile.Download >= down.Length &&
+                    sample.Nodes.TryGetValue("direct", out var direct) && direct.Upload >= up.Length && direct.Download >= down.Length,
+                    "Actual local SOCKS transfer increments profile totals and observed node counters");
+                Check(sample.Profile!.UploadPerSecond is not null && sample.Profile.DownloadPerSecond is not null,
+                    "Actual second sample reports speed over elapsed time");
+            }
+            var afterTraffic = manager.GetTrafficAsync("prof-run").GetAwaiter().GetResult();
+            Check(afterTraffic.Succeeded && afterTraffic.Profile!.Upload >= 4096 && afterTraffic.Profile.Download >= 8192,
+                "Profile counters retain transferred data after local connection closes");
             bool tunRejected = false;
             try { manager.StartAsync("tun-blocked", enginePath!, config, mode: SingBoxRuntimeMode.Tun).GetAwaiter().GetResult(); }
             catch (InvalidOperationException ex) { tunRejected = ex.Message.Contains("exclusive", StringComparison.Ordinal); }
@@ -145,6 +188,7 @@ internal static class SingBoxProcessManagerTests
             manager.StopAsync("prof-run").GetAwaiter().GetResult();
             var stopped = manager.GetState("prof-run");
             Check(stopped.State == SingBoxProcessState.Stopped, "StopAsync returns Stopped");
+            Check(!manager.GetTrafficAsync("prof-run").GetAwaiter().GetResult().Succeeded, "Stopped session traffic API is unavailable without attempting network access");
             Check(!IsProcessAlive(running.ProcessId!.Value), "StopAsync ends the owned process");
             Check(!HasConfigFiles(runtimeDir), "StopAsync deletes temporary configuration");
             Check(foreign is not null && !foreign.HasExited, "StopAsync does not terminate a foreign process");

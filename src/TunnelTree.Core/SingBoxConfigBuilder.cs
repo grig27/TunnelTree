@@ -58,7 +58,7 @@ public static class SingBoxConfigBuilder
 
             if (!tagByNodeId.TryGetValue(node.Id, out var tag))
             {
-                tag = StableTag(node.Id, connection.Id);
+                tag = GetNodeTag(node.Id, connection.Id);
                 tagByNodeId[node.Id] = tag;
             }
 
@@ -173,7 +173,7 @@ public static class SingBoxConfigBuilder
         return false;
     }
 
-    private static string StableTag(string nodeId, string connectionId)
+    public static string GetNodeTag(string nodeId, string connectionId)
     {
         var input = $"{nodeId}\u0000{connectionId}";
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(input));

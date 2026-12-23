@@ -19,10 +19,13 @@ namespace TunnelTree.App.Views;
 public partial class DiagnosticsWindow : Window
 {
     private readonly MainViewModel? _main;
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly DispatcherTimer _timer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
     private readonly CancellationTokenSource _lifetime = new();
     private bool _refreshing, _refreshPending, _updatingProfiles, _networkBusy, _closed;
     private string? _lastId;
+    private SingBoxDiagnosticSnapshot? _snapshot;
+    private string _overview = "", _network = "";
+    private const int MaxPreviewChars = 24_000;
 
     public DiagnosticsWindow() => InitializeComponent();
 
@@ -38,7 +41,14 @@ public partial class DiagnosticsWindow : Window
             if (_refreshing) _refreshPending = true;
             else await RefreshAsync();
         };
-        _timer.Tick += async (_, _) => { if (AutoRefresh.IsChecked == true) await RefreshAsync(); };
+        Pages.SelectionChanged += async (_, _) =>
+        {
+            if (_closed) return;
+            RenderSelectedPage();
+            if (_refreshing) _refreshPending = true;
+            else await RefreshAsync();
+        };
+        _timer.Tick += async (_, _) => { if (AutoRefresh.IsChecked == true && WindowState != WindowState.Minimized) await RefreshAsync(); };
         Opened += async (_, _) =>
         {
             _timer.Start();
@@ -79,11 +89,13 @@ public partial class DiagnosticsWindow : Window
                 return;
             }
             if (_lastId != profile.Id) { ClearProfile(); _lastId = profile.Id; }
-            var snapshot = await _main.GetDiagnosticsAsync(profile.Id, _lifetime.Token);
-            if (_closed || (ProfilePicker.SelectedItem as VpnProfile)?.Id != profile.Id) return;
+            var page = Pages.SelectedItem;
+            string[] endpoints = page is TabItem selected ? EndpointsFor(selected.Content as TextBox) : Array.Empty<string>();
+            var snapshot = await Task.Run(() => _main.GetDiagnosticsAsync(profile.Id, _lifetime.Token, endpoints), _lifetime.Token);
+            if (_closed || (ProfilePicker.SelectedItem as VpnProfile)?.Id != profile.Id || !ReferenceEquals(Pages.SelectedItem, page)) return;
             var info = snapshot.Info;
             var apiOk = snapshot.Api.Any(e => e.Succeeded);
-            StateLabel.Text = $"{profile.Name} | {info.State} | {info.Mode} | PID {info.ProcessId?.ToString() ?? "—"} | API {(apiOk ? "available" : "unavailable")}";
+            StateLabel.Text = $"{profile.Name} | {info.State} | {info.Mode} | PID {info.ProcessId?.ToString() ?? "—"} | API {(apiOk ? "available" : snapshot.ApiPort is not null && endpoints.Length == 0 ? "not queried on this tab" : "unavailable")}";
             var overview = new StringBuilder()
                 .AppendLine($"Snapshot: {snapshot.CapturedAtUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss}")
                 .AppendLine($"Profile ID: {profile.Id}")
@@ -104,14 +116,9 @@ public partial class DiagnosticsWindow : Window
                 overview.AppendLine($"Working set: {metrics.WorkingSetBytes / 1048576.0:F1} MiB")
                     .AppendLine($"Private memory: {metrics.PrivateMemoryBytes / 1048576.0:F1} MiB")
                     .AppendLine($"CPU time: {metrics.CpuTime}").AppendLine($"Threads: {metrics.Threads}");
-            overview.AppendLine().AppendLine(ApiText(snapshot, "version", "configs"));
-            SetText(OverviewBox, overview.ToString());
-            SetText(TrafficBox, ApiText(snapshot, "traffic", "memory"));
-            SetText(ConnectionsBox, ApiText(snapshot, "connections"));
-            SetText(OutboundsBox, ApiText(snapshot, "proxies", "rules"));
-            SetText(ConfigBox, string.IsNullOrEmpty(snapshot.RuntimeJson) ? _main.DiagnosticPreview(profile.Id) : snapshot.RuntimeJson);
-            SetText(CheckBoxText, "Start preflight:\n" + snapshot.Preflight + "\nManual check:\n" + _main.DiagnosticCheck(profile.Id));
-            SetText(LogTextBox, _main.DiagnosticLog(profile.Id));
+            _snapshot = snapshot;
+            _overview = overview.ToString();
+            RenderSelectedPage();
         }
         catch (OperationCanceledException) when (_closed) { }
         catch (Exception ex) { if (!_closed) StateLabel.Text = "Diagnostic refresh failed: " + ex.GetType().Name; }
@@ -126,22 +133,62 @@ public partial class DiagnosticsWindow : Window
         }
     }
 
+    private string[] EndpointsFor(TextBox? box)
+    {
+        if (box == OverviewBox) return ["version", "configs"];
+        if (box == TrafficBox) return ["traffic", "memory"];
+        if (box == ConnectionsBox) return ["connections"];
+        if (box == OutboundsBox) return ["proxies", "rules"];
+        return [];
+    }
+
     private static string ApiText(SingBoxDiagnosticSnapshot snapshot, params string[] endpoints) =>
-        snapshot.Api.Count == 0 ? "API data is available only for a running session." :
+        snapshot.Api.Count == 0 ? (snapshot.ApiPort is null ? "API data is available only for a running session." : "Reading selected API endpoints…") :
         string.Join("\n\n", endpoints.Select(endpoint =>
         {
             var value = snapshot.Api.FirstOrDefault(x => x.Endpoint == endpoint);
-            return "/" + endpoint + (value?.Succeeded == true ? " — OK" : " — unavailable") + "\n" + (value?.Text ?? "No response.");
+            return "/" + endpoint + (value?.Succeeded == true ? " — OK" : value is null ? " — not sampled yet" : " — unavailable") + "\n" + (value?.Text ?? "Refresh to read this endpoint.");
         }));
 
     private void ClearProfile()
     {
+        _snapshot = null; _overview = "";
         foreach (var box in new[] { OverviewBox, TrafficBox, ConnectionsBox, OutboundsBox, ConfigBox, CheckBoxText, LogTextBox })
             box.Text = "";
     }
 
-    private static void SetText(TextBox box, string text)
+    private string FullText(TextBox box)
     {
+        if (box == NetworkBox) return _network;
+        if (_snapshot is not { } snapshot || _main is null) return "";
+        string id = snapshot.Info.ProfileId;
+        if (box == OverviewBox) return _overview + "\n" + ApiText(snapshot, "version", "configs");
+        if (box == TrafficBox) return ApiText(snapshot, "traffic", "memory");
+        if (box == ConnectionsBox) return ApiText(snapshot, "connections");
+        if (box == OutboundsBox) return ApiText(snapshot, "proxies", "rules");
+        if (box == ConfigBox) return string.IsNullOrEmpty(snapshot.RuntimeJson) ? _main.DiagnosticPreview(id) : snapshot.RuntimeJson;
+        if (box == CheckBoxText) return "Start preflight:\n" + snapshot.Preflight + "\nManual check:\n" + _main.DiagnosticCheck(id);
+        if (box == LogTextBox) return _main.DiagnosticLog(id);
+        return "";
+    }
+
+    private void RenderSelectedPage()
+    {
+        if (_closed || Pages.SelectedItem is not TabItem tab) return;
+        var box = tab.Content as TextBox ?? NetworkBox;
+        // Never relayout megabytes of text on every poll; full bounded API response remains copyable.
+        if (box == NetworkBox) return;
+        string text = FullText(box);
+        SetText(box, text, box == LogTextBox);
+    }
+
+    private static void SetText(TextBox box, string text, bool tail = false)
+    {
+        if (text.Length > MaxPreviewChars)
+        {
+            const string notice = "[Preview limited. Use Copy tab for the full captured response.]";
+            text = tail ? notice + "\n" + text[^MaxPreviewChars..] : text[..MaxPreviewChars] + "\n" + notice;
+        }
         if (box.Text == text) return;
         int caret = box.CaretIndex;
         box.Text = text;
@@ -154,7 +201,7 @@ public partial class DiagnosticsWindow : Window
         var box = tab.Content as TextBox ?? NetworkBox;
         try
         {
-            await Clipboard.SetTextAsync(box.Text ?? "");
+            await Clipboard.SetTextAsync(FullText(box));
             Footer.Text = "Copied. Review diagnostic addresses and domains before sharing.";
         }
         catch { Footer.Text = "Could not copy diagnostics."; }
@@ -166,12 +213,13 @@ public partial class DiagnosticsWindow : Window
         _networkBusy = true;
         try
         {
-            NetworkBox.Text = "Reading interfaces and routes…";
+            _network = "Reading interfaces and routes…";
+            NetworkBox.Text = _network;
             var result = await Task.Run(() => CollectNetworkAsync(_lifetime.Token), _lifetime.Token);
-            if (!_closed) NetworkBox.Text = result;
+            if (!_closed) { _network = result; SetText(NetworkBox, result); }
         }
         catch (OperationCanceledException) when (_closed) { }
-        catch (Exception ex) { if (!_closed) NetworkBox.Text = "Network diagnostic failed: " + ex.GetType().Name; }
+        catch (Exception ex) { if (!_closed) { _network = "Network diagnostic failed: " + ex.GetType().Name; SetText(NetworkBox, _network); } }
         finally { _networkBusy = false; }
     }
 

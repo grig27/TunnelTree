@@ -161,6 +161,7 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
                 configJson = config.ToJsonString();
                 session.Redact = SingBoxDiagnostics.CreateLogRedactor(config);
             }
+            session.Traffic = new SingBoxTrafficAccumulator(config);
             session.RuntimeJson = SingBoxDiagnostics.Redact(config)!.ToJsonString(new JsonSerializerOptions(JsonSerializerOptions.Default) { WriteIndented = true });
             enginePath = Path.GetFullPath(enginePath);
             if (!File.Exists(enginePath)) throw new FileNotFoundException("sing-box executable was not found.", enginePath);
@@ -276,7 +277,8 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
     }
 
     /// <summary>Read-only snapshot. API credentials are never returned or persisted in diagnostics.</summary>
-    public async Task<SingBoxDiagnosticSnapshot> GetDiagnosticsAsync(string profileId, CancellationToken token = default)
+    public async Task<SingBoxDiagnosticSnapshot> GetDiagnosticsAsync(string profileId, CancellationToken token = default,
+        IReadOnlyList<string>? endpoints = null)
     {
         Session? session;
         SingBoxProcessInfo info;
@@ -291,9 +293,42 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
         }
         var metrics = SingBoxLiveDiagnostics.ReadMetrics(process);
         var results = api is null ? Array.Empty<SingBoxApiSnapshot>() :
-            await SingBoxLiveDiagnostics.QueryAsync(api, session!.Redact, token).ConfigureAwait(false);
+            await SingBoxLiveDiagnostics.QueryAsync(api, session!.Redact, token, endpoints).ConfigureAwait(false);
         return new(info, session?.EnginePath, api?.Port, metrics, session?.RuntimeJson ?? "",
             session?.Preflight ?? "", results, DateTimeOffset.UtcNow);
+    }
+
+    /// <summary>One lightweight, authenticated /connections sample; no display JSON or diagnostic fan-out.</summary>
+    public async Task<SingBoxTrafficSnapshot> GetTrafficAsync(string profileId, CancellationToken token = default)
+    {
+        Session? session;
+        SingBoxApiAccess? api;
+        DateTimeOffset? started;
+        lock (_gate)
+        {
+            _sessions.TryGetValue(profileId, out session);
+            api = session?.Info.State == SingBoxProcessState.Running ? session.Api : null;
+            started = session?.Info.StartedAtUtc;
+        }
+        SingBoxTrafficSnapshot Unavailable(string reason) => new(profileId, started, DateTimeOffset.UtcNow, null,
+            new Dictionary<string, TrafficCounters>(), reason);
+        if (api is null || session?.Traffic is null) return Unavailable("Traffic API unavailable.");
+        await session.TrafficGate.WaitAsync(token).ConfigureAwait(false);
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            string json = await SingBoxLiveDiagnostics.ReadEndpointAsync(api, "connections", false, token).ConfigureAwait(false);
+            lock (_gate)
+                if (!_sessions.TryGetValue(profileId, out var current) || !ReferenceEquals(current, session) ||
+                    session.Info.State != SingBoxProcessState.Running)
+                    return Unavailable("Session changed.");
+            return session.Traffic.Apply(profileId, started, json, SingBoxTrafficAccumulator.MonotonicSeconds, DateTimeOffset.UtcNow);
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        { return Unavailable("Traffic API timed out."); }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or IOException or System.Text.Json.JsonException or InvalidOperationException)
+        { return Unavailable("Traffic API unavailable: " + ex.GetType().Name); }
+        finally { session.TrafficGate.Release(); }
     }
 
     private SingBoxApiAccess AllocateApi(JsonObject config)
@@ -418,6 +453,8 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
         public SingBoxRuntimeMode Mode { get; }
         public bool EnableDiagnostics { get; }
         public SingBoxApiAccess? Api { get; set; }
+        public SingBoxTrafficAccumulator? Traffic { get; set; }
+        public SemaphoreSlim TrafficGate { get; } = new(1, 1);
         public Process? RunningProcess { get; set; }
         public string? EnginePath { get; set; }
         public string RuntimeJson { get; set; } = "";

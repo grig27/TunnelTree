@@ -26,9 +26,13 @@
                     <TreeView ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedTreeItem}" Margin="0,8,0,0">
                         <TreeView.ItemTemplate>
                             <TreeDataTemplate ItemsSource="{Binding Children}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Text="{Binding Name}"/>
-                                    <TextBlock Text="{Binding Detail}" Opacity=".6"/>
+                                <StackPanel Spacing="2" ToolTip.Tip="{Binding TrafficStatus}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Detail}" Opacity=".65"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding TrafficTotal}" FontSize="11" Opacity=".85"/>
+                                    <TextBlock Text="{Binding TrafficRate}" FontSize="11" Opacity=".8"/>
                                 </StackPanel>
                             </TreeDataTemplate>
                         </TreeView.ItemTemplate>
@@ -69,6 +73,9 @@
                             <Button Content="Disconnect" Command="{Binding DisconnectCommand}"/>
                         </StackPanel>
                         <TextBlock Text="{Binding ProcessStateText}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding SelectedTreeItem.TrafficTotal}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding SelectedTreeItem.TrafficRate}" TextWrapping="Wrap"/>
+                        <TextBlock Text="≈ Node values are sampled logical traffic, not per-interface counters." FontSize="11" Opacity=".65" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding ProxyAddress}" FontFamily="Consolas" TextWrapping="Wrap"/>
                         <WrapPanel>
                             <Button Content="Generate config" Command="{Binding GenerateConfigCommand}" Margin="0,0,4,4"/>
@@ -79,15 +86,20 @@
                 </ScrollViewer>
             </Grid>
             <GridSplitter Grid.Row="1" Height="5" ResizeDirection="Rows" Background="#888888"/>
-            <TabControl Grid.Row="2" Margin="8,4,8,8">
-                <TabItem Header="sing-box log">
+            <TabControl Grid.Row="2" Margin="8,4,8,8" x:Name="BottomTabs">
+                <TabItem Header="sing-box log" x:Name="LogTab">
                     <Grid RowDefinitions="Auto,*">
                         <DockPanel Margin="0,4,0,4">
-                            <Button DockPanel.Dock="Right" Content="Clear" Command="{Binding ClearLogCommand}"/>
-                            <CheckBox x:Name="FollowLog" DockPanel.Dock="Right" Content="Follow" IsChecked="True" Margin="8,0"/>
+                            <Button DockPanel.Dock="Right" Content="Clear" Click="OnClearLog"/>
+                            <Button DockPanel.Dock="Right" Content="Copy log" Click="OnCopyLog" Margin="4,0"/>
+                            <CheckBox x:Name="FollowLog" DockPanel.Dock="Right" Content="Live / follow" IsChecked="True" Margin="8,0" ToolTip.Tip="Uncheck to pause the view. Recent logs continue to be buffered (up to 1000 rows or 100 KB per profile)."/>
                             <TextBlock Text="{Binding SelectedProfileName}" VerticalAlignment="Center"/>
                         </DockPanel>
-                        <TextBox Grid.Row="1" x:Name="LogBox" Text="{Binding ProcessLogText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" FontSize="12" TextWrapping="NoWrap"/>
+                        <ListBox Grid.Row="1" x:Name="LogBox" FontFamily="Consolas" FontSize="12"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                            <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="NoWrap"/></DataTemplate></ListBox.ItemTemplate>
+                        </ListBox>
                     </Grid>
                 </TabItem>
                 <TabItem Header="Node settings">

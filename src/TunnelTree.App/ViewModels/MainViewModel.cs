@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
-using System.Text;
+using System.Threading;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
@@ -30,6 +30,12 @@ public sealed class ProfileTreeItem : ObservableObject
     public string Name { get; }
     private string _detail = "";
     public string Detail { get => _detail; set => SetProperty(ref _detail, value); }
+    private string _trafficTotal = "";
+    private string _trafficRate = "";
+    private string _trafficStatus = "Traffic is not available until a session starts.";
+    public string TrafficTotal { get => _trafficTotal; set => SetProperty(ref _trafficTotal, value); }
+    public string TrafficRate { get => _trafficRate; set => SetProperty(ref _trafficRate, value); }
+    public string TrafficStatus { get => _trafficStatus; set => SetProperty(ref _trafficStatus, value); }
     public IReadOnlyList<ProfileTreeItem> Children { get; }
 
     public ProfileTreeItem(VpnProfile profile, VpnNode? node, IReadOnlyDictionary<string, VpnConnection> catalog)
@@ -51,13 +57,17 @@ public sealed partial class MainViewModel : ViewModelBase
     private TunnelTreeConfiguration _configuration = new(TunnelTreeConfiguration.FormatVersion);
     private readonly SingBoxProcessManager _processManager = new();
     private readonly Dictionary<string, int> _ports = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, StringBuilder> _logs = new(StringComparer.Ordinal);
+    private readonly ProfileLogBuffer _logs = new();
+    private readonly Dictionary<string, SingBoxTrafficSnapshot> _traffic = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _trafficErrors = new(StringComparer.Ordinal);
+    private readonly DispatcherTimer _trafficTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
+    private readonly CancellationTokenSource _trafficLifetime = new();
+    private bool _trafficRefreshing;
     private readonly Dictionary<string, string> _previews = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _checks = new(StringComparer.Ordinal);
     private bool _loaded;
     private bool _closing;
     private bool _rebuilding;
-    private const int LogLimit = 100_000;
     private static readonly JsonSerializerOptions PreviewOptions = new(JsonSerializerOptions.Default) { WriteIndented = true };
 
     public ObservableCollection<ProfileTreeItem> Profiles { get; } = new();
@@ -80,7 +90,6 @@ public sealed partial class MainViewModel : ViewModelBase
     [ObservableProperty] private VpnConnection? _selectedConnection;
     [ObservableProperty] private string _status = "";
     [ObservableProperty] private string _processStateText = "Stopped";
-    [ObservableProperty] private string _processLogText = "";
     [ObservableProperty] private string _generatedConfigPreview = "";
     [ObservableProperty] private string _checkConfigResult = "";
 
@@ -110,10 +119,16 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         _processManager.StateChanged += (_, info) => Dispatcher.UIThread.Post(() =>
         {
-            if (!Active(_processManager.GetState(info.ProfileId))) _ports.Remove(info.ProfileId);
+            var current = _processManager.GetState(info.ProfileId);
+            if (!Active(current)) _ports.Remove(info.ProfileId);
+            if (_traffic.TryGetValue(info.ProfileId, out var previous) &&
+                (current.State == SingBoxProcessState.Starting || current.StartedAtUtc != previous.StartedAtUtc))
+                _traffic.Remove(info.ProfileId);
+            _trafficErrors.Remove(info.ProfileId);
             RefreshState();
         });
-        _processManager.LogReceived += (_, e) => Dispatcher.UIThread.Post(() => AppendLog(e.ProfileId, e.Stream, e.Line));
+        // The pipe reader writes directly to a bounded, thread-safe buffer; no per-line UI work.
+        _processManager.LogReceived += (_, e) => AppendLog(e.ProfileId, e.Stream, e.Line);
         try
         {
             _settings = SettingsIntegration.Load(_settingsPath, out var warning);
@@ -139,6 +154,8 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex) { Status = "Data loading failed; editing disabled to protect existing files. " + ex.Message; }
         Rebuild();
+        _trafficTimer.Tick += async (_, _) => await RefreshTrafficAsync();
+        _trafficTimer.Start();
     }
 
     private void ApplyTheme()
@@ -179,6 +196,9 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             TunnelTreeConfigurationStorage.Save(updated, SettingsIntegration.ConfigurationPath(_settings));
             _configuration = updated;
+            var ids = updated.Profiles.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
+            foreach (var id in _traffic.Keys.Where(id => !ids.Contains(id)).ToArray()) _traffic.Remove(id);
+            foreach (var id in _trafficErrors.Keys.Where(id => !ids.Contains(id)).ToArray()) _trafficErrors.Remove(id);
             _previews.Clear(); _checks.Clear();
             Status = "Saved.";
             Rebuild(profileId, nodeId, connectionId);
@@ -239,6 +259,7 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             var state = _processManager.GetState(item.Profile.Id);
             item.Detail = state.State.ToString() + (Active(state) ? " " + state.Mode : "") + (_ports.TryGetValue(item.Profile.Id, out int port) ? $" :{port}" : "");
+            UpdateTrafficTree(item, state);
         }
         var p = SelectedProfile;
         var info = p is null ? null : _processManager.GetState(p.Id);
@@ -247,7 +268,6 @@ public sealed partial class MainViewModel : ViewModelBase
             (info.ProcessId is int pid ? $" | PID {pid}" : "") +
             (info.State == SingBoxProcessState.Running ? " | process running, connectivity unverified" : "") +
             (info.LastError is null ? "" : " | " + info.LastError);
-        ProcessLogText = p is not null && _logs.TryGetValue(p.Id, out var log) ? log.ToString() : "";
         GeneratedConfigPreview = p is not null && _previews.TryGetValue(p.Id, out var preview) ? preview : "";
         CheckConfigResult = p is not null && _checks.TryGetValue(p.Id, out var check) ? check : "";
         RefreshNodeSettings();
@@ -453,22 +473,93 @@ public sealed partial class MainViewModel : ViewModelBase
         RefreshState();
     }
 
-    private void AppendLog(string id, string stream, string line)
-    {
-        if (!_logs.TryGetValue(id, out var log)) _logs[id] = log = new StringBuilder();
-        log.Append(DateTime.Now.ToString("HH:mm:ss.fff")).Append(" [").Append(stream).Append("] ").AppendLine(line);
-        if (log.Length > LogLimit) log.Remove(0, log.Length - LogLimit);
-        if (SelectedProfile?.Id == id) ProcessLogText = log.ToString();
-    }
+    private void AppendLog(string id, string stream, string line) => _logs.Append(id, stream, line);
+    public ProfileLogSnapshot? ReadLog(string? id, long revision = -1) => _logs.Read(id, revision);
 
     [RelayCommand]
-    private void ClearLog() { if (SelectedProfile is { } p) { _logs.Remove(p.Id); ProcessLogText = ""; } }
+    private void ClearLog() { if (SelectedProfile is { } p) _logs.Clear(p.Id); }
+
+    private async Task RefreshTrafficAsync()
+    {
+        if (_closing || _trafficRefreshing) return;
+        var active = _processManager.GetAllStates().Where(s => s.State == SingBoxProcessState.Running).ToArray();
+        if (active.Length == 0) return;
+        _trafficRefreshing = true;
+        try
+        {
+            // HTTP and JSON parsing stay off the UI thread. Only small counter strings are projected here.
+            var token = _trafficLifetime.Token;
+            var samples = await Task.Run(() => Task.WhenAll(active.Select(s => _processManager.GetTrafficAsync(s.ProfileId, token))), token);
+            if (_closing || token.IsCancellationRequested) return;
+            foreach (var sample in samples)
+            {
+                var state = _processManager.GetState(sample.ProfileId);
+                if (state.State != SingBoxProcessState.Running || state.StartedAtUtc != sample.StartedAtUtc) continue;
+                if (sample.Succeeded) { _traffic[sample.ProfileId] = sample; _trafficErrors.Remove(sample.ProfileId); }
+                else _trafficErrors[sample.ProfileId] = sample.Error ?? "Traffic data unavailable.";
+                var item = Profiles.FirstOrDefault(p => p.Profile.Id == sample.ProfileId);
+                if (item is not null) UpdateTrafficTree(item, state);
+            }
+        }
+        catch (OperationCanceledException) when (_trafficLifetime.IsCancellationRequested) { }
+        catch (Exception)
+        {
+            // A failed monitoring tick must never take down the UI or the engine.
+            if (!_closing)
+                foreach (var state in active)
+                {
+                    _trafficErrors[state.ProfileId] = "Traffic refresh failed.";
+                    var item = Profiles.FirstOrDefault(p => p.Profile.Id == state.ProfileId);
+                    if (item is not null) UpdateTrafficTree(item, _processManager.GetState(state.ProfileId));
+                }
+        }
+        finally { _trafficRefreshing = false; }
+    }
+
+    private void UpdateTrafficTree(ProfileTreeItem item, SingBoxProcessInfo state)
+    {
+        bool running = state.State == SingBoxProcessState.Running;
+        _traffic.TryGetValue(item.Profile.Id, out var snapshot);
+        if (snapshot?.StartedAtUtc != state.StartedAtUtc) snapshot = null;
+        _trafficErrors.TryGetValue(item.Profile.Id, out string? error);
+        TrafficCounters? counters = snapshot?.Profile;
+        bool node = item.Node is not null;
+        if (node)
+        {
+            counters = null;
+            if (item.Node?.ConnectionId is string connectionId && snapshot is not null)
+                snapshot.Nodes.TryGetValue(SingBoxConfigBuilder.GetNodeTag(item.Node.Id, connectionId), out counters);
+        }
+        string approx = node ? "≈ " : "";
+        item.TrafficTotal = counters is null ? "Total —" :
+            $"{approx}Total  ↑ {FormatBytes(counters.Upload)}  ↓ {FormatBytes(counters.Download)}";
+        item.TrafficRate = !running ? (counters is null ? "" : "Speed  ↑ 0 B/s  ↓ 0 B/s") :
+            error is not null ? "Speed — (stale)" :
+            counters?.UploadPerSecond is double up && counters.DownloadPerSecond is double down
+                ? $"{approx}Speed  ↑ {FormatBytes(up)}/s  ↓ {FormatBytes(down)}/s"
+                : "Speed —";
+        item.TrafficStatus = (node
+            ? "Estimated logical payload from sampled active connections and configured detours; short-lived connections may be missed. Not physical interface or peer traffic."
+            : "Session total from sing-box; speed averaged over the sampling interval. Includes closed connections.") +
+            (error is not null ? " " + error : "") +
+            (running && counters is null ? " Waiting for first sample." :
+             !running && counters is not null ? " Last session (sampled before stop)." : "");
+        foreach (var child in item.Children) UpdateTrafficTree(child, state);
+    }
+
+    private static string FormatBytes(double value)
+    {
+        string[] units = ["B", "KiB", "MiB", "GiB", "TiB"];
+        int unit = 0;
+        while (value >= 1024 && unit < units.Length - 1) { value /= 1024; unit++; }
+        return value.ToString(unit == 0 ? "0" : "0.##") + " " + units[unit];
+    }
 
     public IReadOnlyList<VpnProfile> DiagnosticProfiles => _configuration.Profiles;
     public string? SelectedProfileId => SelectedProfile?.Id;
-    public Task<SingBoxDiagnosticSnapshot> GetDiagnosticsAsync(string id, System.Threading.CancellationToken token) =>
-        _processManager.GetDiagnosticsAsync(id, token);
-    public string DiagnosticLog(string id) => _logs.TryGetValue(id, out var log) ? log.ToString() : "";
+    public Task<SingBoxDiagnosticSnapshot> GetDiagnosticsAsync(string id, CancellationToken token, IReadOnlyList<string>? endpoints = null) =>
+        _processManager.GetDiagnosticsAsync(id, token, endpoints);
+    public string DiagnosticLog(string id) => _logs.Text(id);
     public string DiagnosticPreview(string id) => _previews.TryGetValue(id, out var preview) ? preview : "";
     public string DiagnosticCheck(string id) => _checks.TryGetValue(id, out var result) ? result : "";
     public string DiagnosticEnginePath => SingBoxEngineLocator.Resolve(_settings) ?? "Not configured";
@@ -477,6 +568,8 @@ public sealed partial class MainViewModel : ViewModelBase
     public async Task StopOwnedProcessesAsync()
     {
         _closing = true;
+        _trafficTimer.Stop();
+        _trafficLifetime.Cancel();
         RefreshState();
         try { await _processManager.DisposeAsync(); }
         catch { _closing = false; RefreshState(); throw; }
