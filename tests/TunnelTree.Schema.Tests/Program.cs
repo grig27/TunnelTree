@@ -10,6 +10,13 @@ using TunnelTree.App.Services;
 
 // Standalone assertions without a test framework/NuGet dependencies or network access.
 int passed = 0;
+if (args.Contains("--wireguard-ini", StringComparer.Ordinal))
+{
+    TunnelTree.Schema.Tests.WireGuardIniTests.Run(Check);
+    Console.WriteLine($"PASS: {passed} WireGuard INI assertions");
+    return;
+}
+
 using var stream = typeof(SchemaEditorModel).Assembly.GetManifestResourceStream("TunnelTree.SingBox.Schema.json")!;
 using var document = JsonDocument.Parse(stream);
 var model = new SchemaEditorModel(document.RootElement);
@@ -62,6 +69,7 @@ passed += TunnelTree.Schema.Tests.R012Tests.Run(Check);
 passed += TunnelTree.Schema.Tests.SingBoxConfigBuilderTests.Run(Check);
 passed += TunnelTree.Schema.Tests.SingBoxProcessManagerTests.Run(Check);
 TunnelTree.Schema.Tests.RegressionTests.Run(Check, model);
+TunnelTree.Schema.Tests.WireGuardIniTests.Run(Check);
 Console.WriteLine($"PASS: {passed} schema and presentation assertions");
 
 void Check(bool condition, string name)

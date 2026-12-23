@@ -206,7 +206,7 @@ internal static class SingBoxProcessManagerTests
         return port;
     }
 
-    private static string? FindEnginePath()
+    internal static string? FindEnginePath()
     {
         var relative = Path.Combine("artifacts", "sing-box", "sing-box-1.15.0-beta.4-windows-amd64", "sing-box.exe");
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
