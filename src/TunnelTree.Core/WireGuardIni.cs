@@ -260,7 +260,7 @@ public static class WireGuardIni
                 string prefix = entry.Trim();
                 if (!TryPrefix(prefix, out string normalized))
                     errors.Add(caption + " must contain a comma-separated list of valid IPv4/IPv6 addresses or CIDRs.");
-                else result.Add(normalized);
+                else result.Add((JsonNode?)JsonValue.Create(normalized));
             }
             return result;
         }

@@ -30,7 +30,7 @@ internal static class RegressionTests
         var settings = new ApplicationSettings("data-test", "en-US", "Dark", "engine/sing-box.exe", baseSettings);
         var read = ApplicationSettings.TryRead(settings.WriteJson());
         check(read.Succeeded && read.Settings!.BaseSettings.LocalProxy!.ListenPort == 1081 && read.Settings.BaseSettings.Logging!.Level == "debug" &&
-            read.Settings.BaseSettings.Tun!.Mtu == 1400 && read.Settings.Theme == "Dark" && read.Settings.Language == "en-US" &&
+            read.Settings.BaseSettings.Tun!.Mtu == 1400 && read.Settings.BaseSettings.Tun.Address.SequenceEqual(new[] { "fd00::1/64" }) && read.Settings.Theme == "Dark" && read.Settings.Language == "en-US" &&
             read.Settings.SingBoxPath == "engine/sing-box.exe", "Typed application settings round-trip");
         check(!settings.WriteJson().ContainsKey("connections"), "Settings do not duplicate catalog");
         var directory = Path.Combine(Path.GetTempPath(), "TunnelTree-regression-" + Guid.NewGuid().ToString("N"));
@@ -39,6 +39,10 @@ internal static class RegressionTests
         {
             var path = Path.Combine(directory, "settings.json");
             ApplicationSettingsStorage.Save(settings, path);
+            var savedSettings = ApplicationSettingsStorage.Load(path);
+            check(savedSettings.Succeeded && savedSettings.Settings!.SingBoxPath == settings.SingBoxPath &&
+                savedSettings.Settings.BaseSettings.Tun!.Address.SequenceEqual(new[] { "fd00::1/64" }),
+                "Settings save/load retains engine path and TUN addresses without JSON reflection");
             ApplicationSettingsStorage.Save(new ApplicationSettings("second"), path);
             check(ApplicationSettingsStorage.Load(path).Settings!.StorageDirectory == "second", "Latest settings are saved");
             File.WriteAllText(path, "{broken");

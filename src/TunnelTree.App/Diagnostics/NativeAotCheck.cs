@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.CompilerServices;
+using System.Linq;
 using System.Text.Json.Nodes;
 using TunnelTree.App.Services;
 using TunnelTree.Core;
@@ -25,6 +26,8 @@ internal static class NativeAotCheck
                 result.Profile.Routing.Groups[0].Rules[0].Values != "example.com")
                 return 11;
 
+            if (!CheckSettingsRoundTrip()) return 14;
+
             using var schema = SingBoxSchemaProvider.LoadBundled();
             if (!schema.RootElement.TryGetProperty("$defs", out _)) return 12;
             return 0;
@@ -34,5 +37,16 @@ internal static class NativeAotCheck
             Console.Error.WriteLine(ex);
             return 13;
         }
+    }
+
+    internal static bool CheckSettingsRoundTrip()
+    {
+        string[] addresses = ["172.19.0.1/30", "fd00::1/64"];
+        var settings = new ApplicationSettings(singBoxPath: "engine/sing-box.exe",
+            baseSettings: new SingBoxBaseSettings(tun: new TunSettings(address: addresses)));
+        string json = settings.WriteJson().ToJsonString(TunnelTreeJson.Indented);
+        var read = ApplicationSettings.TryRead(JsonNode.Parse(json) as JsonObject);
+        return read.Succeeded && read.Settings?.SingBoxPath == settings.SingBoxPath &&
+            read.Settings.BaseSettings.Tun!.Address.SequenceEqual(addresses);
     }
 }

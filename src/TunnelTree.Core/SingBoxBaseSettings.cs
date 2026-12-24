@@ -130,7 +130,8 @@ public sealed class SingBoxBaseSettings
         if (Tun is { } tun)
         {
             var addresses = new JsonArray();
-            foreach (var address in tun.Address) addresses.Add(address);
+            // Add(JsonNode) avoids the reflection-based generic Add<T> overload under NativeAOT.
+            foreach (var address in tun.Address) addresses.Add((JsonNode?)JsonValue.Create(address));
             json["tun"] = new JsonObject { ["enabled"] = tun.Enabled, ["interfaceName"] = tun.InterfaceName, ["address"] = addresses,
                 ["mtu"] = tun.Mtu is int mtu ? JsonValue.Create(mtu) : null, ["autoRoute"] = tun.AutoRoute, ["strictRoute"] = tun.StrictRoute, ["dnsServer"] = tun.DnsServer, ["bootstrapDnsServer"] = tun.BootstrapDnsServer };
         }

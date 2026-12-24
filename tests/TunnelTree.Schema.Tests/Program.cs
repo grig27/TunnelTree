@@ -10,6 +10,8 @@ using TunnelTree.App.Services;
 
 // Standalone assertions without a test framework/NuGet dependencies or network access.
 int passed = 0;
+Check(!JsonSerializer.IsReflectionEnabledByDefault, "Runtime JSON reflection disabled (NativeAOT regression guard)");
+Check(TunnelTree.App.Diagnostics.NativeAotCheck.CheckSettingsRoundTrip(), "NativeAOT self-check: settings JSON round-trip");
 if (args.Contains("--r023", StringComparer.Ordinal))
 {
     TunnelTree.Schema.Tests.R023Tests.Run(Check);
