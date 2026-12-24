@@ -140,7 +140,11 @@ public static class SingBoxConfigBuilder
             }
         }
 
-        if (leaves.Count == 1 && tagByNodeId.TryGetValue(leaves[0].Id, out var finalTag))
+        if (profile.Routing is { } routing)
+        {
+            ApplyRouting(json, routing, tagByNodeId);
+        }
+        else if (leaves.Count == 1 && tagByNodeId.TryGetValue(leaves[0].Id, out var finalTag))
         {
             var route = json["route"] as JsonObject ?? new JsonObject();
             route["final"] = finalTag;
@@ -155,6 +159,27 @@ public static class SingBoxConfigBuilder
             throw new InvalidOperationException(string.Join("; ", errors.Select(e => $"{e.Code}: {e.Message}")));
 
         return json;
+    }
+
+    private static void ApplyRouting(JsonObject json, VpnRoutingPlan plan, IReadOnlyDictionary<string, string> tags)
+    {
+        string Resolve(string target) => target == VpnRoutingPlan.Direct ? VpnRoutingPlan.DirectTag : tags[target[VpnRoutingPlan.NodePrefix.Length..]];
+        var rules = plan.OrderedRules().ToArray();
+        if (plan.FinalTarget == VpnRoutingPlan.Direct || rules.Any(r => r.Target == VpnRoutingPlan.Direct))
+        {
+            if (json["outbounds"] is not JsonArray outbounds) json["outbounds"] = outbounds = new JsonArray();
+            if (outbounds.OfType<JsonObject>().Any(o => o["tag"]?.ToString() == VpnRoutingPlan.DirectTag))
+                throw new InvalidOperationException("Reserved direct route tag already exists.");
+            outbounds.Add(new JsonObject { ["type"] = "direct", ["tag"] = VpnRoutingPlan.DirectTag });
+        }
+        var route = json["route"] as JsonObject ?? new JsonObject();
+        route["final"] = Resolve(plan.FinalTarget);
+        route["rules"] = new JsonArray(rules.Select(r => (JsonNode)new JsonObject
+        {
+            [r.Kind] = new JsonArray(VpnRoutingPlan.ValuesOf(r.Values).Select(v => (JsonNode)JsonValue.Create(v)!).ToArray()),
+            ["action"] = "route", ["outbound"] = Resolve(r.Target)
+        }).ToArray());
+        if (json["route"] is null) json["route"] = route;
     }
 
     private static string? NormalizeSection(string? section)

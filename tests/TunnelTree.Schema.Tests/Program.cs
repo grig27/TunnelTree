@@ -10,6 +10,12 @@ using TunnelTree.App.Services;
 
 // Standalone assertions without a test framework/NuGet dependencies or network access.
 int passed = 0;
+if (args.Contains("--r023", StringComparer.Ordinal))
+{
+    TunnelTree.Schema.Tests.R023Tests.Run(Check);
+    Console.WriteLine($"PASS: {passed} R023 assertions");
+    return;
+}
 if (args.Contains("--r022", StringComparer.Ordinal))
 {
     TunnelTree.Schema.Tests.R022Tests.Run(Check);
@@ -84,6 +90,7 @@ TunnelTree.Schema.Tests.RegressionTests.Run(Check, model);
 TunnelTree.Schema.Tests.WireGuardIniTests.Run(Check);
 TunnelTree.Schema.Tests.R021Tests.Run(Check, model);
 TunnelTree.Schema.Tests.R022Tests.Run(Check);
+TunnelTree.Schema.Tests.R023Tests.Run(Check);
 Console.WriteLine($"PASS: {passed} schema and presentation assertions");
 
 void Check(bool condition, string name)

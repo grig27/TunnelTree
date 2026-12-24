@@ -58,7 +58,12 @@ public static class SingBoxRuntimePolicy
             var final = route["final"]!.GetValue<string>();
             route["auto_detect_interface"] = true;
             route["default_domain_resolver"] = BootstrapDnsTag;
-            route["rules"] = new JsonArray(new JsonObject { ["port"] = 53, ["action"] = "hijack-dns" });
+            var userRules = route["rules"] as JsonArray ?? new JsonArray();
+            var rules = new JsonArray(new JsonObject { ["port"] = 53, ["action"] = "hijack-dns" });
+            bool domainRules = userRules.OfType<JsonObject>().Any(r => r.ContainsKey("domain") || r.ContainsKey("domain_suffix"));
+            if (domainRules) rules.Add(new JsonObject { ["action"] = "sniff" });
+            foreach (var rule in userRules) rules.Add(rule?.DeepClone());
+            route["rules"] = rules;
             config["dns"] = new JsonObject
             {
                 ["servers"] = new JsonArray(
@@ -66,6 +71,7 @@ public static class SingBoxRuntimePolicy
                     new JsonObject { ["type"] = "udp", ["tag"] = RemoteDnsTag, ["server"] = settings.Tun.DnsServer, ["detour"] = final }),
                 ["final"] = RemoteDnsTag
             };
+            if (domainRules) config["dns"]!["reverse_mapping"] = true;
         }
         ValidateRuntimeConfig(config, mode);
         return config;
@@ -128,17 +134,27 @@ public static class SingBoxRuntimePolicy
                 }
         if (config["route"] is JsonObject route)
         {
-            if (!tunMode && route.Any(pair => pair.Key != "final"))
-                throw new InvalidOperationException("Only explicit final route is allowed in proxy mode.");
+            if (!tunMode && route.Any(pair => pair.Key is not ("final" or "rules")))
+                throw new InvalidOperationException("Only managed routing is allowed in proxy mode.");
+            var tags = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string section in new[] { "endpoints", "outbounds" })
+                if (config[section] is JsonArray entries)
+                    foreach (var node in entries.OfType<JsonObject>())
+                        if (node["tag"] is JsonValue value && value.TryGetValue<string>(out string? tag) && !string.IsNullOrEmpty(tag))
+                            if (!tags.Add(tag)) throw new InvalidOperationException("Duplicate runtime tag.");
+            if (route["final"] is JsonValue finalValue &&
+                (!finalValue.TryGetValue<string>(out var finalTag) || !tags.Contains(finalTag)))
+                throw new InvalidOperationException("Unknown final route tag.");
+            ValidateManagedRules(route["rules"], tags, tunMode);
             if (tunMode)
             {
                 if (route.Any(p => p.Key is not ("final" or "auto_detect_interface" or "default_domain_resolver" or "rules")) ||
-                    route["auto_detect_interface"]?.GetValue<bool>() != true || route["default_domain_resolver"]?.ToString() != BootstrapDnsTag ||
-                    !JsonNode.DeepEquals(route["rules"], new JsonArray(new JsonObject { ["port"] = 53, ["action"] = "hijack-dns" })))
+                    route["auto_detect_interface"]?.GetValue<bool>() != true || route["default_domain_resolver"]?.ToString() != BootstrapDnsTag)
                     throw new InvalidOperationException("TUN requires managed routing and DNS interception.");
                 string final = route["final"]?.GetValue<string>() ?? throw new InvalidOperationException("Missing final route.");
                 if (string.IsNullOrWhiteSpace(final) ||
-                    config["dns"] is not JsonObject dns || dns.Count != 2 || dns["final"]?.ToString() != RemoteDnsTag ||
+                    config["dns"] is not JsonObject dns || dns.Any(p => p.Key is not ("servers" or "final" or "reverse_mapping")) ||
+                    (dns.ContainsKey("reverse_mapping") && dns["reverse_mapping"]?.GetValue<bool>() != true) || dns["final"]?.ToString() != RemoteDnsTag ||
                     dns["servers"] is not JsonArray { Count: 2 } servers ||
                     !ValidDns(servers[0], BootstrapDnsTag, null) || !ValidDns(servers[1], RemoteDnsTag, final))
                     throw new InvalidOperationException("TUN requires managed DNS (tunneled DNS and direct bootstrap).");
@@ -147,6 +163,31 @@ public static class SingBoxRuntimePolicy
         else if (tunMode) throw new InvalidOperationException("TUN requires explicit route configuration.");
         if (config["log"] is JsonObject log && log["output"] is not null)
             throw new InvalidOperationException("Runtime logging must use stdout/stderr.");
+    }
+
+    private static void ValidateManagedRules(JsonNode? value, IReadOnlySet<string> tags, bool tun)
+    {
+        if (value is null && !tun) return;
+        if (value is not JsonArray rules) throw new InvalidOperationException("Invalid route rules.");
+        int index = 0;
+        if (tun)
+        {
+            if (rules.Count == 0 || !JsonNode.DeepEquals(rules[0], new JsonObject { ["port"] = 53, ["action"] = "hijack-dns" }))
+                throw new InvalidOperationException("TUN DNS interception must be the first rule.");
+            index++;
+            if (rules.Count > index && JsonNode.DeepEquals(rules[index], new JsonObject { ["action"] = "sniff" })) index++;
+        }
+        for (; index < rules.Count; index++)
+        {
+            if (rules[index] is not JsonObject rule || rule.Count != 3 || rule["action"]?.ToString() != "route" ||
+                rule["outbound"] is not JsonValue target || !target.TryGetValue<string>(out var tag) || !tags.Contains(tag))
+                throw new InvalidOperationException("Only explicit managed route rules to known tags are permitted.");
+            string kind = rule.First(p => p.Key is not ("action" or "outbound")).Key;
+            if (rule[kind] is not JsonArray values ||
+                values.Any(v => v is not JsonValue j || !j.TryGetValue<string>(out _)) ||
+                !VpnRoutingPlan.ValidCondition(kind, values.Select(v => v!.GetValue<string>()).ToArray()))
+                throw new InvalidOperationException("Invalid managed route condition.");
+        }
     }
 
     private static bool ValidDns(JsonNode? value, string tag, string? detour) =>

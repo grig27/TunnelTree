@@ -13,14 +13,16 @@ public sealed class VpnProfile
     public string Id { get; }
     public string Name { get; }
     public IReadOnlyList<VpnNode> RootNodes { get; }
+    public VpnRoutingPlan? Routing { get; }
 
-    public VpnProfile(string id, string name, IReadOnlyList<VpnNode>? rootNodes = null)
+    public VpnProfile(string id, string name, IReadOnlyList<VpnNode>? rootNodes = null, VpnRoutingPlan? routing = null)
     {
         Id = string.IsNullOrWhiteSpace(id)
             ? throw new ArgumentException("Profile id must not be empty.", nameof(id))
             : id;
         Name = name ?? throw new ArgumentNullException(nameof(name));
         RootNodes = CopyNodes(rootNodes);
+        Routing = routing;
     }
 
     private static IReadOnlyList<VpnNode> CopyNodes(IReadOnlyList<VpnNode>? source)
@@ -56,6 +58,7 @@ public sealed class VpnProfile
         }
 
         errors.AddRange(FindCycles());
+        if (Routing is not null) errors.AddRange(Routing.Validate(nodeIds));
         return errors.ToImmutableArray();
     }
 

@@ -70,12 +70,14 @@ public static class TunnelTreeConfigurationSerializer
             if (root is not null)
                 nodes.Add(root.WriteJson());
 
-        return new JsonObject
+        var result = new JsonObject
         {
             ["id"] = profile.Id,
             ["name"] = profile.Name,
             ["nodes"] = nodes
         };
+        if (profile.Routing is not null) result["routing"] = profile.Routing.WriteJson();
+        return result;
     }
 
     private static List<VpnConnection?> ReadConnectionList(JsonObject json, string? sourcePath, List<VpnProfileValidationError> errors)
@@ -171,7 +173,7 @@ public static class TunnelTreeConfigurationSerializer
 
             try
             {
-                result.Add(new VpnProfile(id, name, rootNodes));
+                result.Add(new VpnProfile(id, name, rootNodes, VpnRoutingPlan.Read(profileJson, errors)));
             }
             catch (ArgumentException exception)
             {

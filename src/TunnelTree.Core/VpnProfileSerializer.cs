@@ -35,12 +35,14 @@ public static class VpnProfileSerializer
             if (root is not null)
                 nodes.Add(root.WriteJson());
 
-        return new JsonObject
+        var result = new JsonObject
         {
             ["id"] = profile.Id,
             ["name"] = profile.Name,
             ["nodes"] = nodes
         };
+        if (profile.Routing is not null) result["routing"] = profile.Routing.WriteJson();
+        return result;
     }
 
     public static VpnProfileReadResult TryRead(JsonObject? json, IReadOnlySet<string>? connectionIds = null)
@@ -58,7 +60,7 @@ public static class VpnProfileSerializer
         var nodes = ReadNodeList(json, "nodes", errors);
 
         if (string.IsNullOrWhiteSpace(id)) { errors.Add(new("InvalidProfileId", "Profile id is required.", "id")); return VpnProfileReadResult.Failure(errors); }
-        var profile = new VpnProfile(id, name, nodes.Where(n => n is not null).Select(n => n!).ToArray());
+        var profile = new VpnProfile(id, name, nodes.Where(n => n is not null).Select(n => n!).ToArray(), VpnRoutingPlan.Read(json, errors));
         errors.AddRange(profile.Validate(connectionIds));
         return new VpnProfileReadResult(profile, errors.ToImmutableArray(), errors.Count == 0);
     }

@@ -80,7 +80,7 @@ public sealed partial class MainViewModel : ViewModelBase
     [ObservableProperty] private string _nodeSettingsTitle = "";
     [ObservableProperty] private bool _showNodeSecrets;
     public string ModeHint => SelectedMode == SingBoxRuntimeMode.Tun
-        ? (SingBoxRuntimePolicy.HasTunPrivileges() ? "TUN: system routes/DNS; exclusive session." : "TUN: run TunnelTree as administrator.")
+        ? (SingBoxRuntimePolicy.HasTunPrivileges() ? "TUN: one session, multiple routed branches." : "TUN: run TunnelTree as administrator.")
         : "Proxy: per-profile loopback listener.";
     private VpnConnection? SelectedNodeConnection => SelectedTreeItem?.Node?.ConnectionId is string id
         ? _configuration.Connections.FirstOrDefault(c => c.Id == id) : null;
@@ -95,6 +95,23 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public string SelectedProfileName => SelectedTreeItem?.Profile.Name ?? "No profile selected";
     public string SelectedNodeName => SelectedTreeItem?.Node is null ? "" : SelectedTreeItem.Name;
+    public string SelectedRoutingSummary
+    {
+        get
+        {
+            if (SelectedProfile is not { } p) return "";
+            if (p.Routing is not { } plan) return "Routing: automatic single leaf. Set explicit routes for multiple branches.";
+            if (SelectedTreeItem?.Node is not { } node)
+                return $"Routing: {plan.Groups.Count} groups, {plan.OrderedRules().Count()} enabled rules.";
+            string target = VpnRoutingPlan.NodeTarget(node.Id);
+            var rules = plan.Groups.OrderBy(g => g.Priority).SelectMany(g => g.Rules.OrderBy(r => r.Priority)
+                .Where(r => r.Target == target).Select(r =>
+                    $"{g.Priority}/{r.Priority}  {r.Kind}: {r.Values.Replace("\r","").Replace("\n",", ")}" +
+                    (!g.Enabled || !r.Enabled ? " (disabled)" : ""))).ToArray();
+            return (plan.FinalTarget == target ? "Default exit. " : "") +
+                (rules.Length == 0 ? "No explicit rules for this node." : string.Join("\n", rules));
+        }
+    }
     public string ProxyAddress => SelectedTreeItem is { } item && _ports.TryGetValue(item.Profile.Id, out int port)
         ? $"{_settings.BaseSettings.LocalProxy?.Type.ToString() ?? "Mixed"} {_settings.BaseSettings.LocalProxy?.ListenAddress ?? "127.0.0.1"}:{port}" : "Assigned on connect";
     private VpnProfile? SelectedProfile => SelectedTreeItem?.Profile;
@@ -271,8 +288,8 @@ public sealed partial class MainViewModel : ViewModelBase
         GeneratedConfigPreview = p is not null && _previews.TryGetValue(p.Id, out var preview) ? preview : "";
         CheckConfigResult = p is not null && _checks.TryGetValue(p.Id, out var check) ? check : "";
         RefreshNodeSettings();
-        OnPropertyChanged(nameof(ModeHint)); OnPropertyChanged(nameof(SelectedProfileName)); OnPropertyChanged(nameof(SelectedNodeName)); OnPropertyChanged(nameof(ProxyAddress)); OnPropertyChanged(nameof(CanChangeSettings));
-        AddProfileCommand.NotifyCanExecuteChanged(); RenameProfileCommand.NotifyCanExecuteChanged(); DeleteProfileCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ModeHint)); OnPropertyChanged(nameof(SelectedProfileName)); OnPropertyChanged(nameof(SelectedNodeName)); OnPropertyChanged(nameof(SelectedRoutingSummary)); OnPropertyChanged(nameof(ProxyAddress)); OnPropertyChanged(nameof(CanChangeSettings));
+        EditRoutingCommand.NotifyCanExecuteChanged(); AddProfileCommand.NotifyCanExecuteChanged(); RenameProfileCommand.NotifyCanExecuteChanged(); DeleteProfileCommand.NotifyCanExecuteChanged();
         EditInspectedConnectionCommand.NotifyCanExecuteChanged();
         AddConnectionCommand.NotifyCanExecuteChanged(); EditConnectionCommand.NotifyCanExecuteChanged(); DeleteConnectionCommand.NotifyCanExecuteChanged();
         AddRootNodeCommand.NotifyCanExecuteChanged(); AddChildNodeCommand.NotifyCanExecuteChanged(); DeleteNodeCommand.NotifyCanExecuteChanged();
@@ -297,7 +314,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (SelectedProfile is not { } p || Owner is not { } owner) return;
         var value = await new TextPromptWindow("Rename profile", "Profile name:", p.Name).ShowDialogAndGetResult(owner);
-        if (!string.IsNullOrWhiteSpace(value)) ReplaceProfile(new(p.Id, value.Trim(), p.RootNodes));
+        if (!string.IsNullOrWhiteSpace(value)) ReplaceProfile(new(p.Id, value.Trim(), p.RootNodes, p.Routing));
     }
 
     [RelayCommand(CanExecute = nameof(CanEditProfile))]
@@ -355,7 +372,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (SelectedProfile is not { } p || SelectedConnection is not { } c) return;
         var node = new VpnNode(NewId("node-"), c.Id);
-        ReplaceProfile(new(p.Id, p.Name, p.RootNodes.Append(node).ToArray()), node.Id);
+        ReplaceProfile(new(p.Id, p.Name, p.RootNodes.Append(node).ToArray(), p.Routing), node.Id);
     }
 
     [RelayCommand(CanExecute = nameof(CanAddChild))]
@@ -363,7 +380,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (SelectedProfile is not { } p || SelectedTreeItem?.Node is not { } parent || SelectedConnection is not { } c) return;
         var child = new VpnNode(NewId("node-"), c.Id);
-        ReplaceProfile(new(p.Id, p.Name, Rewrite(p.RootNodes, parent.Id, n => new VpnNode(n.Id, n.ConnectionId, n.Children.Append(child).ToArray()))), child.Id);
+        ReplaceProfile(new(p.Id, p.Name, Rewrite(p.RootNodes, parent.Id, n => new VpnNode(n.Id, n.ConnectionId, n.Children.Append(child).ToArray())), p.Routing), child.Id);
     }
 
     [RelayCommand(CanExecute = nameof(CanEditNode))]
@@ -371,7 +388,16 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (SelectedProfile is not { } p || SelectedTreeItem?.Node is not { } node || Owner is not { } owner) return;
         if (await new ConfirmWindow("Delete branch", $"Delete '{SelectedTreeItem.Name}' and its children?").ShowDialogAndGetResult(owner) != true) return;
-        ReplaceProfile(new(p.Id, p.Name, Rewrite(p.RootNodes, node.Id, _ => null)));
+        ReplaceProfile(new(p.Id, p.Name, Rewrite(p.RootNodes, node.Id, _ => null), p.Routing));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanEditProfile))]
+    private async Task EditRoutingAsync()
+    {
+        if (SelectedProfile is not { } p || Owner is not { } owner) return;
+        var dialog = new RoutingEditorWindow(p, _configuration.Connections.ToDictionary(c => c.Id), SelectedTreeItem?.Node?.Id);
+        var result = await dialog.ShowDialog<VpnProfile?>(owner);
+        if (dialog.Accepted && result is not null) ReplaceProfile(result, SelectedTreeItem?.Node?.Id);
     }
 
     private void ReplaceProfile(VpnProfile p, string? nodeId = null) =>
