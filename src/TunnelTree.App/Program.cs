@@ -12,11 +12,14 @@ sealed class Program
     // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
     // yet and stuff might break.
     [STAThread]
-    public static void Main(string[] args)
+    public static int Main(string[] args)
     {
         long entered = Stopwatch.GetTimestamp();
+        if (args.Length == 1 && args[0] == "--native-aot-check")
+            return Diagnostics.NativeAotCheck.Run();
         StartupTrace.Begin(entered, DateTimeOffset.UtcNow);
         RunAvalonia(args);
+        return 0;
     }
 
     // Keep Avalonia initialization out of Main's own JIT compilation.

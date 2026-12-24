@@ -68,7 +68,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private bool _loaded;
     private bool _closing;
     private bool _rebuilding;
-    private static readonly JsonSerializerOptions PreviewOptions = new(JsonSerializerOptions.Default) { WriteIndented = true };
+    private static readonly JsonSerializerOptions PreviewOptions = TunnelTree.Core.TunnelTreeJson.Indented;
 
     public ObservableCollection<ProfileTreeItem> Profiles { get; } = new();
     public ObservableCollection<VpnConnection> Connections { get; } = new();
@@ -453,7 +453,7 @@ public sealed partial class MainViewModel : ViewModelBase
             var mode = ModeFor(p);
             var config = Build(p, GetPort(p.Id), mode);
             var engine = SingBoxEngineLocator.Resolve(_settings) ?? throw new InvalidOperationException("Select sing-box in Settings.");
-            var check = await _processManager.CheckAsync(engine, config.ToJsonString(), mode: mode);
+            var check = await _processManager.CheckAsync(engine, config.ToJsonString(TunnelTree.Core.TunnelTreeJson.Compact), mode: mode);
             _checks[p.Id] = $"ExitCode={check.ExitCode}\n{check.Output}\n{check.Error}";
             AppendLog(p.Id, "check", _checks[p.Id]);
         }
@@ -484,7 +484,7 @@ public sealed partial class MainViewModel : ViewModelBase
             _ports[p.Id] = port;
             _previews[p.Id] = SingBoxDiagnostics.Redact(config)!.ToJsonString(PreviewOptions);
             AppendLog(p.Id, "manager", $"Starting {mode} with loopback port {port}. Windows system proxy is disabled.");
-            await _processManager.StartAsync(p.Id, engine, config.ToJsonString(), mode: mode, enableDiagnostics: true);
+            await _processManager.StartAsync(p.Id, engine, config.ToJsonString(TunnelTree.Core.TunnelTreeJson.Compact), mode: mode, enableDiagnostics: true);
         }
         catch (Exception ex) { Status = "Connect: " + ex.Message; AppendLog(p.Id, "manager", Status); }
         RefreshState();

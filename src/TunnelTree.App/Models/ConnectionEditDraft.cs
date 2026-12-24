@@ -78,7 +78,7 @@ public sealed class ConnectionEditDraft
         { error = "tag and detour are generated from the connection tree; remove them from settings."; return false; }
         if (values["type"] is not JsonValue type || !type.TryGetValue<string>(out string? protocol) || protocol != Variant.Protocol)
         { error = "Use the protocol selector to change type; JSON type must match the selected protocol."; return false; }
-        if (Variant.Version is not null && values["version"]?.ToJsonString() != Variant.Version)
+        if (Variant.Version is not null && values["version"]?.ToJsonString(TunnelTree.Core.TunnelTreeJson.Compact) != Variant.Version)
         { error = "JSON version must match the selected protocol variant."; return false; }
         foreach (var field in _fields)
         {
@@ -94,7 +94,7 @@ public sealed class ConnectionEditDraft
                 { error = field.Name + ": expected a string."; return false; }
                 text = str ?? "";
             }
-            else text = value?.ToJsonString() ?? "null";
+            else text = value?.ToJsonString(TunnelTree.Core.TunnelTreeJson.Compact) ?? "null";
             if (!_model.TryParse(field, text, out _, out string? issue))
             { error = field.Name + ": " + issue; return false; }
         }

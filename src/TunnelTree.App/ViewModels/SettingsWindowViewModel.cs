@@ -107,7 +107,7 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
         {
             var settings = BuildSettings();
             var json = SingBoxConfigBuilder.BuildBase(TunDefault ? SingBoxRuntimePolicy.CreateTunSettings(settings) : SingBoxRuntimePolicy.CreateLoopbackOnlySettings(settings));
-            GeneratedConfigPreview = json.ToJsonString(new JsonSerializerOptions(JsonSerializerOptions.Default) { WriteIndented = true });
+            GeneratedConfigPreview = json.ToJsonString(TunnelTree.Core.TunnelTreeJson.Indented);
         }
         catch (Exception ex) { GeneratedConfigPreview = ex.Message; }
     }

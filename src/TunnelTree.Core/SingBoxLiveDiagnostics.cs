@@ -39,7 +39,7 @@ internal static class SingBoxLiveDiagnostics
         UseProxy = false, AllowAutoRedirect = false, UseCookies = false
     }) { Timeout = Timeout.InfiniteTimeSpan };
     private const int MaxResponse = 2 * 1024 * 1024;
-    private static readonly JsonSerializerOptions Pretty = new(JsonSerializerOptions.Default) { WriteIndented = true };
+    private static readonly JsonSerializerOptions Pretty = TunnelTree.Core.TunnelTreeJson.Indented;
 
     internal static async Task<IReadOnlyList<SingBoxApiSnapshot>> QueryAsync(SingBoxApiAccess access, Func<string, string> redact,
         CancellationToken token, IReadOnlyList<string>? requested = null)

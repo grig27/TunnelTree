@@ -235,7 +235,7 @@ public sealed class SchemaFieldDraft
     {
         Included = true;
         Text = Field.Kind == SchemaEditorKind.String && value is JsonValue scalar && scalar.TryGetValue<string>(out string? text)
-            ? text ?? "" : value?.ToJsonString() ?? "null";
+            ? text ?? "" : value?.ToJsonString(TunnelTree.Core.TunnelTreeJson.Compact) ?? "null";
     }
 
     public void Reset()

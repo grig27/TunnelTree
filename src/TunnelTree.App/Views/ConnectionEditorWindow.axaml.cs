@@ -26,7 +26,7 @@ public partial class ConnectionEditorWindow : Window
     private bool _changing;
     private readonly string _language = "ru-RU";
     private WireGuardEditor? _wireGuard;
-    private static readonly JsonSerializerOptions Pretty = new(JsonSerializerOptions.Default) { WriteIndented = true };
+    private static readonly JsonSerializerOptions Pretty = TunnelTree.Core.TunnelTreeJson.Indented;
 
     public ConnectionEditorWindow() => InitializeComponent();
 
@@ -61,7 +61,7 @@ public partial class ConnectionEditorWindow : Window
         ProtocolBox.ItemsSource = choices;
         var settings = _original?.Settings;
         string? type = settings?["type"]?.ToString();
-        string? version = settings?["version"]?.ToJsonString();
+        string? version = settings?["version"]?.ToJsonString(TunnelTree.Core.TunnelTreeJson.Compact);
         ProtocolBox.SelectedItem = initial && _original is not null
             ? choices.FirstOrDefault(c => c.Variant.Protocol == type && (c.Variant.Version is null || c.Variant.Version == version))
             : choices.FirstOrDefault();
@@ -125,7 +125,7 @@ public partial class ConnectionEditorWindow : Window
         {
             var original = _original?.Settings;
             bool matches = original is not null && NormalizeSection(_original?.Section) == variant.Section &&
-                original["type"]?.ToString() == variant.Protocol && (variant.Version is null || original["version"]?.ToJsonString() == variant.Version);
+                original["type"]?.ToString() == variant.Protocol && (variant.Version is null || original["version"]?.ToJsonString(TunnelTree.Core.TunnelTreeJson.Compact) == variant.Version);
             _draft = new ConnectionEditDraft(_model, variant, matches ? original : null);
             _drafts.Add(variant.Id, _draft);
         }

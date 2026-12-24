@@ -20,3 +20,18 @@ jobs:
         run: ./scripts/Setup-SingBox.ps1
       - run: dotnet run --project tests/TunnelTree.Schema.Tests -c Debug --no-build
       - run: dotnet run --project tests/TunnelTree.Schema.Tests -c Release --no-build
+  native-aot:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.405'
+      - shell: pwsh
+        run: ./scripts/Publish-NativeAot.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TunnelTree-NativeAOT-win-x64
+          path: artifacts/publish/native-aot/win-x64/
+          if-no-files-found: error

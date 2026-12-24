@@ -20,7 +20,7 @@ public static class AtomicJsonFile
         {
             using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                byte[] bytes = Encoding.UTF8.GetBytes(document.ToJsonString(new JsonSerializerOptions(JsonSerializerOptions.Default) { WriteIndented = true }));
+                byte[] bytes = Encoding.UTF8.GetBytes(document.ToJsonString(TunnelTree.Core.TunnelTreeJson.Indented));
                 stream.Write(bytes);
                 stream.Flush(flushToDisk: true);
             }

@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="TunnelTree.App.Views.TextPromptWindow"
+        xmlns:vm="using:TunnelTree.App.Views"
+        x:Class="TunnelTree.App.Views.TextPromptWindow" x:DataType="vm:TextPromptViewModel"
         Title="{Binding Title}"
         Width="420" Height="160"
         WindowStartupLocation="CenterOwner">

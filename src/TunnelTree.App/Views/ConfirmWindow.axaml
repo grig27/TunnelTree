@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="TunnelTree.App.Views.ConfirmWindow"
+        xmlns:vm="using:TunnelTree.App.Views"
+        x:Class="TunnelTree.App.Views.ConfirmWindow" x:DataType="vm:ConfirmViewModel"
         Title="{Binding Title}"
         Width="360" Height="140"
         WindowStartupLocation="CenterOwner">

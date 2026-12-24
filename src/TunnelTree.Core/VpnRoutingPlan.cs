@@ -32,7 +32,6 @@ public sealed class VpnRoutingPlan
     public const string NodePrefix = "node:";
     public static IReadOnlyList<string> Kinds { get; } = Array.AsReadOnly(new[]
         { "ip_cidr", "domain", "domain_suffix", "process_name", "process_path" });
-    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
     public string FinalTarget { get; }
     public IReadOnlyList<VpnRouteGroup> Groups { get; }
 
@@ -87,7 +86,7 @@ public sealed class VpnRoutingPlan
                 _ => true
             }));
 
-    internal JsonObject WriteJson() => JsonSerializer.SerializeToNode(this, Options)!.AsObject();
+    internal JsonObject WriteJson() => JsonSerializer.SerializeToNode(this, TunnelTreeJsonContext.Default.VpnRoutingPlan)!.AsObject();
 
     internal static VpnRoutingPlan? Read(JsonObject profile, List<VpnProfileValidationError> errors)
     {
@@ -105,7 +104,7 @@ public sealed class VpnRoutingPlan
                     if (item is not JsonObject r || new[] { "kind", "values", "target", "priority", "enabled" }.Any(k => r[k] is not JsonValue))
                         throw new JsonException();
             }
-            return value.Deserialize<VpnRoutingPlan>(Options) ?? throw new JsonException();
+            return value.Deserialize(TunnelTreeJsonContext.Default.VpnRoutingPlan) ?? throw new JsonException();
         }
         catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
         {

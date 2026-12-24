@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TunnelTree.App.ViewModels"
+        xmlns:core="using:TunnelTree.Core"
         x:Class="TunnelTree.App.Views.MainWindow" x:DataType="vm:MainViewModel"
         Icon="/Assets/avalonia-logo.ico" Title="TunnelTree" Width="1100" Height="720" MinWidth="760" MinHeight="520">
     <DockPanel>
@@ -25,7 +26,7 @@
                     </StackPanel>
                     <TreeView ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedTreeItem}" Margin="0,8,0,0">
                         <TreeView.ItemTemplate>
-                            <TreeDataTemplate ItemsSource="{Binding Children}">
+                            <TreeDataTemplate x:DataType="vm:ProfileTreeItem" ItemsSource="{Binding Children}">
                                 <StackPanel Spacing="2" ToolTip.Tip="{Binding TrafficStatus}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
@@ -50,7 +51,7 @@
                     </StackPanel>
                     <ListBox ItemsSource="{Binding Connections}" SelectedItem="{Binding SelectedConnection}" Margin="0,8,0,0">
                         <ListBox.ItemTemplate>
-                            <DataTemplate><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{Binding Name}"/><TextBlock Text="{Binding Section}" Opacity=".6"/></StackPanel></DataTemplate>
+                            <DataTemplate x:DataType="core:VpnConnection"><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{Binding Name}"/><TextBlock Text="{Binding Section}" Opacity=".6"/></StackPanel></DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
                 </DockPanel>
@@ -100,7 +101,7 @@
                         <ListBox Grid.Row="1" x:Name="LogBox" FontFamily="Consolas" FontSize="12"
                                  ScrollViewer.HorizontalScrollBarVisibility="Auto">
                             <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
-                            <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="NoWrap"/></DataTemplate></ListBox.ItemTemplate>
+                            <ListBox.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" TextWrapping="NoWrap"/></DataTemplate></ListBox.ItemTemplate>
                         </ListBox>
                     </Grid>
                 </TabItem>

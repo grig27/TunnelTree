@@ -22,11 +22,7 @@ public partial class SchemaInspectorWindow : Window
     private SchemaEditorModel? _model;
     private SchemaPresentationCatalog? _catalog;
     private bool _changing;
-    private static readonly JsonSerializerOptions PreviewOptions = new(JsonSerializerOptions.Default)
-    {
-        WriteIndented = true,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-    };
+    private static readonly JsonSerializerOptions PreviewOptions = TunnelTree.Core.TunnelTreeJson.Readable;
 
     public SchemaInspectorWindow()
     {

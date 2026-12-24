@@ -158,11 +158,11 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
                     session.Api = AllocateApi(config);
                     session.Api.Apply(config);
                 }
-                configJson = config.ToJsonString();
+                configJson = config.ToJsonString(TunnelTree.Core.TunnelTreeJson.Compact);
                 session.Redact = SingBoxDiagnostics.CreateLogRedactor(config);
             }
             session.Traffic = new SingBoxTrafficAccumulator(config);
-            session.RuntimeJson = SingBoxDiagnostics.Redact(config)!.ToJsonString(new JsonSerializerOptions(JsonSerializerOptions.Default) { WriteIndented = true });
+            session.RuntimeJson = SingBoxDiagnostics.Redact(config)!.ToJsonString(TunnelTree.Core.TunnelTreeJson.Indented);
             enginePath = Path.GetFullPath(enginePath);
             if (!File.Exists(enginePath)) throw new FileNotFoundException("sing-box executable was not found.", enginePath);
             session.EnginePath = enginePath;
