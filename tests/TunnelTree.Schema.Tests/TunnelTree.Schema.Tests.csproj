@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/TunnelTree.App/Diagnostics/NativeAotCheck.cs" Link="NativeAotCheck.cs" />
+    <Compile Include="../../src/TunnelTree.App/Diagnostics/ApplicationJournal.cs" Link="ApplicationJournal.cs" />
+    <Compile Include="../../src/TunnelTree.App/SingBoxEngineLocator.cs" Link="SingBoxEngineLocator.cs" />
     <Compile Include="../../src/TunnelTree.App/Services/SingBoxSchemaProvider.cs" Link="SingBoxSchemaProvider.cs" />
     <Compile Include="../../src/TunnelTree.App/Models/SchemaEditorModel.cs" Link="SchemaEditorModel.cs" />
     <Compile Include="../../src/TunnelTree.App/Models/ConnectionEditDraft.cs" Link="ConnectionEditDraft.cs" />

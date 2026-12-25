@@ -27,6 +27,7 @@ internal static class NativeAotCheck
                 return 11;
 
             if (!CheckSettingsRoundTrip()) return 14;
+            if (!CheckApplicationIdentity()) return 15;
 
             using var schema = SingBoxSchemaProvider.LoadBundled();
             if (!schema.RootElement.TryGetProperty("$defs", out _)) return 12;
@@ -37,6 +38,15 @@ internal static class NativeAotCheck
             Console.Error.WriteLine(ex);
             return 13;
         }
+    }
+
+    internal static bool CheckApplicationIdentity()
+    {
+        // This runs inside the published native executable, not just managed tests.
+        var identity = ApplicationJournal.BuildIdentity();
+        return identity.StartsWith("TunnelTree ", StringComparison.Ordinal) &&
+            !identity.StartsWith("TunnelTree unknown;", StringComparison.Ordinal) &&
+            identity.Contains($"dynamic code={RuntimeFeature.IsDynamicCodeSupported}", StringComparison.Ordinal);
     }
 
     internal static bool CheckSettingsRoundTrip()

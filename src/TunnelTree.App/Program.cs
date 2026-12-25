@@ -1,6 +1,7 @@
 ﻿using Avalonia;
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.CompilerServices;
 using TunnelTree.App.Diagnostics;
 
@@ -18,8 +19,24 @@ sealed class Program
         if (args.Length == 1 && args[0] == "--native-aot-check")
             return Diagnostics.NativeAotCheck.Run();
         StartupTrace.Begin(entered, DateTimeOffset.UtcNow);
-        RunAvalonia(args);
-        return 0;
+        ApplicationJournal.Start(Path.Combine(AppContext.BaseDirectory, "data", "logs"));
+        try
+        {
+            RunAvalonia(args);
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            ApplicationJournal.Current.Failure("Unhandled application error", ex);
+            throw;
+        }
+        finally
+        {
+            ApplicationJournal.Current.Write("app", "Application exiting.");
+            // The UI lifetime has ended. Give the background file writer a bounded drain time.
+            try { ApplicationJournal.Current.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3)); }
+            catch { }
+        }
     }
 
     // Keep Avalonia initialization out of Main's own JIT compilation.

@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Threading;
 using TunnelTree.App.ViewModels;
+using TunnelTree.App.Diagnostics;
 using TunnelTree.App.Models;
 
 namespace TunnelTree.App.Views;
@@ -18,25 +19,71 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _logTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
     private string? _logProfile;
     private long _logRevision = -1;
+    private long _applicationLogRevision = -1;
 
     public MainWindow()
     {
         InitializeComponent();
         DataContext = new MainViewModel();
         Closing += OnClosing;
-        _logTimer.Tick += (_, _) => RefreshLog();
+        _logTimer.Tick += (_, _) => RefreshVisibleLog();
         Opened += (_, _) => { RefreshLog(true); _logTimer.Start(); };
         Closed += (_, _) => _logTimer.Stop();
         // SelectionChanged bubbles from nested selectors. Only a genuine tab switch may refresh this view.
         BottomTabs.SelectionChanged += (_, e) =>
         {
-            if (ReferenceEquals(e.Source, BottomTabs) && BottomTabs.SelectedItem == LogTab) RefreshLog();
+            if (ReferenceEquals(e.Source, BottomTabs)) RefreshVisibleLog();
         };
         FollowLog.IsCheckedChanged += (_, _) => { if (FollowLog.IsChecked == true) RefreshLog(true); };
         // Freeze the text BEFORE the TextBox processes mouse selection, keyboard selection or scrolling.
         LogBox.AddHandler(InputElement.PointerPressedEvent, (_, _) => PauseLog(), RoutingStrategies.Tunnel, handledEventsToo: true);
         LogBox.AddHandler(InputElement.PointerWheelChangedEvent, (_, _) => PauseLog(), RoutingStrategies.Tunnel, handledEventsToo: true);
         LogBox.AddHandler(InputElement.KeyDownEvent, (_, _) => PauseLog(), RoutingStrategies.Tunnel, handledEventsToo: true);
+        FollowApplicationLog.IsCheckedChanged += (_, _) => { if (FollowApplicationLog.IsChecked == true) RefreshApplicationLog(true); };
+        ApplicationLogBox.AddHandler(InputElement.PointerPressedEvent, (_, _) => PauseApplicationLog(), RoutingStrategies.Tunnel, handledEventsToo: true);
+        ApplicationLogBox.AddHandler(InputElement.PointerWheelChangedEvent, (_, _) => PauseApplicationLog(), RoutingStrategies.Tunnel, handledEventsToo: true);
+        ApplicationLogBox.AddHandler(InputElement.KeyDownEvent, (_, _) => PauseApplicationLog(), RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    private void RefreshVisibleLog()
+    {
+        if (BottomTabs.SelectedItem == ApplicationLogTab) RefreshApplicationLog();
+        else RefreshLog();
+    }
+
+    private void PauseApplicationLog() => FollowApplicationLog.IsChecked = false;
+
+    private void RefreshApplicationLog(bool force = false)
+    {
+        if (BottomTabs.SelectedItem != ApplicationLogTab) return;
+        if (!force && ApplicationLogBox.SelectionStart != ApplicationLogBox.SelectionEnd) PauseApplicationLog();
+        if (!force && FollowApplicationLog.IsChecked != true) return;
+        var snapshot = ApplicationJournal.Current.Read(_applicationLogRevision);
+        if (snapshot is not null)
+        {
+            _applicationLogRevision = snapshot.Revision;
+            string text = ProfileLogPreview.Format(snapshot.Lines);
+            if (ApplicationLogBox.Text != text) ApplicationLogBox.Text = text;
+        }
+        if (FollowApplicationLog.IsChecked == true && (force || snapshot is not null))
+        {
+            int end = ApplicationLogBox.Text?.Length ?? 0;
+            ApplicationLogBox.SelectionStart = ApplicationLogBox.SelectionEnd = ApplicationLogBox.CaretIndex = end;
+        }
+    }
+
+    private async void OnCopyApplicationLog(object? sender, RoutedEventArgs e)
+    {
+        if (Clipboard is null) return;
+        try { await Clipboard.SetTextAsync(ApplicationJournal.Current.Text()); }
+        catch (Exception ex) { ApplicationJournal.Current.Failure("Copy application log", ex); }
+    }
+
+    private async void OnCopyApplicationLogPath(object? sender, RoutedEventArgs e)
+    {
+        if (Clipboard is null || ApplicationJournal.Current.FilePath is not string path) return;
+        try { await Clipboard.SetTextAsync(path); }
+        catch (Exception ex) { ApplicationJournal.Current.Failure("Copy application log path", ex); }
     }
 
     private void PauseLog() => FollowLog.IsChecked = false;

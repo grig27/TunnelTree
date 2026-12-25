@@ -10,6 +10,7 @@ using Avalonia.VisualTree;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using TunnelTree.App.ViewModels;
+using TunnelTree.App.Diagnostics;
 using TunnelTree.App.Views;
 using TunnelTree.Core;
 using TTApp=TunnelTree.App.App;
@@ -29,6 +30,7 @@ internal static class Program
         Directory.CreateDirectory(folder);
         try
         {
+            ApplicationJournal.Start(Path.Combine(folder, "logs"));
             var connection=new VpnConnection("conn","Synthetic","outbounds",new JsonObject{["type"]="direct"});
             var p=new VpnProfile("test","Test",[new VpnNode("node","conn")]);
             var q=new VpnProfile("other","Other",[new VpnNode("node2","conn")]);
@@ -104,6 +106,39 @@ internal static class Program
             WaitFor(()=>diagLog.Text?.Contains("new diagnostic marker")==true,"Explicit diagnostics refresh still works");
             diagnostics.Close();
 
+            // Application log is global and has its own independent selection and follow state.
+            ApplicationJournal.Current.Write("test", "application marker");
+            tabs.SelectedItem = window.FindControl<TabItem>("ApplicationLogTab");
+            var appLog = window.FindControl<TextBox>("ApplicationLogBox")!;
+            var appLive = window.FindControl<CheckBox>("FollowApplicationLog")!;
+            Pump(100);
+            Check(appLog.Text?.Contains("application marker") == true && !appLog.Text.Contains("diagnostic marker") &&
+                appLog.Text.Contains("Settings loaded"), "Application tab displays global startup and engine selection, not profile output");
+            Point ap = appLog.TranslatePoint(new Point(18,18), window)!.Value;
+            window.MouseDown(ap, MouseButton.Left, RawInputModifiers.None);
+            window.MouseMove(ap + new Vector(160,0), RawInputModifiers.LeftMouseButton);
+            window.MouseUp(ap + new Vector(160,0), MouseButton.Left, RawInputModifiers.None);
+            Pump(100);
+            Check(appLive.IsChecked == false && !string.IsNullOrEmpty(appLog.SelectedText), "Application log selection pauses its own follow state");
+            string? appText = appLog.Text;
+            string appSelection = appLog.SelectedText;
+            ApplicationJournal.Current.Write("test", "app later marker");
+            vm.SelectedTreeItem = vm.Profiles.Single(item => item.Profile.Id == q.Id);
+            Pump(650);
+            Check(appLog.Text == appText && appLog.SelectedText == appSelection,
+                "Application log selection survives timer and profile change");
+            appLive.IsChecked = true;
+            Pump(100);
+            Check(appLog.Text?.Contains("app later marker") == true, "Application log resumes independently");
+            window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Copy app log"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(100);
+            Check(window.Clipboard!.TryGetTextAsync().GetAwaiter().GetResult() == ApplicationJournal.Current.Text(), "Copy application log delivers full retained history");
+            window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Copy path"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(100);
+            Check(window.Clipboard!.TryGetTextAsync().GetAwaiter().GetResult() == ApplicationJournal.Current.FilePath, "Copy path gives the actual file");
+
             void WaitFor(Func<bool> done,string name)
             {
                 var timer=System.Diagnostics.Stopwatch.StartNew();
@@ -114,6 +149,7 @@ internal static class Program
         }
         finally
         {
+            ApplicationJournal.Current.DisposeAsync().AsTask().GetAwaiter().GetResult();
             Directory.Delete(folder, recursive: true);
         }
     }

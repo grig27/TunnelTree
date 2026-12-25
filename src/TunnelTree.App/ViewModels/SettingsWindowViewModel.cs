@@ -10,6 +10,7 @@ using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TunnelTree.App.Views;
+using TunnelTree.App.Diagnostics;
 using TunnelTree.Core;
 
 namespace TunnelTree.App.ViewModels;
@@ -142,7 +143,9 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
     {
         try
         {
-            var path = SingBoxEngineLocator.Resolve(new ApplicationSettings(StorageDirectory, singBoxPath: SingBoxPath));
+            var location = SingBoxEngineLocator.Locate(new ApplicationSettings(StorageDirectory, singBoxPath: SingBoxPath));
+            ApplicationJournal.Current.Engine("Detect version", location);
+            var path = location.Path;
             if (path is null || !File.Exists(path)) { SingBoxVersion = "sing-box not found"; return; }
             var info = new ProcessStartInfo { FileName = path, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
             info.ArgumentList.Add("version");
@@ -153,8 +156,12 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
             try { await process.WaitForExitAsync(timeout.Token); await Task.WhenAll(output, error).WaitAsync(timeout.Token); }
             catch (OperationCanceledException) { if (!process.HasExited) process.Kill(entireProcessTree: true); throw new TimeoutException("Version detection timed out."); }
             SingBoxVersion = process.ExitCode == 0 ? (await output).Trim() : (await error).Trim();
+            var firstLine = SingBoxVersion.Split('\n', 2)[0].Trim();
+            // The known version header is sufficient; do not persist arbitrary command output.
+            ApplicationJournal.Current.Write("engine", $"Version command exit={process.ExitCode}" +
+                (process.ExitCode == 0 && firstLine.StartsWith("sing-box version ", StringComparison.Ordinal) ? $"; {firstLine}" : ""));
         }
-        catch (Exception ex) { SingBoxVersion = ex.Message; }
+        catch (Exception ex) { SingBoxVersion = ex.Message; ApplicationJournal.Current.Failure("Detect engine version", ex); }
     }
 
     [RelayCommand]

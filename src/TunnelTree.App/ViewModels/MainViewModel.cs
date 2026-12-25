@@ -17,6 +17,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TunnelTree.App.Services;
+using TunnelTree.App.Diagnostics;
 using TunnelTree.App.Models;
 using TunnelTree.App.Views;
 using TunnelTree.Core;
@@ -138,18 +139,31 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public MainViewModel()
     {
-        _processManager.StateChanged += (_, info) => Dispatcher.UIThread.Post(() =>
+        _processManager.StateChanged += (_, info) =>
         {
-            var current = _processManager.GetState(info.ProfileId);
-            if (!Active(current)) _ports.Remove(info.ProfileId);
-            if (_traffic.TryGetValue(info.ProfileId, out var previous) &&
-                (current.State == SingBoxProcessState.Starting || current.StartedAtUtc != previous.StartedAtUtc))
-                _traffic.Remove(info.ProfileId);
-            _trafficErrors.Remove(info.ProfileId);
-            RefreshProfileRuntime(info.ProfileId, current);
-        });
+            ApplicationJournal.Current.Write("session", $"Profile={info.ProfileId}; mode={info.Mode}; state={info.State}; PID={info.ProcessId?.ToString() ?? "-"}; exit={info.ExitCode?.ToString() ?? "-"}");
+            Dispatcher.UIThread.Post(() =>
+            {
+                var current = _processManager.GetState(info.ProfileId);
+                if (!Active(current)) _ports.Remove(info.ProfileId);
+                if (_traffic.TryGetValue(info.ProfileId, out var previous) &&
+                    (current.State == SingBoxProcessState.Starting || current.StartedAtUtc != previous.StartedAtUtc))
+                    _traffic.Remove(info.ProfileId);
+                _trafficErrors.Remove(info.ProfileId);
+                RefreshProfileRuntime(info.ProfileId, current);
+            });
+        };
         // The pipe reader writes directly to a bounded, thread-safe buffer; no per-line UI work.
-        _processManager.LogReceived += (_, e) => AppendLog(e.ProfileId, e.Stream, e.Line);
+        _processManager.LogReceived += (_, e) =>
+        {
+            AppendLog(e.ProfileId, e.Stream, e.Line);
+            // Preserve the detailed per-profile log. Only the manager's numeric check status
+            // belongs in the application journal; never duplicate the engine's output.
+            if (e.Stream == "check" && e.Line.StartsWith("ExitCode=", StringComparison.Ordinal) &&
+                int.TryParse(e.Line.AsSpan(9), out int exit))
+                ApplicationJournal.Current.Write("check", $"Profile={e.ProfileId}; exit={exit}");
+        };
+        ApplicationJournal.Current.Write("app", $"Settings: {_settingsPath}; TUN privileges={_hasTunPrivileges}");
         _rebuilding = true;
         try
         {
@@ -173,8 +187,14 @@ public sealed partial class MainViewModel : ViewModelBase
             _loaded = true;
             Status = warning ?? $"Data: {path}";
             ApplyTheme();
+            ApplicationJournal.Current.Write("storage", $"Loaded catalog: {path}; profiles={_configuration.Profiles.Count}; connections={_configuration.Connections.Count}; mode={SelectedMode}; warning={warning is not null}");
+            LogEngineSelection("Settings loaded");
         }
-        catch (Exception ex) { Status = "Data loading failed; editing disabled to protect existing files. " + ex.Message; }
+        catch (Exception ex)
+        {
+            Status = "Data loading failed; editing disabled to protect existing files. " + ex.Message;
+            ApplicationJournal.Current.Failure("Load settings/catalog", ex);
+        }
         Rebuild();
         _trafficTimer.Tick += async (_, _) => await RefreshTrafficAsync();
         _trafficTimer.Start();
@@ -207,10 +227,12 @@ public sealed partial class MainViewModel : ViewModelBase
             _ports.Clear(); _previews.Clear(); _checks.Clear();
             ApplyTheme();
             Status = $"Settings saved. Data: {newPath}";
+            ApplicationJournal.Current.Write("storage", $"Settings saved; catalog={newPath}");
+            LogEngineSelection("Settings saved");
             RefreshState();
             return true;
         }
-        catch (Exception ex) { error = ex.Message; return false; }
+        catch (Exception ex) { error = ex.Message; ApplicationJournal.Current.Failure("Save settings", ex); return false; }
     }
 
     private bool Commit(TunnelTreeConfiguration updated, string? profileId = null, string? nodeId = null, string? connectionId = null)
@@ -225,10 +247,11 @@ public sealed partial class MainViewModel : ViewModelBase
             foreach (var id in _trafficErrors.Keys.Where(id => !ids.Contains(id)).ToArray()) _trafficErrors.Remove(id);
             _previews.Clear(); _checks.Clear();
             Status = "Saved.";
+            ApplicationJournal.Current.Write("storage", $"Catalog saved; profiles={updated.Profiles.Count}; connections={updated.Connections.Count}");
             Rebuild(profileId, nodeId, connectionId);
             return true;
         }
-        catch (Exception ex) { Status = "Save failed: " + ex.Message; return false; }
+        catch (Exception ex) { Status = "Save failed: " + ex.Message; ApplicationJournal.Current.Failure("Save catalog", ex); return false; }
     }
 
     private void Rebuild(string? profileId = null, string? nodeId = null, string? connectionId = null)
@@ -543,12 +566,40 @@ public sealed partial class MainViewModel : ViewModelBase
     private JsonObject Build(VpnProfile profile, int port, SingBoxRuntimeMode mode) =>
         SingBoxRuntimePolicy.BuildRuntime(profile, _index.Connections, _settings.BaseSettings, port, mode);
 
+    private void LogEngineSelection(string operation)
+    {
+        try { ApplicationJournal.Current.Engine(operation, SingBoxEngineLocator.Locate(_settings)); }
+        catch (Exception ex) { ApplicationJournal.Current.Failure("Resolve engine path", ex); }
+    }
+
+    private string ResolveEngineForOperation(string operation)
+    {
+        var location = SingBoxEngineLocator.Locate(_settings);
+        ApplicationJournal.Current.Engine(operation, location);
+        return location.Path ?? throw new InvalidOperationException("Select sing-box in Settings.");
+    }
+
+    private static void LogConfiguration(string operation, VpnProfile profile, SingBoxRuntimeMode mode, JsonObject config)
+    {
+        var final = config["route"]?["final"]?.ToString() ?? "-";
+        var dns = (config["dns"]?["servers"] as JsonArray)?.OfType<JsonObject>()
+            .FirstOrDefault(server => server["tag"]?.ToString() == "tt-dns-tunnel");
+        string dnsExit = dns is null ? "n/a" : dns["detour"]?.ToString() ?? "direct (no detour)";
+        ApplicationJournal.Current.Write("config", $"{operation}; profile={profile.Id}; mode={mode}; final={final}; primary DNS exit={dnsExit}");
+    }
+
     [RelayCommand(CanExecute = nameof(CanGenerate))]
     private void GenerateConfig()
     {
         if (SelectedProfile is not { } p) return;
-        try { _previews[p.Id] = SingBoxDiagnostics.Redact(Build(p, GetPort(p.Id), ModeFor(p)))!.ToJsonString(PreviewOptions); }
-        catch (Exception e) { _previews[p.Id] = "Error: " + e.Message; }
+        try
+        {
+            var mode = ModeFor(p);
+            var config = Build(p, GetPort(p.Id), mode);
+            _previews[p.Id] = SingBoxDiagnostics.Redact(config)!.ToJsonString(PreviewOptions);
+            LogConfiguration("Generate", p, mode, config);
+        }
+        catch (Exception e) { _previews[p.Id] = "Error: " + e.Message; ApplicationJournal.Current.Failure("Generate config", e); }
         RefreshSelectedRuntime();
     }
 
@@ -560,12 +611,14 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             var mode = ModeFor(p);
             var config = Build(p, GetPort(p.Id), mode);
-            var engine = SingBoxEngineLocator.Resolve(_settings) ?? throw new InvalidOperationException("Select sing-box in Settings.");
+            var engine = ResolveEngineForOperation("Check configuration");
+            LogConfiguration("Check", p, mode, config);
             var check = await _processManager.CheckAsync(engine, config.ToJsonString(TunnelTree.Core.TunnelTreeJson.Compact), mode: mode);
             _checks[p.Id] = $"ExitCode={check.ExitCode}\n{check.Output}\n{check.Error}";
             AppendLog(p.Id, "check", _checks[p.Id]);
+            ApplicationJournal.Current.Write("check", $"Manual check; profile={p.Id}; exit={check.ExitCode}");
         }
-        catch (Exception ex) { _checks[p.Id] = "Check failed: " + ex.Message; AppendLog(p.Id, "check", _checks[p.Id]); }
+        catch (Exception ex) { _checks[p.Id] = "Check failed: " + ex.Message; AppendLog(p.Id, "check", _checks[p.Id]); ApplicationJournal.Current.Failure("Check config", ex); }
         RefreshSelectedRuntime();
     }
 
@@ -575,7 +628,7 @@ public sealed partial class MainViewModel : ViewModelBase
         if (SelectedProfile is not { } p) return;
         try
         {
-            var engine = SingBoxEngineLocator.Resolve(_settings) ?? throw new InvalidOperationException("Select sing-box in Settings.");
+            var engine = ResolveEngineForOperation("Connect");
             var mode = SelectedMode;
             if (mode == SingBoxRuntimeMode.Tun)
             {
@@ -591,10 +644,11 @@ public sealed partial class MainViewModel : ViewModelBase
             var config = Build(p, port, mode);
             _ports[p.Id] = port;
             _previews[p.Id] = SingBoxDiagnostics.Redact(config)!.ToJsonString(PreviewOptions);
+            LogConfiguration("Connect", p, mode, config);
             AppendLog(p.Id, "manager", $"Starting {mode} with loopback port {port}. Windows system proxy is disabled.");
             await _processManager.StartAsync(p.Id, engine, config.ToJsonString(TunnelTree.Core.TunnelTreeJson.Compact), mode: mode, enableDiagnostics: true);
         }
-        catch (Exception ex) { Status = "Connect: " + ex.Message; AppendLog(p.Id, "manager", Status); }
+        catch (Exception ex) { Status = "Connect: " + ex.Message; AppendLog(p.Id, "manager", Status); ApplicationJournal.Current.Failure("Connect", ex); }
         RefreshProfileRuntime(p.Id);
     }
 
@@ -602,13 +656,18 @@ public sealed partial class MainViewModel : ViewModelBase
     private async Task DisconnectAsync()
     {
         if (SelectedProfile is not { } p) return;
-        try { await _processManager.StopAsync(p.Id); }
-        catch (Exception ex) { AppendLog(p.Id, "manager", "Stop failed: " + ex.Message); }
+        try
+        {
+            ApplicationJournal.Current.Write("session", $"Disconnect requested; profile={p.Id}");
+            await _processManager.StopAsync(p.Id);
+        }
+        catch (Exception ex) { AppendLog(p.Id, "manager", "Stop failed: " + ex.Message); ApplicationJournal.Current.Failure("Disconnect", ex); }
         RefreshProfileRuntime(p.Id);
     }
 
     private void AppendLog(string id, string stream, string line) => _logs.Append(id, stream, line);
     public ProfileLogSnapshot? ReadLog(string? id, long revision = -1) => _logs.Read(id, revision);
+    public string ApplicationLogPath => ApplicationJournal.Current.FilePath ?? "In-memory log only";
 
     [RelayCommand]
     private void ClearLog() { if (SelectedProfile is { } p) _logs.Clear(p.Id); }
@@ -708,7 +767,8 @@ public sealed partial class MainViewModel : ViewModelBase
         _trafficLifetime.Cancel();
         RefreshState();
         try { await _processManager.DisposeAsync(); }
-        catch { _closing = false; RefreshState(); throw; }
+        catch (Exception ex) { ApplicationJournal.Current.Failure("Shutdown owned sessions", ex); _closing = false; RefreshState(); throw; }
+        ApplicationJournal.Current.Write("app", "Owned sessions stopped.");
     }
 
     [RelayCommand] private static void Exit() => Owner?.Close();

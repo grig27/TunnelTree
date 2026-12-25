@@ -103,6 +103,19 @@
                                  ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
                     </Grid>
                 </TabItem>
+                <TabItem Header="Application log" x:Name="ApplicationLogTab">
+                    <Grid RowDefinitions="Auto,*">
+                        <DockPanel Margin="0,4,0,4">
+                            <Button DockPanel.Dock="Right" Content="Copy path" Click="OnCopyApplicationLogPath" ToolTip.Tip="Copy the application log file path."/>
+                            <Button DockPanel.Dock="Right" Content="Copy app log" Click="OnCopyApplicationLog" Margin="4,0" ToolTip.Tip="Copy the recent application log from memory. The file retains the longer history."/>
+                            <CheckBox x:Name="FollowApplicationLog" DockPanel.Dock="Right" Content="Live / follow" IsChecked="True" Margin="8,0" ToolTip.Tip="Click or scroll to pause selection; check again to resume. File logging continues."/>
+                            <TextBlock Text="{Binding ApplicationLogPath}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding ApplicationLogPath}"/>
+                        </DockPanel>
+                        <TextBox Grid.Row="1" x:Name="ApplicationLogBox" FontFamily="Consolas" FontSize="12"
+                                 IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                    </Grid>
+                </TabItem>
                 <TabItem Header="Node settings">
                     <Grid RowDefinitions="Auto,*">
                         <DockPanel Margin="0,4,0,4">
