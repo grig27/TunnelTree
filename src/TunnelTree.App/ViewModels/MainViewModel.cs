@@ -18,6 +18,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TunnelTree.App.Services;
 using TunnelTree.App.Diagnostics;
+using TunnelTree.App.Localization;
 using TunnelTree.App.Models;
 using TunnelTree.App.Views;
 using TunnelTree.Core;
@@ -33,7 +34,7 @@ public sealed class ProfileTreeItem : ObservableObject
     public string Detail { get => _detail; set => SetProperty(ref _detail, value); }
     private string _trafficTotal = "";
     private string _trafficRate = "";
-    private string _trafficStatus = "Traffic is not available until a session starts.";
+    private string _trafficStatus = LocalizationService.Get("Status_TrafficUnavailableUntilStart");
     public string TrafficTotal { get => _trafficTotal; set => SetProperty(ref _trafficTotal, value); }
     public string TrafficRate { get => _trafficRate; set => SetProperty(ref _trafficRate, value); }
     public string TrafficStatus { get => _trafficStatus; set => SetProperty(ref _trafficStatus, value); }
@@ -44,10 +45,10 @@ public sealed class ProfileTreeItem : ObservableObject
     {
         Profile = profile;
         Node = node;
-        if (node is null) { Name = profile.Name; Detail = "Profile"; }
+        if (node is null) { Name = profile.Name; Detail = LocalizationService.Get("Common_Profile"); }
         else if (node.ConnectionId is string id && catalog.TryGetValue(id, out var connection))
         { Name = connection.Name; Detail = connection.Protocol; TrafficTag = SingBoxConfigBuilder.GetNodeTag(node.Id, id); }
-        else { Name = "Missing connection"; Detail = node.ConnectionId ?? ""; }
+        else { Name = LocalizationService.Get("Status_MissingConnection"); Detail = node.ConnectionId ?? ""; }
         Children = (node?.Children ?? profile.RootNodes).Select(n => new ProfileTreeItem(profile, n, catalog)).ToArray();
     }
 }
@@ -82,10 +83,11 @@ public sealed partial class MainViewModel : ViewModelBase
     public ObservableCollection<ProfileTreeItem> Profiles { get; } = new();
     public ObservableCollection<VpnConnection> Connections { get; } = new();
     public ApplicationSettings Settings => _settings;
+    internal event EventHandler? TrayStatusChanged;
     public MainCommandState Actions { get; private set; } = null!;
     public bool CanChangeSettings => Actions?.Settings.Enabled == true;
     public bool CanChangeDnsStrategy => CanEditProfile;
-    public IReadOnlyList<string> DnsStrategyOptions { get; } =
+    public IReadOnlyList<string> DnsStrategyOptions =>
     [
         DnsStrategyDisplay.Default,
         DnsStrategyDisplay.PreferIpv4,
@@ -110,8 +112,8 @@ public sealed partial class MainViewModel : ViewModelBase
     [ObservableProperty] private string _nodeSettingsTitle = "";
     [ObservableProperty] private bool _showNodeSecrets;
     public string ModeHint => SelectedMode == SingBoxRuntimeMode.Tun
-        ? (_hasTunPrivileges ? "TUN: one session, multiple routed branches." : "TUN: run TunnelTree as administrator.")
-        : "Proxy: per-profile loopback listener.";
+        ? (_hasTunPrivileges ? LocalizationService.Get("ModeHint_TunReady") : LocalizationService.Get("ModeHint_TunAdmin"))
+        : LocalizationService.Get("ModeHint_Proxy");
     private VpnConnection? SelectedNodeConnection => SelectedTreeItem?.Node?.ConnectionId is string id
         ? _index.Connections.GetValueOrDefault(id) : null;
     private VpnConnection? InspectedConnection => SelectedTreeItem?.Node is not null ? SelectedNodeConnection : SelectedConnection;
@@ -119,31 +121,31 @@ public sealed partial class MainViewModel : ViewModelBase
     [ObservableProperty] private ProfileTreeItem? _selectedTreeItem;
     [ObservableProperty] private VpnConnection? _selectedConnection;
     [ObservableProperty] private string _status = "";
-    [ObservableProperty] private string _processStateText = "Stopped";
+    [ObservableProperty] private string _processStateText = LocalizationService.Get("Common_Stopped");
     [ObservableProperty] private string _generatedConfigPreview = "";
     [ObservableProperty] private string _checkConfigResult = "";
 
-    public string SelectedProfileName => SelectedTreeItem?.Profile.Name ?? "No profile selected";
+    public string SelectedProfileName => SelectedTreeItem?.Profile.Name ?? LocalizationService.Get("Status_NoProfile");
     public string SelectedNodeName => SelectedTreeItem?.Node is null ? "" : SelectedTreeItem.Name;
     public string SelectedRoutingSummary
     {
         get
         {
             if (SelectedProfile is not { } p) return "";
-            if (p.Routing is not { } plan) return "Routing: automatic single leaf. Set explicit routes for multiple branches.";
+            if (p.Routing is not { } plan) return LocalizationService.Get("Status_RoutingAutomatic");
             if (SelectedTreeItem?.Node is not { } node)
-                return $"Routing: {plan.Groups.Count} groups, {plan.OrderedRules().Count()} enabled rules.";
+                return LocalizationService.Format("Status_RoutingSummary", plan.Groups.Count, plan.OrderedRules().Count());
             string target = VpnRoutingPlan.NodeTarget(node.Id);
             var rules = plan.Groups.OrderBy(g => g.Priority).SelectMany(g => g.Rules.OrderBy(r => r.Priority)
                 .Where(r => r.Target == target).Select(r =>
                     $"{g.Priority}/{r.Priority}  {r.Kind}: {r.Values.Replace("\r","").Replace("\n",", ")}" +
-                    (!g.Enabled || !r.Enabled ? " (disabled)" : ""))).ToArray();
-            return (plan.FinalTarget == target ? "Default exit. " : "") +
-                (rules.Length == 0 ? "No explicit rules for this node." : string.Join("\n", rules));
+                    (!g.Enabled || !r.Enabled ? LocalizationService.Get("Status_RuleDisabled") : ""))).ToArray();
+            return (plan.FinalTarget == target ? LocalizationService.Get("Status_DefaultExit") : "") +
+                (rules.Length == 0 ? LocalizationService.Get("Status_NoNodeRules") : string.Join("\n", rules));
         }
     }
     public string ProxyAddress => SelectedTreeItem is { } item && _ports.TryGetValue(item.Profile.Id, out int port)
-        ? $"{_settings.BaseSettings.LocalProxy?.Type.ToString() ?? "Mixed"} {_settings.BaseSettings.LocalProxy?.ListenAddress ?? "127.0.0.1"}:{port}" : "Assigned on connect";
+        ? $"{_settings.BaseSettings.LocalProxy?.Type.ToString() ?? "Mixed"} {_settings.BaseSettings.LocalProxy?.ListenAddress ?? "127.0.0.1"}:{port}" : LocalizationService.Get("Status_AssignedOnConnect");
     private VpnProfile? SelectedProfile => SelectedTreeItem?.Profile;
     private bool AnyActive => _processManager.GetAllStates().Any(Active);
     private static bool Active(SingBoxProcessInfo info) => MainCommandState.IsActive(info);
@@ -163,6 +165,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public MainViewModel()
     {
         ConnectionsMonitor = new ConnectionsViewModel(_connectionMonitor);
+        LocalizationService.LanguageChanged += (_, _) => Dispatcher.UIThread.Post(RefreshLocalizedUi);
         _processManager.StateChanged += (_, info) =>
         {
             ApplicationJournal.Current.Write("session", $"Profile={info.ProfileId}; mode={info.Mode}; state={info.State}; PID={info.ProcessId?.ToString() ?? "-"}; exit={info.ExitCode?.ToString() ?? "-"}");
@@ -178,6 +181,7 @@ public sealed partial class MainViewModel : ViewModelBase
                     _connectionMonitor.RemoveProfile(info.ProfileId);
                 RefreshProfileRuntime(info.ProfileId, current);
                 ProjectConnections();
+                NotifyTrayStatus();
             });
         };
         // The pipe reader writes directly to a bounded, thread-safe buffer; no per-line UI work.
@@ -200,7 +204,7 @@ public sealed partial class MainViewModel : ViewModelBase
             {
                 var result = TunnelTreeConfigurationStorage.Load(path);
                 if (!result.Succeeded || result.Configuration is null)
-                    throw new InvalidDataException("Cannot load catalog: " + string.Join("; ", result.Errors.Select(e => e.Message)));
+                    throw new InvalidDataException(LocalizationService.Get("Error_CannotLoadCatalog") + string.Join("; ", result.Errors.Select(e => e.Message)));
                 _configuration = result.Configuration;
                 if (result.Errors.Count > 0) warning = string.Join("; ", result.Errors.Select(e => e.Message));
             }
@@ -208,23 +212,34 @@ public sealed partial class MainViewModel : ViewModelBase
             {
                 _configuration = new(TunnelTreeConfiguration.FormatVersion, _settings.LegacyConnections);
                 TunnelTreeConfigurationStorage.Save(_configuration, path);
-                warning = "Legacy connection catalog migrated. Old settings retained.";
+                warning = LocalizationService.Get("Status_LegacyMigrated");
             }
             SelectedMode = _settings.BaseSettings.Tun?.Enabled == true ? SingBoxRuntimeMode.Tun : SingBoxRuntimeMode.Proxy;
             _loaded = true;
-            Status = warning ?? $"Data: {path}";
+            Status = warning ?? LocalizationService.Format("Status_DataPath", path);
             ApplyTheme();
             ApplicationJournal.Current.Write("storage", $"Loaded catalog: {path}; profiles={_configuration.Profiles.Count}; connections={_configuration.Connections.Count}; mode={SelectedMode}; warning={warning is not null}");
             LogEngineSelection("Settings loaded");
         }
         catch (Exception ex)
         {
-            Status = "Data loading failed; editing disabled to protect existing files. " + ex.Message;
+            Status = LocalizationService.Format("Status_LoadFailed", UiText.Exception(ex));
             ApplicationJournal.Current.Failure("Load settings/catalog", ex);
         }
         Rebuild();
         _trafficTimer.Tick += async (_, _) => await RefreshTrafficAsync();
         _trafficTimer.Start();
+    }
+
+    private void RefreshLocalizedUi()
+    {
+        OnPropertyChanged(nameof(DnsStrategyOptions));
+        OnPropertyChanged(nameof(SelectedDnsStrategy));
+        OnPropertyChanged(nameof(ModeHint));
+        OnPropertyChanged(nameof(ApplicationLogPath));
+        Rebuild();
+        ProjectConnections(true);
+        NotifyTrayStatus();
     }
 
     private void ApplyTheme()
@@ -236,30 +251,34 @@ public sealed partial class MainViewModel : ViewModelBase
     public bool ApplySettings(ApplicationSettings settings, out string error)
     {
         error = "";
-        if (!CanEdit || AnyActive) { error = "Configuration unavailable or profiles still active. Stop all profiles before changing settings."; return false; }
+        if (!CanEdit || AnyActive) { error = LocalizationService.Get("Error_SettingsBlocked"); return false; }
         try
         {
             var oldPath = SettingsIntegration.ConfigurationPath(_settings);
             var newPath = SettingsIntegration.ConfigurationPath(settings);
             if (!string.Equals(oldPath, newPath, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
             {
-                if (SettingsIntegration.Exists(newPath)) throw new IOException("Destination already contains a catalog. Select an empty data directory.");
+                if (SettingsIntegration.Exists(newPath)) throw new IOException(LocalizationService.Get("Error_DestinationCatalog"));
                 TunnelTreeConfigurationStorage.Save(_configuration, newPath);
             }
             ApplicationSettingsStorage.Save(settings, _settingsPath);
+            try { Services.WindowsStartupRegistration.Apply(settings.Tray.StartWithWindows); }
+            catch (Exception ex) { ApplicationJournal.Current.Failure("Apply Windows startup", ex); }
             _settings = settings;
+            LocalizationService.Apply(settings.Language);
             _rebuilding = true;
             try { SelectedMode = settings.BaseSettings.Tun?.Enabled == true ? SingBoxRuntimeMode.Tun : SingBoxRuntimeMode.Proxy; }
             finally { _rebuilding = false; }
             _ports.Clear(); _previews.Clear(); _checks.Clear();
             ApplyTheme();
-            Status = $"Settings saved. Data: {newPath}";
+            Status = LocalizationService.Format("Status_SettingsSaved", newPath);
             ApplicationJournal.Current.Write("storage", $"Settings saved; catalog={newPath}");
             LogEngineSelection("Settings saved");
             RefreshState();
+            NotifyTrayStatus();
             return true;
         }
-        catch (Exception ex) { error = ex.Message; ApplicationJournal.Current.Failure("Save settings", ex); return false; }
+        catch (Exception ex) { error = UiText.Exception(ex); ApplicationJournal.Current.Failure("Save settings", ex); return false; }
     }
 
     private bool Commit(TunnelTreeConfiguration updated, string? profileId = null, string? nodeId = null, string? connectionId = null)
@@ -274,12 +293,13 @@ public sealed partial class MainViewModel : ViewModelBase
             foreach (var id in _trafficErrors.Keys.Where(id => !ids.Contains(id)).ToArray()) _trafficErrors.Remove(id);
             _connectionMonitor.RetainProfiles(ids);
             _previews.Clear(); _checks.Clear();
-            Status = "Saved.";
+            Status = LocalizationService.Get("Status_Saved");
             ApplicationJournal.Current.Write("storage", $"Catalog saved; profiles={updated.Profiles.Count}; connections={updated.Connections.Count}");
             Rebuild(profileId, nodeId, connectionId);
+            NotifyTrayStatus();
             return true;
         }
-        catch (Exception ex) { Status = "Save failed: " + ex.Message; ApplicationJournal.Current.Failure("Save catalog", ex); return false; }
+        catch (Exception ex) { Status = LocalizationService.Format("Status_SaveFailed", UiText.Exception(ex)); ApplicationJournal.Current.Failure("Save catalog", ex); return false; }
     }
 
     private void Rebuild(string? profileId = null, string? nodeId = null, string? connectionId = null)
@@ -352,8 +372,8 @@ public sealed partial class MainViewModel : ViewModelBase
     private void RefreshNodeSettings()
     {
         var connection = InspectedConnection;
-        NodeSettingsTitle = connection is null ? "Select a node or catalog connection." :
-            (SelectedTreeItem?.Node is not null ? "Node connection: " : "Catalog connection: ") + connection.Name;
+        NodeSettingsTitle = connection is null ? LocalizationService.Get("Status_SelectNodeOrCatalog") :
+            LocalizationService.Format(SelectedTreeItem?.Node is not null ? "Status_NodeConnection" : "Status_CatalogConnection", connection.Name);
         // Immutable connection instances change on save; process events and repeated selections cannot change their JSON.
         if (ReferenceEquals(_previewConnection, connection) && _previewShowsSecrets == ShowNodeSecrets) return;
         var settings = connection?.Settings;
@@ -385,11 +405,12 @@ public sealed partial class MainViewModel : ViewModelBase
         NotifySelection();
         OnPropertyChanged(nameof(ModeHint));
         RefreshActions();
+        NotifyTrayStatus();
     }
 
     private void UpdateProfileRuntime(ProfileTreeItem item, SingBoxProcessInfo state)
     {
-        item.Detail = state.State.ToString() + (Active(state) ? " " + state.Mode : "") +
+        item.Detail = TrayPresentation.ProcessStateText(state.State) + (Active(state) ? " " + state.Mode : "") +
             (_ports.TryGetValue(item.Profile.Id, out int port) ? $" :{port}" : "");
         UpdateTrafficTree(item, state);
     }
@@ -401,6 +422,7 @@ public sealed partial class MainViewModel : ViewModelBase
         if (_profileItems.TryGetValue(id, out var item)) UpdateProfileRuntime(item, state);
         if (SelectedProfile?.Id == id) RefreshSelectedRuntime(state);
         RefreshActions();
+        NotifyTrayStatus();
     }
 
     private void RefreshSelectedRuntime(SingBoxProcessInfo? info = null)
@@ -408,9 +430,9 @@ public sealed partial class MainViewModel : ViewModelBase
         var p = SelectedProfile;
         info ??= p is null ? null : _processManager.GetState(p.Id);
         if (p is not null && info is not null && !Active(info)) _ports.Remove(p.Id);
-        ProcessStateText = info is null ? "Stopped" : $"{info.State}" + (Active(info) ? " | " + info.Mode : "") +
+        ProcessStateText = info is null ? LocalizationService.Get("Common_Stopped") : TrayPresentation.ProcessStateText(info.State) + (Active(info) ? " | " + info.Mode : "") +
             (info.ProcessId is int pid ? $" | PID {pid}" : "") +
-            (info.State == SingBoxProcessState.Running ? " | process running, connectivity unverified" : "") +
+            (info.State == SingBoxProcessState.Running ? " | " + LocalizationService.Get("Status_ProcessUnverified") : "") +
             (info.LastError is null ? "" : " | " + info.LastError);
         GeneratedConfigPreview = p is not null && _previews.TryGetValue(p.Id, out var preview) ? preview : "";
         CheckConfigResult = p is not null && _checks.TryGetValue(p.Id, out var check) ? check : "";
@@ -451,7 +473,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private bool CanMutateProfileNow(string id)
     {
         if (CanEdit && !Active(_processManager.GetState(id))) return true;
-        Status = "Stop the selected profile before editing it.";
+        Status = LocalizationService.Get("Hint_StopProfileBeforeEdit");
         RefreshActions();
         return false;
     }
@@ -459,7 +481,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private bool CanMutateConnectionNow(string id)
     {
         if (CanEdit && !_index.References(id).Any(p => Active(_processManager.GetState(p.Id)))) return true;
-        Status = "Stop all active profiles using this connection before editing it.";
+        Status = LocalizationService.Get("Hint_StopProfilesUsingConnection");
         RefreshActions();
         return false;
     }
@@ -471,7 +493,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private async Task AddProfileAsync()
     {
         if (Owner is not { } owner) return;
-        var value = await new TextPromptWindow("New profile", "Profile name:", "New profile").ShowDialogAndGetResult(owner);
+        var value = await new TextPromptWindow(LocalizationService.Get("Dialog_NewProfile"), LocalizationService.Get("Dialog_ProfileName"), LocalizationService.Get("Common_New")).ShowDialogAndGetResult(owner);
         if (string.IsNullOrWhiteSpace(value)) return;
         var profile = new VpnProfile(NewId("prof-"), value.Trim());
         Commit(new(TunnelTreeConfiguration.FormatVersion, _configuration.Connections, _configuration.Profiles.Append(profile).ToArray()), profile.Id);
@@ -481,7 +503,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private async Task RenameProfileAsync()
     {
         if (SelectedProfile is not { } p || Owner is not { } owner) return;
-        var value = await new TextPromptWindow("Rename profile", "Profile name:", p.Name).ShowDialogAndGetResult(owner);
+        var value = await new TextPromptWindow(LocalizationService.Get("Dialog_RenameProfile"), LocalizationService.Get("Dialog_ProfileName"), p.Name).ShowDialogAndGetResult(owner);
         if (!string.IsNullOrWhiteSpace(value)) ReplaceProfile(p.WithName(value.Trim()));
     }
 
@@ -489,7 +511,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private async Task DeleteProfileAsync()
     {
         if (SelectedProfile is not { } p || Owner is not { } owner) return;
-        if (await new ConfirmWindow("Delete profile", $"Delete '{p.Name}'?").ShowDialogAndGetResult(owner) != true) return;
+        if (await new ConfirmWindow(LocalizationService.Get("Dialog_DeleteProfile"), LocalizationService.Format("Dialog_DeleteNamed", p.Name)).ShowDialogAndGetResult(owner) != true) return;
         if (!CanMutateProfileNow(p.Id)) return;
         Commit(new(TunnelTreeConfiguration.FormatVersion, _configuration.Connections, _configuration.Profiles.Where(x => x.Id != p.Id).ToArray()));
     }
@@ -510,20 +532,20 @@ public sealed partial class MainViewModel : ViewModelBase
             string? engine = SingBoxEngineLocator.Resolve(_settings);
             if (engine is not null && File.Exists(engine))
             {
-                try { doc = await SingBoxSchemaProvider.LoadForEngineAsync(engine, Path.Combine(SettingsIntegration.ResolvePath(_settings.StorageDirectory), "schema-cache")); source = "Schema from selected sing-box"; }
-                catch (Exception ex) { doc = SingBoxSchemaProvider.LoadBundled(); source = "Bundled schema (engine schema unavailable): " + ex.Message; }
+                try { doc = await SingBoxSchemaProvider.LoadForEngineAsync(engine, Path.Combine(SettingsIntegration.ResolvePath(_settings.StorageDirectory), "schema-cache")); source = LocalizationService.Get("Status_SchemaFromEngine"); }
+                catch (Exception ex) { doc = SingBoxSchemaProvider.LoadBundled(); source = LocalizationService.Format("Status_SchemaBundledUnavailable", UiText.Exception(ex)); }
             }
-            else { doc = SingBoxSchemaProvider.LoadBundled(); source = "Bundled schema (no engine selected)"; }
+            else { doc = SingBoxSchemaProvider.LoadBundled(); source = LocalizationService.Get("Status_SchemaBundledNoEngine"); }
             using (doc)
             {
-                var editor = new ConnectionEditorWindow(original, new SchemaEditorModel(doc.RootElement), _settings.Language, source);
+                var editor = new ConnectionEditorWindow(original, new SchemaEditorModel(doc.RootElement), LocalizationService.SchemaLanguage, source);
                 var result = await editor.ShowDialog<VpnConnection?>(owner);
                 if (result is null || (original is not null && !CanMutateConnectionNow(original.Id))) return;
                 var catalog = original is null ? _configuration.Connections.Append(result) : _configuration.Connections.Select(c => c.Id == result.Id ? result : c);
                 Commit(new(TunnelTreeConfiguration.FormatVersion, catalog.ToArray(), _configuration.Profiles), connectionId: result.Id);
             }
         }
-        catch (Exception ex) { Status = "Connection editor: " + ex.Message; }
+        catch (Exception ex) { Status = LocalizationService.Format("Status_ConnectionEditor", UiText.Exception(ex)); }
     }
 
     [RelayCommand(CanExecute = nameof(CanDeleteConnection))]
@@ -531,8 +553,8 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (SelectedConnection is not { } c || Owner is not { } owner) return;
         var references = _index.References(c.Id);
-        if (references.Count > 0) { Status = "Connection is used by: " + string.Join(", ", references.Select(p => p.Name)); return; }
-        if (await new ConfirmWindow("Delete connection", $"Delete '{c.Name}'?").ShowDialogAndGetResult(owner) != true) return;
+        if (references.Count > 0) { Status = LocalizationService.Format("Status_ConnectionUsedBy", string.Join(", ", references.Select(p => p.Name))); return; }
+        if (await new ConfirmWindow(LocalizationService.Get("Dialog_DeleteConnection"), LocalizationService.Format("Dialog_DeleteNamed", c.Name)).ShowDialogAndGetResult(owner) != true) return;
         if (_index.References(c.Id).Count != 0) { RefreshActions(); return; }
         Commit(new(TunnelTreeConfiguration.FormatVersion, _configuration.Connections.Where(x => x.Id != c.Id).ToArray(), _configuration.Profiles));
     }
@@ -557,7 +579,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private async Task DeleteNodeAsync()
     {
         if (SelectedProfile is not { } p || SelectedTreeItem?.Node is not { } node || Owner is not { } owner) return;
-        if (await new ConfirmWindow("Delete branch", $"Delete '{SelectedTreeItem.Name}' and its children?").ShowDialogAndGetResult(owner) != true) return;
+        if (await new ConfirmWindow(LocalizationService.Get("Dialog_DeleteBranch"), LocalizationService.Format("Dialog_DeleteBranchMessage", SelectedTreeItem.Name)).ShowDialogAndGetResult(owner) != true) return;
         ReplaceProfile(p.WithRootNodes(Rewrite(p.RootNodes, node.Id, _ => null)));
     }
 
@@ -583,14 +605,14 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (_ports.TryGetValue(id, out int port)) return port;
         int first = _settings.BaseSettings.LocalProxy?.ListenPort ?? 2080;
-        if (first is < 1 or > 65535) throw new InvalidOperationException("Invalid proxy port in settings.");
+        if (first is < 1 or > 65535) throw new InvalidOperationException(LocalizationService.Get("Error_InvalidProxyPort"));
         for (int candidate = first; candidate <= 65535; candidate++)
         {
             if (_ports.ContainsValue(candidate)) continue;
             try { var test = new TcpListener(IPAddress.Parse(_settings.BaseSettings.LocalProxy?.ListenAddress ?? "127.0.0.1"), candidate); test.Start(); test.Stop(); return candidate; }
             catch (SocketException) { }
         }
-        throw new InvalidOperationException("No available loopback port.");
+        throw new InvalidOperationException(LocalizationService.Get("Error_NoLoopbackPort"));
     }
 
     private SingBoxRuntimeMode ModeFor(VpnProfile profile)
@@ -612,7 +634,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         var location = SingBoxEngineLocator.Locate(_settings);
         ApplicationJournal.Current.Engine(operation, location);
-        return location.Path ?? throw new InvalidOperationException("Select sing-box in Settings.");
+        return location.Path ?? throw new InvalidOperationException(LocalizationService.Get("Error_SelectSingBox"));
     }
 
     private static void LogConfiguration(string operation, VpnProfile profile, SingBoxRuntimeMode mode, JsonObject config)
@@ -635,7 +657,7 @@ public sealed partial class MainViewModel : ViewModelBase
             _previews[p.Id] = SingBoxDiagnostics.Redact(config)!.ToJsonString(PreviewOptions);
             LogConfiguration("Generate", p, mode, config);
         }
-        catch (Exception e) { _previews[p.Id] = "Error: " + e.Message; ApplicationJournal.Current.Failure("Generate config", e); }
+        catch (Exception e) { _previews[p.Id] = LocalizationService.Format("Status_GenerateError", UiText.Exception(e)); ApplicationJournal.Current.Failure("Generate config", e); }
         RefreshSelectedRuntime();
     }
 
@@ -654,7 +676,7 @@ public sealed partial class MainViewModel : ViewModelBase
             AppendLog(p.Id, "check", _checks[p.Id]);
             ApplicationJournal.Current.Write("check", $"Manual check; profile={p.Id}; exit={check.ExitCode}");
         }
-        catch (Exception ex) { _checks[p.Id] = "Check failed: " + ex.Message; AppendLog(p.Id, "check", _checks[p.Id]); ApplicationJournal.Current.Failure("Check config", ex); }
+        catch (Exception ex) { _checks[p.Id] = LocalizationService.Format("Status_CheckFailed", UiText.Exception(ex)); AppendLog(p.Id, "check", _checks[p.Id]); ApplicationJournal.Current.Failure("Check config", ex); }
         RefreshSelectedRuntime();
     }
 
@@ -669,22 +691,22 @@ public sealed partial class MainViewModel : ViewModelBase
             if (mode == SingBoxRuntimeMode.Tun)
             {
                 if (!SingBoxRuntimePolicy.HasTunPrivileges())
-                    throw new InvalidOperationException("TUN requires administrator rights on Windows. Restart TunnelTree as administrator.");
+                    throw new InvalidOperationException(LocalizationService.Get("Error_TunAdmin"));
                 if (Owner is not { } owner) return;
-                var confirm = new ConfirmWindow("TUN", "TUN changes system routes and DNS. Stop other VPN clients first. Start this exclusive TUN session?");
+                var confirm = new ConfirmWindow(LocalizationService.Get("Dialog_TunTitle"), LocalizationService.Get("Dialog_TunConfirm"));
                 confirm.Height = 200;
                 if (await confirm.ShowDialogAndGetResult(owner) != true) return;
-                if (AnyActive) throw new InvalidOperationException("Stop all other profiles before starting TUN.");
+                if (AnyActive) throw new InvalidOperationException(LocalizationService.Get("Error_StopOthersForTun"));
             }
             int port = GetPort(p.Id);
             var config = Build(p, port, mode);
             _ports[p.Id] = port;
             _previews[p.Id] = SingBoxDiagnostics.Redact(config)!.ToJsonString(PreviewOptions);
             LogConfiguration("Connect", p, mode, config);
-            AppendLog(p.Id, "manager", $"Starting {mode} with loopback port {port}. Windows system proxy is disabled.");
+            AppendLog(p.Id, "manager", LocalizationService.Format("Status_StartingMode", mode, port));
             await _processManager.StartAsync(p.Id, engine, config.ToJsonString(TunnelTree.Core.TunnelTreeJson.Compact), mode: mode, enableDiagnostics: true);
         }
-        catch (Exception ex) { Status = "Connect: " + ex.Message; AppendLog(p.Id, "manager", Status); ApplicationJournal.Current.Failure("Connect", ex); }
+        catch (Exception ex) { Status = LocalizationService.Format("Status_ConnectFailed", UiText.Exception(ex)); AppendLog(p.Id, "manager", Status); ApplicationJournal.Current.Failure("Connect", ex); }
         RefreshProfileRuntime(p.Id);
     }
 
@@ -697,13 +719,13 @@ public sealed partial class MainViewModel : ViewModelBase
             ApplicationJournal.Current.Write("session", $"Disconnect requested; profile={p.Id}");
             await _processManager.StopAsync(p.Id);
         }
-        catch (Exception ex) { AppendLog(p.Id, "manager", "Stop failed: " + ex.Message); ApplicationJournal.Current.Failure("Disconnect", ex); }
+        catch (Exception ex) { AppendLog(p.Id, "manager", LocalizationService.Format("Status_StopFailed", UiText.Exception(ex))); ApplicationJournal.Current.Failure("Disconnect", ex); }
         RefreshProfileRuntime(p.Id);
     }
 
     private void AppendLog(string id, string stream, string line) => _logs.Append(id, stream, line);
     public ProfileLogSnapshot? ReadLog(string? id, long revision = -1) => _logs.Read(id, revision);
-    public string ApplicationLogPath => ApplicationJournal.Current.FilePath ?? "In-memory log only";
+    public string ApplicationLogPath => ApplicationJournal.Current.FilePath ?? LocalizationService.Get("Status_InMemoryLog");
 
     [RelayCommand]
     private void ClearLog() { if (SelectedProfile is { } p) _logs.Clear(p.Id); }
@@ -725,12 +747,13 @@ public sealed partial class MainViewModel : ViewModelBase
                 var state = _processManager.GetState(sample.ProfileId);
                 if (state.State != SingBoxProcessState.Running || state.StartedAtUtc != sample.StartedAtUtc) continue;
                 if (sample.Succeeded) { _traffic[sample.ProfileId] = sample; _trafficErrors.Remove(sample.ProfileId); }
-                else _trafficErrors[sample.ProfileId] = sample.Error ?? "Traffic data unavailable.";
+                else _trafficErrors[sample.ProfileId] = sample.Error ?? LocalizationService.Get("Status_TrafficUnavailable");
                 ApplyConnectionSample(sample, state);
                 if (_profileItems.TryGetValue(sample.ProfileId, out var item)) UpdateTrafficTree(item, state);
             }
             _connectionMonitor.RetainProfiles(active.Select(s => s.ProfileId).ToHashSet(StringComparer.Ordinal));
             ProjectConnections();
+            NotifyTrayStatus();
         }
         catch (OperationCanceledException) when (_trafficLifetime.IsCancellationRequested) { }
         catch (Exception)
@@ -739,11 +762,12 @@ public sealed partial class MainViewModel : ViewModelBase
             if (!_closing)
                 foreach (var state in active)
                 {
-                    _trafficErrors[state.ProfileId] = "Traffic refresh failed.";
-                    _connectionMonitor.ApplyFailure(state.ProfileId, "Traffic refresh failed.");
+                    _trafficErrors[state.ProfileId] = LocalizationService.Get("Status_TrafficRefreshFailed");
+                    _connectionMonitor.ApplyFailure(state.ProfileId, LocalizationService.Get("Status_TrafficRefreshFailed"));
                     if (_profileItems.TryGetValue(state.ProfileId, out var item)) UpdateTrafficTree(item, _processManager.GetState(state.ProfileId));
                 }
             if (!_closing) ProjectConnections();
+            if (!_closing) NotifyTrayStatus();
         }
         finally { _trafficRefreshing = false; }
     }
@@ -767,19 +791,19 @@ public sealed partial class MainViewModel : ViewModelBase
                 snapshot.Nodes.TryGetValue(tag, out counters);
         }
         string approx = node ? "≈ " : "";
-        item.TrafficTotal = counters is null ? "Total —" :
-            $"{approx}Total  ↑ {FormatBytes(counters.Upload)}  ↓ {FormatBytes(counters.Download)}";
-        item.TrafficRate = !running ? (counters is null ? "" : "Speed  ↑ 0 B/s  ↓ 0 B/s") :
-            error is not null ? "Speed — (stale)" :
+        item.TrafficTotal = counters is null ? LocalizationService.Get("Traffic_TotalEmpty") :
+            LocalizationService.Format("Traffic_Total", approx, FormatBytes(counters.Upload), FormatBytes(counters.Download));
+        item.TrafficRate = !running ? (counters is null ? "" : LocalizationService.Get("Traffic_SpeedZero")) :
+            error is not null ? LocalizationService.Get("Traffic_SpeedStale") :
             counters?.UploadPerSecond is double up && counters.DownloadPerSecond is double down
-                ? $"{approx}Speed  ↑ {FormatBytes(up)}/s  ↓ {FormatBytes(down)}/s"
-                : "Speed —";
+                ? LocalizationService.Format("Traffic_Speed", approx, FormatBytes(up), FormatBytes(down))
+                : LocalizationService.Get("Traffic_SpeedEmpty");
         item.TrafficStatus = (node
-            ? "Estimated logical payload from sampled active connections and configured detours; short-lived connections may be missed. Not physical interface or peer traffic."
-            : "Session total from sing-box; speed averaged over the sampling interval. Includes closed connections.") +
+            ? LocalizationService.Get("Traffic_NodeHint")
+            : LocalizationService.Get("Traffic_ProfileHint")) +
             (error is not null ? " " + error : "") +
-            (running && counters is null ? " Waiting for first sample." :
-             !running && counters is not null ? " Last session (sampled before stop)." : "");
+            (running && counters is null ? LocalizationService.Get("Traffic_WaitingSample") :
+             !running && counters is not null ? LocalizationService.Get("Traffic_LastSession") : "");
         foreach (var child in item.Children) ProjectTraffic(child, running, snapshot, error);
     }
 
@@ -787,7 +811,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (!sample.Succeeded)
         {
-            _connectionMonitor.ApplyFailure(sample.ProfileId, sample.Error ?? "Connections snapshot is stale.");
+            _connectionMonitor.ApplyFailure(sample.ProfileId, sample.Error ?? LocalizationService.Get("Status_ConnectionsStale"));
             return;
         }
         var profile = _configuration.Profiles.FirstOrDefault(p => p.Id == sample.ProfileId);
@@ -810,7 +834,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         int unit = 0;
         while (value >= 1024 && unit < ByteUnits.Length - 1) { value /= 1024; unit++; }
-        return value.ToString(unit == 0 ? "0" : "0.##") + " " + ByteUnits[unit];
+        return value.ToString(unit == 0 ? "0" : "0.##", System.Globalization.CultureInfo.CurrentCulture) + " " + ByteUnits[unit];
     }
 
     public IReadOnlyList<VpnProfile> DiagnosticProfiles => _configuration.Profiles;
@@ -820,8 +844,8 @@ public sealed partial class MainViewModel : ViewModelBase
     public string DiagnosticLog(string id) => _logs.Text(id);
     public string DiagnosticPreview(string id) => _previews.TryGetValue(id, out var preview) ? preview : "";
     public string DiagnosticCheck(string id) => _checks.TryGetValue(id, out var result) ? result : "";
-    public string DiagnosticEnginePath => SingBoxEngineLocator.Resolve(_settings) ?? "Not configured";
-    public string DiagnosticProxy(string id) => _ports.TryGetValue(id, out int port) ? $"{_settings.BaseSettings.LocalProxy?.ListenAddress ?? "127.0.0.1"}:{port}" : "Not assigned";
+    public string DiagnosticEnginePath => SingBoxEngineLocator.Resolve(_settings) ?? LocalizationService.Get("Status_NotConfigured");
+    public string DiagnosticProxy(string id) => _ports.TryGetValue(id, out int port) ? $"{_settings.BaseSettings.LocalProxy?.ListenAddress ?? "127.0.0.1"}:{port}" : LocalizationService.Get("Status_NotAssigned");
 
     public async Task StopOwnedProcessesAsync()
     {
@@ -832,7 +856,76 @@ public sealed partial class MainViewModel : ViewModelBase
         try { await _processManager.DisposeAsync(); }
         catch (Exception ex) { ApplicationJournal.Current.Failure("Shutdown owned sessions", ex); _closing = false; RefreshState(); throw; }
         ApplicationJournal.Current.Write("app", "Owned sessions stopped.");
+        NotifyTrayStatus();
     }
 
-    [RelayCommand] private static void Exit() => Owner?.Close();
+    internal bool IsShuttingDown => _closing;
+    internal bool HasActiveProfiles => AnyActive;
+
+    internal TrayRuntimeSnapshot CaptureTraySnapshot()
+    {
+        var states = _processManager.GetAllStates();
+        var byId = states.ToDictionary(s => s.ProfileId, StringComparer.Ordinal);
+        var profiles = new List<TrayProfileRuntime>(_configuration.Profiles.Count);
+        foreach (var profile in _configuration.Profiles)
+        {
+            var state = byId.GetValueOrDefault(profile.Id) ?? new SingBoxProcessInfo(profile.Id, SingBoxProcessState.Stopped, null, null, null, null);
+            var commands = MainCommandState.Evaluate(_index, states, _loaded, _closing, profile, null, null, null, SelectedMode, _hasTunPrivileges);
+            profiles.Add(TrayPresentation.EvaluateProfile(profile, state, commands));
+        }
+        var status = TrayPresentation.StatusOf(states);
+        var traffic = TrayPresentation.SumTraffic(states, _traffic, _trafficErrors);
+        bool canStopAll = !_closing && states.Any(Active);
+        return new(status, profiles, traffic, canStopAll, TrayPresentation.FormatToolTip(status, profiles, traffic));
+    }
+
+    internal void SelectProfile(string profileId)
+    {
+        if (_profileItems.TryGetValue(profileId, out var item)) SelectedTreeItem = item;
+    }
+
+    internal async Task StartProfileAsync(string profileId)
+    {
+        SelectProfile(profileId);
+        if (ConnectCommand.CanExecute(null)) await ConnectAsync();
+        else Status = Actions?.Connect.Hint ?? LocalizationService.Get("Error_CannotStartProfile");
+    }
+
+    internal async Task StopProfileAsync(string profileId)
+    {
+        SelectProfile(profileId);
+        if (DisconnectCommand.CanExecute(null)) await DisconnectAsync();
+    }
+
+    internal async Task RestartProfileAsync(string profileId)
+    {
+        SelectProfile(profileId);
+        if (DisconnectCommand.CanExecute(null)) await DisconnectAsync();
+        if (ConnectCommand.CanExecute(null)) await ConnectAsync();
+    }
+
+    internal async Task StopAllProfilesAsync()
+    {
+        if (_closing) return;
+        try
+        {
+            ApplicationJournal.Current.Write("session", "Stop all profiles requested.");
+            await _processManager.StopAllAsync();
+        }
+        catch (Exception ex)
+        {
+            Status = LocalizationService.Format("Status_StopAllFailed", UiText.Exception(ex));
+            ApplicationJournal.Current.Failure("Stop all profiles", ex);
+        }
+        RefreshState();
+    }
+
+    private void NotifyTrayStatus() => TrayStatusChanged?.Invoke(this, EventArgs.Empty);
+
+    [RelayCommand]
+    private static void Exit()
+    {
+        if (Owner is MainWindow window) window.RequestExit();
+        else Owner?.Close();
+    }
 }

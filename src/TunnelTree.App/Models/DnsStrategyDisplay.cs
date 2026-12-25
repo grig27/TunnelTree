@@ -1,4 +1,5 @@
 using System;
+using TunnelTree.App.Localization;
 using TunnelTree.Core;
 
 namespace TunnelTree.App.Models;
@@ -6,11 +7,11 @@ namespace TunnelTree.App.Models;
 /// <summary>Profile editor labels for <see cref="DnsQueryStrategy"/>. Default is stored as absence.</summary>
 internal static class DnsStrategyDisplay
 {
-    public const string Default = "Default";
-    public const string PreferIpv4 = "Prefer IPv4 (prefer_ipv4)";
-    public const string PreferIpv6 = "Prefer IPv6 (prefer_ipv6)";
-    public const string Ipv4Only = "IPv4 only (ipv4_only)";
-    public const string Ipv6Only = "IPv6 only (ipv6_only)";
+    public static string Default => LocalizationService.Get("Dns_Default");
+    public static string PreferIpv4 => LocalizationService.Get("Dns_PreferIpv4");
+    public static string PreferIpv6 => LocalizationService.Get("Dns_PreferIpv6");
+    public static string Ipv4Only => LocalizationService.Get("Dns_Ipv4Only");
+    public static string Ipv6Only => LocalizationService.Get("Dns_Ipv6Only");
 
     public static string FromStored(string? strategy) => strategy switch
     {
@@ -23,15 +24,13 @@ internal static class DnsStrategyDisplay
 
     public static bool TryToStored(string? display, out string? strategy)
     {
-        strategy = display switch
-        {
-            Default => null,
-            PreferIpv4 => DnsQueryStrategy.PreferIpv4,
-            PreferIpv6 => DnsQueryStrategy.PreferIpv6,
-            Ipv4Only => DnsQueryStrategy.Ipv4Only,
-            Ipv6Only => DnsQueryStrategy.Ipv6Only,
-            _ => null
-        };
-        return display is Default or PreferIpv4 or PreferIpv6 or Ipv4Only or Ipv6Only;
+        strategy = null;
+        if (display is null) return false;
+        if (display == Default || display == "Default") return true;
+        if (display == PreferIpv4 || display.Contains("prefer_ipv4", StringComparison.Ordinal)) { strategy = DnsQueryStrategy.PreferIpv4; return true; }
+        if (display == PreferIpv6 || display.Contains("prefer_ipv6", StringComparison.Ordinal)) { strategy = DnsQueryStrategy.PreferIpv6; return true; }
+        if (display == Ipv4Only || display.Contains("ipv4_only", StringComparison.Ordinal)) { strategy = DnsQueryStrategy.Ipv4Only; return true; }
+        if (display == Ipv6Only || display.Contains("ipv6_only", StringComparison.Ordinal)) { strategy = DnsQueryStrategy.Ipv6Only; return true; }
+        return false;
     }
 }

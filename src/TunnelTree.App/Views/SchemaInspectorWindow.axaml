@@ -1,40 +1,41 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:TunnelTree.App.Controls"
+        xmlns:l="using:TunnelTree.App.Localization"
         x:Class="TunnelTree.App.Views.SchemaInspectorWindow"
-        Title="TunnelTree — Schema Inspector"
+        Title="{Binding [Inspector_Title], Source={x:Static l:Loc.Current}}"
         Width="1120" Height="760" MinWidth="850" MinHeight="540"
         WindowStartupLocation="CenterOwner">
     <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="16" RowSpacing="10">
         <StackPanel Spacing="3">
-            <TextBlock Text="Инспектор свойств JSON Schema" FontSize="22" FontWeight="SemiBold" />
-            <TextBlock Text="Встроенная схема sing-box 1.15.0-beta.4 · эксперимент без запуска VPN" Opacity="0.7" />
+            <TextBlock Text="{Binding [Inspector_Heading], Source={x:Static l:Loc.Current}}" FontSize="22" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding [Inspector_Subtitle], Source={x:Static l:Loc.Current}}" Opacity="0.7" />
         </StackPanel>
         <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="10">
             <StackPanel Spacing="4">
-                <TextBlock Text="Раздел" FontSize="12" />
-                <ComboBox x:Name="SectionPicker" MinWidth="140" ToolTip.Tip="Раздел исходной JSON Schema sing-box." ToolTip.ShowOnDisabled="True" />
+                <TextBlock Text="{Binding [Inspector_Section], Source={x:Static l:Loc.Current}}" FontSize="12" />
+                <ComboBox x:Name="SectionPicker" MinWidth="140" ToolTip.Tip="{Binding [Hint_Inspector_Section], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True" />
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="4">
-                <TextBlock Text="Протокол" FontSize="12" />
-                <ComboBox x:Name="ProtocolPicker" MinWidth="185" ToolTip.Tip="Вариант протокола выбранного раздела." ToolTip.ShowOnDisabled="True" />
+                <TextBlock Text="{Binding [Inspector_Protocol], Source={x:Static l:Loc.Current}}" FontSize="12" />
+                <ComboBox x:Name="ProtocolPicker" MinWidth="185" ToolTip.Tip="{Binding [Hint_Inspector_Protocol], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True" />
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="4">
-                <TextBlock Text="Язык свойств" FontSize="12" />
-                <ComboBox x:Name="LanguagePicker" MinWidth="105" ToolTip.Tip="Язык названий и описаний свойств." ToolTip.ShowOnDisabled="True" />
+                <TextBlock Text="{Binding [Inspector_PropertyLanguage], Source={x:Static l:Loc.Current}}" FontSize="12" />
+                <ComboBox x:Name="LanguagePicker" MinWidth="105" ToolTip.Tip="{Binding [Hint_Inspector_Language], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True" />
             </StackPanel>
             <StackPanel Grid.Column="3" Spacing="4">
-                <TextBlock Text="Поиск по названию или ключу" FontSize="12" />
-                <TextBox x:Name="FilterBox" ToolTip.Tip="Фильтрация по названию или JSON-ключу." ToolTip.ShowOnDisabled="True" />
+                <TextBlock Text="{Binding [Inspector_Search], Source={x:Static l:Loc.Current}}" FontSize="12" />
+                <TextBox x:Name="FilterBox" ToolTip.Tip="{Binding [Hint_Inspector_Search], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True" />
             </StackPanel>
-            <Button x:Name="ResetButton" Grid.Column="4" Content="Сбросить" VerticalAlignment="Bottom" ToolTip.Tip="Вернуть свойства к исходным значениям." ToolTip.ShowOnDisabled="True" />
+            <Button x:Name="ResetButton" Grid.Column="4" Content="{Binding [Inspector_Reset], Source={x:Static l:Loc.Current}}" VerticalAlignment="Bottom" ToolTip.Tip="{Binding [Hint_Inspector_Reset], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True" />
         </Grid>
         <Grid Grid.Row="2" ColumnDefinitions="3*,6,2*">
             <Border BorderBrush="#808080" BorderThickness="1" CornerRadius="5" Padding="10">
                 <Grid RowDefinitions="Auto,*" RowSpacing="8">
                     <StackPanel Spacing="3">
-                        <TextBlock Text="Свойства" FontWeight="SemiBold" />
-                        <TextBlock Text="Галочка слева включает поле в JSON. * — обязательность по схеме." TextWrapping="Wrap" FontSize="12" Opacity="0.7" />
+                        <TextBlock Text="{Binding [Inspector_Properties], Source={x:Static l:Loc.Current}}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding [Inspector_IncludeHint], Source={x:Static l:Loc.Current}}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" />
                     </StackPanel>
                     <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                         <controls:SchemaPropertyGrid x:Name="PropertyGrid" />
@@ -44,11 +45,11 @@
             <GridSplitter Grid.Column="1" ResizeDirection="Columns" HorizontalAlignment="Stretch" />
             <Border Grid.Column="2" BorderBrush="#808080" BorderThickness="1" CornerRadius="5" Padding="10">
                 <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8">
-                    <TextBlock Text="Фрагмент JSON" FontWeight="SemiBold" />
-                    <TextBlock Grid.Row="1" Text="Предпросмотр, не готовая конфигурация. Известные секреты скрыты." TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+                    <TextBlock Text="{Binding [Inspector_JsonFragment], Source={x:Static l:Loc.Current}}" FontWeight="SemiBold" />
+                    <TextBlock Grid.Row="1" Text="{Binding [Inspector_PreviewNote], Source={x:Static l:Loc.Current}}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
                     <TextBox Grid.Row="2" x:Name="PreviewBox" IsReadOnly="True" AcceptsReturn="True"
                              TextWrapping="NoWrap" FontFamily="Consolas" VerticalContentAlignment="Top" />
-                    <TextBlock Grid.Row="3" Text="Только синтетические данные! Сложные поля редактируются как JSON; внутри них секреты при вводе могут быть видны." TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+                    <TextBlock Grid.Row="3" Text="{Binding [Inspector_SyntheticNote], Source={x:Static l:Loc.Current}}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
                 </Grid>
             </Border>
         </Grid>

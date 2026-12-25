@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
+using TunnelTree.App.Localization;
 using TunnelTree.Core;
 
 namespace TunnelTree.App.Views;
@@ -21,23 +22,29 @@ public sealed class RoutingValuesEditorWindow : Window
         public override string ToString() => Label;
     }
 
-    private static readonly KindChoice[] Kinds =
+    private static KindChoice[] Kinds =>
     [
-        new("ip_cidr", "IP / CIDR"), new("domain", "Domain (exact)"), new("domain_suffix", "Domain suffix"),
-        new("process_name", "Process name"), new("process_path", "Executable path")
+        new("ip_cidr", LocalizationService.Get("Routing_KindIp")), new("domain", LocalizationService.Get("Routing_KindDomain")), new("domain_suffix", LocalizationService.Get("Routing_KindSuffix")),
+        new("process_name", LocalizationService.Get("Routing_KindProcess")), new("process_path", LocalizationService.Get("Routing_KindPath"))
     ];
 
     private readonly IReadOnlySet<string> _nodeIds;
     private readonly ComboBox _kind;
     private readonly TextBox _text;
     private readonly TextBlock _error = new() { Foreground = Brushes.IndianRed, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _help;
+    private readonly TextBlock _kindLabel;
+    private readonly Button _copy;
+    private readonly Button _paste;
+    private readonly Button _ok;
+    private readonly Button _cancel;
     private bool _syncingKind;
     public ResultData? Result { get; private set; }
 
     public RoutingValuesEditorWindow(string kind, string? values, IReadOnlySet<string> nodeIds)
     {
         _nodeIds = nodeIds;
-        Title = "Rule text";
+        Title = LocalizationService.Get("Routing_RuleTextTitle");
         Width = 600; Height = 500; MinWidth = 440; MinHeight = 340;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
@@ -47,7 +54,7 @@ public sealed class RoutingValuesEditorWindow : Window
             SelectedItem = Kinds.FirstOrDefault(k => k.Key == kind) ?? Kinds[0],
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
-        ToolTip.SetTip(_kind, "Rule type. A prefix such as domain: or processName: selects the type automatically.");
+        ToolTip.SetTip(_kind, LocalizationService.Get("Hint_Routing_KindSelect"));
         _kind.SelectionChanged += (_, _) =>
         {
             if (_syncingKind) return;
@@ -62,35 +69,61 @@ public sealed class RoutingValuesEditorWindow : Window
             FontFamily = FontFamily.Default,
             PlaceholderText = "google.com\nor\ndomain:google.com\nprocessName:Cursor.exe"
         };
-        ToolTip.SetTip(_text, "One value per line. Plain values use the selected type. Prefixed lines, including Throne aliases, detect the type automatically.");
+        ToolTip.SetTip(_text, LocalizationService.Get("Hint_Routing_RuleText"));
         _text.TextChanged += (_, _) => RefreshError();
 
         var root = new DockPanel { Margin = new Thickness(12) };
         var header = new StackPanel { Spacing = 6, Margin = new Thickness(0, 0, 0, 8) };
-        header.Children.Add(new TextBlock
-        {
-            Text = "Edit this rule as text. Use plain values of the selected type, or prefixes such as domain:, suffix:, ip:, process:/processName: and path:/processPath:. Mixed types belong in the group text editor. Priority, exit and Enabled stay on the rule row.",
-            TextWrapping = TextWrapping.Wrap
-        });
+        _help = new TextBlock { Text = LocalizationService.Get("Routing_RuleTextHelp"), TextWrapping = TextWrapping.Wrap };
+        header.Children.Add(_help);
         var kindRow = new DockPanel { LastChildFill = true };
-        var kindLabel = new TextBlock { Text = "Type →", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
-        DockPanel.SetDock(kindLabel, Dock.Left); kindRow.Children.Add(kindLabel); kindRow.Children.Add(_kind);
+        _kindLabel = new TextBlock { Text = LocalizationService.Get("Routing_TypeArrow"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+        DockPanel.SetDock(_kindLabel, Dock.Left); kindRow.Children.Add(_kindLabel); kindRow.Children.Add(_kind);
         header.Children.Add(kindRow);
         var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
-        tools.Children.Add(ActionButton("Copy", CopyAsync, "Copy the current values, one per line."));
-        tools.Children.Add(ActionButton("Paste", PasteAsync, "Append clipboard text and split it into one value per line."));
+        _copy = ActionButton(LocalizationService.Get("Common_Copy"), CopyAsync, LocalizationService.Get("Hint_Routing_ValuesCopy"));
+        _paste = ActionButton(LocalizationService.Get("Common_Paste"), PasteAsync, LocalizationService.Get("Hint_Routing_ValuesPaste"));
+        tools.Children.Add(_copy);
+        tools.Children.Add(_paste);
         header.Children.Add(tools);
         DockPanel.SetDock(header, Dock.Top); root.Children.Add(header);
 
         var footer = new StackPanel { Spacing = 6, Margin = new Thickness(0, 8, 0, 0) };
         footer.Children.Add(_error);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, HorizontalAlignment = HorizontalAlignment.Right };
-        buttons.Children.Add(ActionButton("OK", () => { Apply(); return Task.CompletedTask; }, "Validate and keep this rule text."));
-        buttons.Children.Add(ActionButton("Cancel", () => { Close(null); return Task.CompletedTask; }, "Discard changes to this rule text."));
+        _ok = ActionButton(LocalizationService.Get("Common_Ok"), () => { Apply(); return Task.CompletedTask; }, LocalizationService.Get("Hint_Routing_ValuesOk"));
+        _cancel = ActionButton(LocalizationService.Get("Common_Cancel"), () => { Close(null); return Task.CompletedTask; }, LocalizationService.Get("Hint_Routing_ValuesCancel"));
+        buttons.Children.Add(_ok);
+        buttons.Children.Add(_cancel);
         footer.Children.Add(buttons);
         DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
         root.Children.Add(_text);
         Content = root;
+        LocalizationService.LanguageChanged += OnLanguageChanged;
+        Closed += (_, _) => LocalizationService.LanguageChanged -= OnLanguageChanged;
+        RefreshError();
+    }
+
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        Title = LocalizationService.Get("Routing_RuleTextTitle");
+        _help.Text = LocalizationService.Get("Routing_RuleTextHelp");
+        _kindLabel.Text = LocalizationService.Get("Routing_TypeArrow");
+        ToolTip.SetTip(_kind, LocalizationService.Get("Hint_Routing_KindSelect"));
+        ToolTip.SetTip(_text, LocalizationService.Get("Hint_Routing_RuleText"));
+        string selected = SelectedKind;
+        _syncingKind = true;
+        _kind.ItemsSource = Kinds;
+        _kind.SelectedItem = Kinds.FirstOrDefault(k => k.Key == selected) ?? Kinds[0];
+        _syncingKind = false;
+        _copy.Content = LocalizationService.Get("Common_Copy");
+        _paste.Content = LocalizationService.Get("Common_Paste");
+        _ok.Content = LocalizationService.Get("Common_Ok");
+        _cancel.Content = LocalizationService.Get("Common_Cancel");
+        ToolTip.SetTip(_copy, LocalizationService.Get("Hint_Routing_ValuesCopy"));
+        ToolTip.SetTip(_paste, LocalizationService.Get("Hint_Routing_ValuesPaste"));
+        ToolTip.SetTip(_ok, LocalizationService.Get("Hint_Routing_ValuesOk"));
+        ToolTip.SetTip(_cancel, LocalizationService.Get("Hint_Routing_ValuesCancel"));
         RefreshError();
     }
 
@@ -134,7 +167,7 @@ public sealed class RoutingValuesEditorWindow : Window
         string? pasted = await Clipboard.TryGetTextAsync();
         if (string.IsNullOrWhiteSpace(pasted))
         {
-            _error.Text = "Clipboard contains no text.";
+            _error.Text = LocalizationService.Get("Error_ClipboardEmpty");
             return;
         }
         string current = RoutingValueText.Lines(_text.Text);

@@ -14,9 +14,16 @@
     <Compile Include="../../src/TunnelTree.App/Models/SchemaEditorModel.cs" Link="SchemaEditorModel.cs" />
     <Compile Include="../../src/TunnelTree.App/Models/ConnectionEditDraft.cs" Link="ConnectionEditDraft.cs" />
     <Compile Include="../../src/TunnelTree.App/Models/MainCommandState.cs" Link="MainCommandState.cs" />
+    <Compile Include="../../src/TunnelTree.App/Models/TrayPresentation.cs" Link="TrayPresentation.cs" />
+    <Compile Include="../../src/TunnelTree.App/Models/WindowClosePolicy.cs" Link="WindowClosePolicy.cs" />
+    <Compile Include="../../src/TunnelTree.App/Services/WindowsStartupRegistration.cs" Link="WindowsStartupRegistration.cs" />
+    <Compile Include="../../src/TunnelTree.App/Services/SingleInstanceGuard.cs" Link="SingleInstanceGuard.cs" />
     <Compile Include="../../src/TunnelTree.App/Models/ProfileLogBuffer.cs" Link="ProfileLogBuffer.cs" />
     <Compile Include="../../src/TunnelTree.App/Views/RoutingValueText.cs" Link="RoutingValueText.cs" />
     <Compile Include="../../src/TunnelTree.App/Services/SchemaPresentationCatalog.cs" Link="SchemaPresentationCatalog.cs" />
+    <Compile Include="../../src/TunnelTree.App/Localization/LocalizationService.cs" Link="LocalizationService.cs" />
+    <Compile Include="../../src/TunnelTree.App/Localization/Loc.cs" Link="Loc.cs" />
+    <Compile Include="../../src/TunnelTree.App/Localization/UiText.cs" Link="UiText.cs" />
     <ProjectReference Include="../../src/TunnelTree.Core/TunnelTree.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
@@ -24,6 +31,22 @@
     <EmbeddedResource Include="../../src/TunnelTree.App/Localization/ru-RU.json" LogicalName="TunnelTree.Localization.ru-RU.json" />
     <EmbeddedResource Include="../../src/TunnelTree.App/Localization/en-US.json" LogicalName="TunnelTree.Localization.en-US.json" />
     <EmbeddedResource Include="../../src/TunnelTree.App/Metadata/sing-box.ui.json" LogicalName="TunnelTree.SingBox.Ui.json" />
+    <EmbeddedResource Include="../../src/TunnelTree.App/Resources/Strings.resx" Link="Resources\Strings.resx">
+      <Generator>MSBuild:Compile</Generator>
+      <StronglyTypedFileName>$(IntermediateOutputPath)Strings.Designer.cs</StronglyTypedFileName>
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedNamespace>TunnelTree.App.Resources</StronglyTypedNamespace>
+      <StronglyTypedClassName>Strings</StronglyTypedClassName>
+      <PublicClass>true</PublicClass>
+      <LogicalName>TunnelTree.App.Resources.Strings.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="../../src/TunnelTree.App/Resources/Strings.ru.resx" Link="Resources\Strings.ru.resx">
+      <LogicalName>TunnelTree.App.Resources.Strings.ru.resources</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
+  <PropertyGroup>
+    <NeutralResourcesLanguage>en</NeutralResourcesLanguage>
+    <SatelliteResourceLanguages>ru</SatelliteResourceLanguages>
+  </PropertyGroup>
 
 </Project>

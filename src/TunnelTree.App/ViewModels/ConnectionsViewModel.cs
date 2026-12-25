@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TunnelTree.App.Localization;
 using TunnelTree.Core;
 
 namespace TunnelTree.App.ViewModels;
@@ -47,7 +49,7 @@ public sealed partial class ActiveConnectionItem : ObservableObject
         Protocol = row.Protocol;
         ExitNode = row.ExitNode;
         TrafficText = $"↑ {FormatBytes(row.Upload)}  ↓ {FormatBytes(row.Download)}";
-        SpeedText = row.Stale ? "stale" :
+        SpeedText = row.Stale ? LocalizationService.Get("Connections_Stale") :
             row.UploadPerSecond is double up && row.DownloadPerSecond is double down
                 ? $"↑ {FormatBytes(up)}/s  ↓ {FormatBytes(down)}/s" : "—";
         DurationText = row.Duration is { } duration ? FormatDuration(duration) : SingBoxConnections.Unknown;
@@ -58,24 +60,24 @@ public sealed partial class ActiveConnectionItem : ObservableObject
     internal static string FormatDetails(ActiveConnectionRow row)
     {
         var text = new StringBuilder();
-        text.AppendLine("ID: " + row.ConnectionId);
-        text.AppendLine("Profile: " + row.ProfileName);
-        text.AppendLine("Process: " + row.ProcessName);
-        text.AppendLine("Process path: " + row.ProcessPath);
-        text.AppendLine("Source: " + row.SourceAddress);
-        text.AppendLine("Domain: " + row.Domain);
-        text.AppendLine("Destination: " + row.DestinationIp + ":" + row.DestinationPort);
-        text.AppendLine("Protocol: " + row.Protocol);
-        text.AppendLine("Exit node: " + row.ExitNode);
-        text.AppendLine("Outbound chain: " + row.Chain);
-        text.AppendLine("Rule: " + row.Rule);
-        text.AppendLine("Rule payload: " + row.RulePayload);
-        text.AppendLine("Started: " + row.StartedAt);
-        text.AppendLine("Duration: " + (row.Duration is { } duration ? FormatDuration(duration) : SingBoxConnections.Unknown));
-        text.AppendLine("Traffic: ↑ " + FormatBytes(row.Upload) + "  ↓ " + FormatBytes(row.Download));
-        text.Append("Speed: " + (row.UploadPerSecond is double up && row.DownloadPerSecond is double down
+        text.AppendLine(LocalizationService.Format("Connections_DetailId", row.ConnectionId));
+        text.AppendLine(LocalizationService.Format("Connections_DetailProfile", row.ProfileName));
+        text.AppendLine(LocalizationService.Format("Connections_DetailProcess", row.ProcessName));
+        text.AppendLine(LocalizationService.Format("Connections_DetailProcessPath", row.ProcessPath));
+        text.AppendLine(LocalizationService.Format("Connections_DetailSource", row.SourceAddress));
+        text.AppendLine(LocalizationService.Format("Connections_DetailDomain", row.Domain));
+        text.AppendLine(LocalizationService.Format("Connections_DetailDestination", row.DestinationIp + ":" + row.DestinationPort));
+        text.AppendLine(LocalizationService.Format("Connections_DetailProtocol", row.Protocol));
+        text.AppendLine(LocalizationService.Format("Connections_DetailExit", row.ExitNode));
+        text.AppendLine(LocalizationService.Format("Connections_DetailChain", row.Chain));
+        text.AppendLine(LocalizationService.Format("Connections_DetailRule", row.Rule));
+        text.AppendLine(LocalizationService.Format("Connections_DetailRulePayload", row.RulePayload));
+        text.AppendLine(LocalizationService.Format("Connections_DetailStarted", row.StartedAt));
+        text.AppendLine(LocalizationService.Format("Connections_DetailDuration", row.Duration is { } duration ? FormatDuration(duration) : SingBoxConnections.Unknown));
+        text.AppendLine(LocalizationService.Format("Connections_DetailTraffic", FormatBytes(row.Upload), FormatBytes(row.Download)));
+        text.Append(LocalizationService.Format("Connections_DetailSpeed", row.UploadPerSecond is double up && row.DownloadPerSecond is double down
             ? $"↑ {FormatBytes(up)}/s  ↓ {FormatBytes(down)}/s" : "—"));
-        if (row.Stale) text.Append(" (stale snapshot)");
+        if (row.Stale) text.Append(LocalizationService.Get("Connections_StaleSnapshot"));
         return text.ToString();
     }
 
@@ -84,7 +86,7 @@ public sealed partial class ActiveConnectionItem : ObservableObject
     {
         int unit = 0;
         while (value >= 1024 && unit < ByteUnits.Length - 1) { value /= 1024; unit++; }
-        return value.ToString(unit == 0 ? "0" : "0.##") + " " + ByteUnits[unit];
+        return value.ToString(unit == 0 ? "0" : "0.##", CultureInfo.CurrentCulture) + " " + ByteUnits[unit];
     }
 
     private static string FormatDuration(TimeSpan duration) =>
@@ -99,9 +101,9 @@ public sealed partial class ConnectionsViewModel : ViewModelBase
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private ConnectionProfileFilter? _selectedProfileFilter;
     [ObservableProperty] private ActiveConnectionItem? _selectedConnection;
-    [ObservableProperty] private string _countText = "0 active connections";
-    [ObservableProperty] private string _statusText = "Clash API lists tracked TCP/UDP flows. Some L3 traffic, including certain ICMP packets, may be absent.";
-    [ObservableProperty] private string _detailsText = "Select a connection to inspect Clash API fields. Missing values are shown as Unknown.";
+    [ObservableProperty] private string _countText = LocalizationService.Format("Connections_Count", 0);
+    [ObservableProperty] private string _statusText = LocalizationService.Get("Connections_ApiNote");
+    [ObservableProperty] private string _detailsText = LocalizationService.Get("Connections_SelectDetails");
     [ObservableProperty] private ActiveConnectionSort _sort = ActiveConnectionSort.Profile;
     [ObservableProperty] private bool _sortDescending;
     public ObservableCollection<ActiveConnectionItem> Rows { get; } = new();
@@ -111,7 +113,7 @@ public sealed partial class ConnectionsViewModel : ViewModelBase
     public ConnectionsViewModel(ActiveConnectionMonitor monitor)
     {
         _monitor = monitor;
-        ProfileFilters.Add(new(null, "All running profiles"));
+        ProfileFilters.Add(new(null, LocalizationService.Get("Connections_AllRunning")));
         SelectedProfileFilter = ProfileFilters[0];
     }
 
@@ -119,14 +121,14 @@ public sealed partial class ConnectionsViewModel : ViewModelBase
     partial void OnSelectedProfileFilterChanged(ConnectionProfileFilter? value) => Project(DateTimeOffset.Now, force: true);
     partial void OnSelectedConnectionChanged(ActiveConnectionItem? value) =>
         DetailsText = value is null
-            ? "Select a connection to inspect Clash API fields. Missing values are shown as Unknown."
+            ? LocalizationService.Get("Connections_SelectDetails")
             : value.Details;
     partial void OnLiveChanged(bool value) { if (value) Project(DateTimeOffset.Now, force: true); }
 
     public void RefreshFilters()
     {
         string? selected = SelectedProfileFilter?.ProfileId;
-        var next = new List<ConnectionProfileFilter> { new(null, "All running profiles") };
+        var next = new List<ConnectionProfileFilter> { new(null, LocalizationService.Get("Connections_AllRunning")) };
         next.AddRange(_monitor.ActiveProfiles.Select(p => new ConnectionProfileFilter(p.ProfileId, p.ProfileName)));
         if (ProfileFilters.Count != next.Count || ProfileFilters.Zip(next).Any(pair =>
                 pair.First.ProfileId != pair.Second.ProfileId || pair.First.Name != pair.Second.Name))
@@ -169,12 +171,12 @@ public sealed partial class ConnectionsViewModel : ViewModelBase
             DetailsText = current.Details;
         int total = _monitor.Count(SelectedProfileFilter?.ProfileId);
         CountText = string.IsNullOrWhiteSpace(Search)
-            ? $"{Rows.Count} active connection{(Rows.Count == 1 ? "" : "s")}"
-            : $"{Rows.Count} of {total} active connection{(total == 1 ? "" : "s")}";
+            ? LocalizationService.Format(Rows.Count == 1 ? "Connections_CountOne" : "Connections_Count", Rows.Count)
+            : LocalizationService.Format("Connections_CountFiltered", Rows.Count, total);
         StatusText = (_monitor.AnyStale
-            ? "Snapshot is stale: " + _monitor.StaleReason + ". Previous connections are kept until a successful sample. "
+            ? LocalizationService.Format("Connections_StalePrefix", _monitor.StaleReason ?? "")
             : "") +
-            "Clash API lists tracked TCP/UDP flows. Some L3 traffic, including certain ICMP packets, may be absent.";
+            LocalizationService.Get("Connections_ApiNote");
     }
 
     [RelayCommand]

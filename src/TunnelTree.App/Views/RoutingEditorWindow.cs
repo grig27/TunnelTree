@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
+using TunnelTree.App.Localization;
 using TunnelTree.Core;
 
 namespace TunnelTree.App.Views;
@@ -17,7 +18,7 @@ public sealed class RoutingEditorWindow : Window
 {
     private sealed class Group
     {
-        public string Name = "New group";
+        public string Name = LocalizationService.Get("Routing_NewGroup");
         public int Priority;
         public bool Enabled = true;
         public List<Rule> Rules = new();
@@ -34,10 +35,10 @@ public sealed class RoutingEditorWindow : Window
     }
     private sealed record Choice(string Key, string Label) { public override string ToString() => Label; }
     private sealed record KindChoice(string Key, string Label) { public override string ToString() => Label; }
-    private static readonly KindChoice[] Kinds =
+    private static KindChoice[] Kinds =>
     [
-        new("ip_cidr", "IP / CIDR"), new("domain", "Domain (exact)"), new("domain_suffix", "Domain suffix"),
-        new("process_name", "Process name"), new("process_path", "Executable path")
+        new("ip_cidr", LocalizationService.Get("Routing_KindIp")), new("domain", LocalizationService.Get("Routing_KindDomain")), new("domain_suffix", LocalizationService.Get("Routing_KindSuffix")),
+        new("process_name", LocalizationService.Get("Routing_KindProcess")), new("process_path", LocalizationService.Get("Routing_KindPath"))
     ];
     private readonly VpnProfile _profile;
     private readonly List<Choice> _targets = new();
@@ -45,7 +46,7 @@ public sealed class RoutingEditorWindow : Window
     private readonly List<Group> _groups = new();
     private readonly StackPanel _groupPanel = new() { Spacing = 10 };
     private readonly TextBlock _error = new() { Foreground = Brushes.IndianRed, TextWrapping = TextWrapping.Wrap };
-    private readonly CheckBox _custom = new() { Content = "Explicit routing (multiple branches / rules)" };
+    private readonly CheckBox _custom = new() { Content = LocalizationService.Get("Routing_Explicit") };
     private readonly ComboBox _final;
     private readonly string? _selectedTarget;
     private object? _dragged;
@@ -54,16 +55,16 @@ public sealed class RoutingEditorWindow : Window
     public RoutingEditorWindow(VpnProfile profile, IReadOnlyDictionary<string, VpnConnection> catalog, string? selectedNode)
     {
         _profile = profile;
-        Title = "Routing — " + profile.Name;
+        Title = LocalizationService.Format("Routing_Title", profile.Name);
         Width = 1020; Height = 680; MinWidth = 820; MinHeight = 430;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
-        _targets.Add(new(VpnRoutingPlan.Direct, "Direct (no VPN)"));
+        _targets.Add(new(VpnRoutingPlan.Direct, LocalizationService.Get("Routing_DirectNoVpn")));
         void Collect(IEnumerable<VpnNode> nodes, string prefix)
         {
             foreach (var node in nodes)
             {
-                string name = node.ConnectionId is string id && catalog.TryGetValue(id, out var c) ? c.Name : "(missing connection)";
+                string name = node.ConnectionId is string id && catalog.TryGetValue(id, out var c) ? c.Name : LocalizationService.Get("Routing_MissingConnection");
                 string path = prefix + name;
                 _nodeIds.Add(node.Id);
                 _targets.Add(new(VpnRoutingPlan.NodeTarget(node.Id), path + " [" + node.Id[..Math.Min(node.Id.Length, 12)] + "]"));
@@ -81,22 +82,22 @@ public sealed class RoutingEditorWindow : Window
                     DefaultTarget = rules.Select(r => r.Target).Distinct(StringComparer.Ordinal).Take(2).Count() == 1
                         ? rules[0].Target : (_selectedTarget ?? VpnRoutingPlan.Direct) });
             }
-        ToolTip.SetTip(_custom, "Enable explicit routes and a default exit for multiple branches.");
+        ToolTip.SetTip(_custom, LocalizationService.Get("Hint_Routing_Explicit"));
         _custom.IsChecked = profile.Routing is not null || _targets.Count > 2;
         var leaves = Leaves(profile.RootNodes).ToArray();
         _final = TargetBox(profile.Routing?.FinalTarget ?? (leaves.Length == 1 ? VpnRoutingPlan.NodeTarget(leaves[0].Id) : null));
-        ToolTip.SetTip(_final, "Default exit for traffic not matched by any enabled rule; also used by shared TUN DNS.");
+        ToolTip.SetTip(_final, LocalizationService.Get("Hint_Routing_Final"));
 
         var root = new DockPanel { Margin = new Thickness(12) };
         var header = new StackPanel { Spacing = 6, Margin = new Thickness(0,0,0,8) };
         header.Children.Add(_custom);
-        header.Children.Add(new TextBlock { Text = "Smaller priority first. Drag ↕ or use arrows to reorder; manual numbers are sorted on save. One rule matches any of its values. Use … to edit a rule as text, including prefixes. Text switches a group between the visual list and a mixed or extended text form. + List adds rules from text. Shared TUN DNS follows the default exit.", TextWrapping = TextWrapping.Wrap });
+        header.Children.Add(new TextBlock { Text = LocalizationService.Get("Routing_Help"), TextWrapping = TextWrapping.Wrap });
         var finalRow = new DockPanel { LastChildFill = true };
-        var finalLabel = new TextBlock { Text = "Everything else →", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0,0,8,0) };
+        var finalLabel = new TextBlock { Text = LocalizationService.Get("Routing_EverythingElse"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0,0,8,0) };
         DockPanel.SetDock(finalLabel, Dock.Left); finalRow.Children.Add(finalLabel); finalRow.Children.Add(_final); header.Children.Add(finalRow);
         var tools = Horizontal();
-        tools.Children.Add(Button("+ Group", () => { _groups.Add(new Group { Priority = Next(_groups.Select(g => g.Priority)), DefaultTarget = _selectedTarget ?? VpnRoutingPlan.Direct }); Render(); }));
-        tools.Children.Add(Button("+ Group from text", () =>
+        tools.Children.Add(Button(LocalizationService.Get("Routing_AddGroup"), () => { _groups.Add(new Group { Priority = Next(_groups.Select(g => g.Priority)), DefaultTarget = _selectedTarget ?? VpnRoutingPlan.Direct }); Render(); }));
+        tools.Children.Add(Button(LocalizationService.Get("Routing_AddGroupFromText"), () =>
         {
             var group = new Group
             {
@@ -107,9 +108,9 @@ public sealed class RoutingEditorWindow : Window
             _groups.Add(group);
             Render();
         }));
-        tools.Children.Add(Button("Sort by priority", Render));
+        tools.Children.Add(Button(LocalizationService.Get("Routing_SortPriority"), Render));
         if (_selectedTarget is not null)
-            tools.Children.Add(Button("+ Rule for selected node", () =>
+            tools.Children.Add(Button(LocalizationService.Get("Routing_AddRuleForNode"), () =>
             {
                 _groups.Add(new Group { Name = _targets.Single(c => c.Key == _selectedTarget).Label, Priority = Next(_groups.Select(g => g.Priority)),
                     Rules = new List<Rule> { new() { Target = _selectedTarget, Priority = 10 } } });
@@ -120,13 +121,58 @@ public sealed class RoutingEditorWindow : Window
         var footer = new StackPanel { Spacing = 6, Margin = new Thickness(0,8,0,0) };
         footer.Children.Add(_error);
         var buttons = Horizontal(); buttons.HorizontalAlignment = HorizontalAlignment.Right;
-        buttons.Children.Add(Button("Save", Save));
-        buttons.Children.Add(Button("Cancel", () => Close(null)));
+        buttons.Children.Add(Button(LocalizationService.Get("Common_Save"), Save));
+        buttons.Children.Add(Button(LocalizationService.Get("Common_Cancel"), () => Close(null)));
         footer.Children.Add(buttons); DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
         root.Children.Add(new ScrollViewer { Content = _groupPanel, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto });
         Content = root;
         _custom.IsCheckedChanged += (_, _) => { _groupPanel.IsEnabled = _final.IsEnabled = tools.IsEnabled = _custom.IsChecked == true; };
         _groupPanel.IsEnabled = _final.IsEnabled = tools.IsEnabled = _custom.IsChecked == true;
+        _help = (TextBlock)header.Children[1];
+        _finalLabel = finalLabel;
+        _tools = tools;
+        _save = (Button)buttons.Children[0];
+        _cancel = (Button)buttons.Children[1];
+        LocalizationService.LanguageChanged += OnLanguageChanged;
+        Closed += (_, _) => LocalizationService.LanguageChanged -= OnLanguageChanged;
+        Render();
+    }
+
+    private readonly TextBlock _help;
+    private readonly TextBlock _finalLabel;
+    private readonly StackPanel _tools;
+    private readonly Button _save;
+    private readonly Button _cancel;
+
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        Title = LocalizationService.Format("Routing_Title", _profile.Name);
+        _custom.Content = LocalizationService.Get("Routing_Explicit");
+        ToolTip.SetTip(_custom, LocalizationService.Get("Hint_Routing_Explicit"));
+        ToolTip.SetTip(_final, LocalizationService.Get("Hint_Routing_Final"));
+        _help.Text = LocalizationService.Get("Routing_Help");
+        _finalLabel.Text = LocalizationService.Get("Routing_EverythingElse");
+        _tools.Children[0] = Button(LocalizationService.Get("Routing_AddGroup"), () => { _groups.Add(new Group { Priority = Next(_groups.Select(g => g.Priority)), DefaultTarget = _selectedTarget ?? VpnRoutingPlan.Direct }); Render(); });
+        _tools.Children[1] = Button(LocalizationService.Get("Routing_AddGroupFromText"), () =>
+        {
+            var group = new Group { Priority = Next(_groups.Select(g => g.Priority)), DefaultTarget = _selectedTarget ?? VpnRoutingPlan.Direct };
+            BeginTextMode(group);
+            _groups.Add(group);
+            Render();
+        });
+        _tools.Children[2] = Button(LocalizationService.Get("Routing_SortPriority"), Render);
+        if (_tools.Children.Count > 3)
+            _tools.Children[3] = Button(LocalizationService.Get("Routing_AddRuleForNode"), () =>
+            {
+                _groups.Add(new Group { Name = _targets.Single(c => c.Key == _selectedTarget).Label, Priority = Next(_groups.Select(g => g.Priority)),
+                    Rules = new List<Rule> { new() { Target = _selectedTarget!, Priority = 10 } } });
+                Render();
+            });
+        _save.Content = LocalizationService.Get("Common_Save");
+        _cancel.Content = LocalizationService.Get("Common_Cancel");
+        ToolTip.SetTip(_save, LocalizationService.Get("Hint_Routing_Save"));
+        ToolTip.SetTip(_cancel, LocalizationService.Get("Hint_Routing_Cancel"));
+        if (_targets.Count > 0) _targets[0] = new(VpnRoutingPlan.Direct, LocalizationService.Get("Routing_DirectNoVpn"));
         Render();
     }
 
@@ -140,46 +186,41 @@ public sealed class RoutingEditorWindow : Window
     private static int Next(IEnumerable<int> priorities) => (int)Math.Min(int.MaxValue,
         (long)priorities.DefaultIfEmpty(0).Max() + 10);
     private static StackPanel Horizontal() => new() { Orientation = Orientation.Horizontal, Spacing = 5 };
+    private static string TipFor(string title, bool enabled)
+    {
+        if (title == LocalizationService.Get("Routing_AddGroup")) return LocalizationService.Get("Hint_Routing_AddGroup");
+        if (title == LocalizationService.Get("Routing_AddGroupFromText")) return LocalizationService.Get("Hint_Routing_AddGroupFromText");
+        if (title == LocalizationService.Get("Routing_SortPriority")) return LocalizationService.Get("Hint_Routing_Sort");
+        if (title == LocalizationService.Get("Routing_AddRuleForNode")) return LocalizationService.Get("Hint_Routing_AddRuleForNode");
+        if (title == LocalizationService.Get("Routing_AddRule")) return LocalizationService.Get("Hint_Routing_AddRule");
+        if (title == LocalizationService.Get("Routing_AddList")) return LocalizationService.Get("Hint_Routing_AddList");
+        if (title == LocalizationService.Get("Routing_Text")) return LocalizationService.Get("Hint_Routing_Text");
+        if (title == LocalizationService.Get("Routing_Visual")) return LocalizationService.Get("Hint_Routing_Visual");
+        if (title == LocalizationService.Get("Routing_ApplyText")) return LocalizationService.Get("Hint_Routing_ApplyText");
+        if (title == LocalizationService.Get("Routing_CancelText")) return LocalizationService.Get("Hint_Routing_CancelText");
+        if (title == LocalizationService.Get("Routing_EditValues")) return LocalizationService.Get("Hint_Routing_EditValues");
+        if (title == "↑") return LocalizationService.Get(enabled ? "Hint_Routing_MoveUp" : "Hint_Routing_AlreadyFirst");
+        if (title == "↓") return LocalizationService.Get(enabled ? "Hint_Routing_MoveDown" : "Hint_Routing_AlreadyLast");
+        if (title == LocalizationService.Get("Common_Remove")) return LocalizationService.Get("Hint_Routing_RemoveGroup");
+        if (title == LocalizationService.Get("Routing_RemoveRule")) return LocalizationService.Get("Hint_Routing_RemoveRule");
+        if (title == LocalizationService.Get("Common_Save")) return LocalizationService.Get("Hint_Routing_Save");
+        if (title == LocalizationService.Get("Common_Cancel")) return LocalizationService.Get("Hint_Routing_Cancel");
+        if (title == LocalizationService.Get("Common_Copy")) return LocalizationService.Get("Hint_Routing_CopyGroup");
+        if (title == LocalizationService.Get("Common_Paste")) return LocalizationService.Get("Hint_Routing_PasteGroup");
+        return title;
+    }
     private static Button Button(string title, Action action, bool enabled = true)
     {
         var b = new Button { Content = title, IsEnabled = enabled };
         ToolTip.SetShowOnDisabled(b, true);
-        ToolTip.SetTip(b, title switch
-        {
-            "+ Group" => "Create a group of ordered routing rules.",
-            "+ Group from text" => "Create a group and edit its rules as a mixed or extended text list.",
-            "Sort by priority" => "Reorder groups and rules by their numeric priorities.",
-            "+ Rule for selected node" => "Create a group and rule targeting the selected tree node.",
-            "+ Rule" => "Add a rule to this group as text.",
-            "+ List" => "Add rules from a mixed list, including Throne prefixes such as domainSuffix:, processName: and processPath:.",
-            "Text" => "Edit this group's rules as text.",
-            "Visual" => "Show this group's rules as rows.",
-            "Apply text" => "Convert the group text into rules. Invalid text leaves the group unchanged.",
-            "Cancel text" => "Discard the current group text and restore the previous rules.",
-            "…" => "Edit this rule as text, with optional prefixes.",
-            "↑" => enabled ? "Move up and renumber this list." : "Already first.",
-            "↓" => enabled ? "Move down and renumber this list." : "Already last.",
-            "Remove" => "Remove this group and all its rules from the draft.",
-            "×" => "Remove this rule from the draft.",
-            "Save" => "Validate and save the routing draft.",
-            "Cancel" => "Discard the routing draft.",
-            _ => title
-        });
+        ToolTip.SetTip(b, TipFor(title, enabled));
         b.Click += (_, _) => action(); return b;
     }
     private Button AsyncButton(string title, Func<Task> action)
     {
         var b = new Button { Content = title };
         ToolTip.SetShowOnDisabled(b, true);
-        ToolTip.SetTip(b, title switch
-        {
-            "+ Rule" => "Add a rule to this group as text.",
-            "+ List" => "Add rules from a mixed list, including Throne prefixes such as domainSuffix:, processName: and processPath:.",
-            "…" => "Edit this rule as text, with optional prefixes.",
-            "Copy" => "Copy the current group text.",
-            "Paste" => "Replace the group text with clipboard contents.",
-            _ => title
-        });
+        ToolTip.SetTip(b, TipFor(title, true));
         b.Click += async (_, _) =>
         {
             try { await action(); }
@@ -196,21 +237,21 @@ public sealed class RoutingEditorWindow : Window
     {
         var box = new NumericUpDown { Minimum = 0, Maximum = int.MaxValue, Value = value, Increment = 1,
             FormatString = "0", Width = 105, ShowButtonSpinner = false };
-        ToolTip.SetTip(box, "Priority: lower number first");
+        ToolTip.SetTip(box, LocalizationService.Get("Hint_Routing_Priority"));
         box.ValueChanged += (_, _) => changed(box.Value is decimal n ? (int)n : -1);
         return box;
     }
     private static CheckBox Enabled(bool value, Action<bool> changed)
     {
         var box = new CheckBox { IsChecked = value };
-        ToolTip.SetTip(box, "Enabled");
+        ToolTip.SetTip(box, LocalizationService.Get("Common_Enabled"));
         box.IsCheckedChanged += (_, _) => changed(box.IsChecked == true); return box;
     }
     private ComboBox TargetBox(string? value, Action<string>? changed = null)
     {
         var box = new ComboBox { ItemsSource = _targets, SelectedItem = _targets.FirstOrDefault(c => c.Key == value),
             HorizontalAlignment = HorizontalAlignment.Stretch, MinWidth = 150 };
-        ToolTip.SetTip(box, "Choose the outbound node or direct connection for this rule.");
+        ToolTip.SetTip(box, LocalizationService.Get("Hint_Routing_Target"));
         box.SelectionChanged += (_, _) => changed?.Invoke((box.SelectedItem as Choice)?.Key ?? "");
         return box;
     }
@@ -238,10 +279,10 @@ public sealed class RoutingEditorWindow : Window
             bar.Children.Add(Text(group.Name, v => group.Name = v, 200));
             bar.Children.Add(Button("↑", () => Move(_groups, group, -1, (g,n) => g.Priority=n), _groups.IndexOf(group)>0));
             bar.Children.Add(Button("↓", () => Move(_groups, group, 1, (g,n) => g.Priority=n), _groups.IndexOf(group)<_groups.Count-1));
-            bar.Children.Add(AsyncButton("+ Rule", () => AddRuleAsync(group)));
-            bar.Children.Add(AsyncButton("+ List", () => AddListAsync(group)));
-            bar.Children.Add(Button(group.TextMode ? "Visual" : "Text", () => ToggleTextMode(group)));
-            bar.Children.Add(Button("Remove", () => { _groups.Remove(group); Render(); }));
+            bar.Children.Add(AsyncButton(LocalizationService.Get("Routing_AddRule"), () => AddRuleAsync(group)));
+            bar.Children.Add(AsyncButton(LocalizationService.Get("Routing_AddList"), () => AddListAsync(group)));
+            bar.Children.Add(Button(LocalizationService.Get(group.TextMode ? "Routing_Visual" : "Routing_Text"), () => ToggleTextMode(group)));
+            bar.Children.Add(Button(LocalizationService.Get("Common_Remove"), () => { _groups.Remove(group); Render(); }));
             MakeDropTarget(bar, group, moved => { if (moved is Group g) Reorder(_groups, g, group, (a,n) => a.Priority=n); }, o => o is Group);
             section.Children.Add(bar);
             if (group.TextMode)
@@ -259,27 +300,27 @@ public sealed class RoutingEditorWindow : Window
                 Add(DragHandle(rule),0); Add(Enabled(rule.Enabled, v => rule.Enabled = v),1);
                 Add(Priority(rule.Priority, v => rule.Priority = v),2);
                 var kind = new ComboBox { ItemsSource = Kinds, SelectedItem = Kinds.FirstOrDefault(k => k.Key == rule.Kind) };
-                ToolTip.SetTip(kind, "Match destination address, domain, process name or executable path.");
+                ToolTip.SetTip(kind, LocalizationService.Get("Hint_Routing_Kind"));
                 kind.SelectionChanged += (_,_) => rule.Kind = (kind.SelectedItem as KindChoice)?.Key ?? "";
                 Add(kind,3);
                 var summary = new TextBox
                 {
                     Text = RoutingValueText.Summary(rule.Values),
                     IsReadOnly = true,
-                    PlaceholderText = "Values"
+                    PlaceholderText = LocalizationService.Get("Routing_Values")
                 };
                 string lines = RoutingValueText.Lines(rule.Values);
                 ToolTip.SetTip(summary, lines.Length == 0
-                    ? "No values yet. Open … to add one value per line."
+                    ? LocalizationService.Get("Routing_NoValues")
                     : lines);
                 summary.DoubleTapped += async (_, _) => await EditValuesAsync(rule);
                 Add(summary,4);
-                Add(AsyncButton("…", () => EditValuesAsync(rule)),5);
+                Add(AsyncButton(LocalizationService.Get("Routing_EditValues"), () => EditValuesAsync(rule)),5);
                 Add(TargetBox(rule.Target, v => rule.Target = v),6);
                 var actions = Horizontal();
                 actions.Children.Add(Button("↑", () => Move(group.Rules, rule, -1,(r,n)=>r.Priority=n), group.Rules.IndexOf(rule)>0));
                 actions.Children.Add(Button("↓", () => Move(group.Rules, rule, 1,(r,n)=>r.Priority=n), group.Rules.IndexOf(rule)<group.Rules.Count-1));
-                actions.Children.Add(Button("×", () => { group.Rules.Remove(rule); Render(); }));
+                actions.Children.Add(Button(LocalizationService.Get("Routing_RemoveRule"), () => { group.Rules.Remove(rule); Render(); }));
                 Add(actions,7);
                 MakeDropTarget(row, rule, moved =>
                 { if (moved is Rule r && group.Rules.Contains(r)) Reorder(group.Rules,r,rule,(a,n)=>a.Priority=n); },
@@ -340,11 +381,11 @@ public sealed class RoutingEditorWindow : Window
         var panel = new StackPanel { Spacing = 6, Margin = new Thickness(18, 0, 0, 0) };
         panel.Children.Add(new TextBlock
         {
-            Text = "Simple list: one prefixed value per line; new rules use the default exit. Extended form keeps kind, priority, enabled and target of each rule. Apply converts the text; Cancel restores the previous rules.",
+            Text = LocalizationService.Get("Routing_TextHelp"),
             TextWrapping = TextWrapping.Wrap
         });
         var targetRow = new DockPanel { LastChildFill = true };
-        var label = new TextBlock { Text = "Default exit →", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+        var label = new TextBlock { Text = LocalizationService.Get("Routing_DefaultExit"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
         DockPanel.SetDock(label, Dock.Left);
         targetRow.Children.Add(label);
         targetRow.Children.Add(TargetBox(group.DefaultTarget, v => group.DefaultTarget = v));
@@ -357,24 +398,24 @@ public sealed class RoutingEditorWindow : Window
             MinHeight = 160,
             PlaceholderText = "domain:google.com\nsuffix:openai.com\nip:192.168.2.0/24\nprocessName:Cursor.exe"
         };
-        ToolTip.SetTip(text, "Edit the whole group. Simple prefixed lines or extended blocks starting with # kind=...");
+        ToolTip.SetTip(text, LocalizationService.Get("Hint_Routing_GroupText"));
         text.TextChanged += (_, _) => group.TextDraft = text.Text ?? "";
         var tools = Horizontal();
-        tools.Children.Add(AsyncButton("Copy", async () =>
+        tools.Children.Add(AsyncButton(LocalizationService.Get("Common_Copy"), async () =>
         {
             if (Clipboard is null) return;
             await Clipboard.SetTextAsync(group.TextDraft);
         }));
-        tools.Children.Add(AsyncButton("Paste", async () =>
+        tools.Children.Add(AsyncButton(LocalizationService.Get("Common_Paste"), async () =>
         {
             if (Clipboard is null) return;
             string? pasted = await Clipboard.TryGetTextAsync();
-            if (string.IsNullOrWhiteSpace(pasted)) { _error.Text = "Clipboard contains no text."; return; }
+            if (string.IsNullOrWhiteSpace(pasted)) { _error.Text = LocalizationService.Get("Error_ClipboardEmpty"); return; }
             group.TextDraft = pasted.Replace("\r\n", "\n").Replace('\r', '\n');
             Render();
         }));
-        tools.Children.Add(Button("Apply text", () => { if (TryApplyText(group, leaveTextMode: false)) { group.TextDraft = RoutingValueText.FormatGroup(ToRouteRules(group)); Render(); } }));
-        tools.Children.Add(Button("Cancel text", () => CancelTextMode(group)));
+        tools.Children.Add(Button(LocalizationService.Get("Routing_ApplyText"), () => { if (TryApplyText(group, leaveTextMode: false)) { group.TextDraft = RoutingValueText.FormatGroup(ToRouteRules(group)); Render(); } }));
+        tools.Children.Add(Button(LocalizationService.Get("Routing_CancelText"), () => CancelTextMode(group)));
         panel.Children.Add(tools);
         panel.Children.Add(text);
         return panel;
@@ -457,7 +498,7 @@ public sealed class RoutingEditorWindow : Window
     private Control DragHandle(object item)
     {
         var handle = new TextBlock { Text = "↕", FontSize = 20, VerticalAlignment = VerticalAlignment.Center, Cursor = new Cursor(StandardCursorType.SizeNorthSouth) };
-        ToolTip.SetTip(handle, "Drag to another row");
+        ToolTip.SetTip(handle, LocalizationService.Get("Hint_Routing_Drag"));
         handle.PointerPressed += async (_, e) =>
         {
             if (!e.GetCurrentPoint(handle).Properties.IsLeftButtonPressed) return;
@@ -511,7 +552,7 @@ public sealed class RoutingEditorWindow : Window
         }
         else if (Leaves(_profile.RootNodes).Skip(1).Any())
         {
-            _error.Text="Multiple leaves require explicit routing."; return;
+            _error.Text=LocalizationService.Get("Error_MultipleLeaves"); return;
         }
         var candidate = new VpnProfile(_profile.Id,_profile.Name,_profile.RootNodes,result,_profile.DnsStrategy);
         var errors = candidate.Validate();

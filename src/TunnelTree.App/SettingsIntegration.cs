@@ -47,7 +47,7 @@ public static class SettingsIntegration
                 if (old.Settings is { } b)
                     settings = new ApplicationSettings(settings.StorageDirectory, settings.Language, settings.Theme, settings.SingBoxPath,
                         new SingBoxBaseSettings(settings.BaseSettings.Logging, settings.BaseSettings.LocalProxy, settings.BaseSettings.SystemProxy, settings.BaseSettings.Tun,
-                            b.Log, b.Dns, b.Inbounds, b.Outbounds, b.Route, b.Experimental), settings.LegacyConnections, true);
+                            b.Log, b.Dns, b.Inbounds, b.Outbounds, b.Route, b.Experimental), settings.LegacyConnections, true, settings.Tray);
             }
         }
         return settings;

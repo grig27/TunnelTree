@@ -31,6 +31,7 @@ internal static class Program
         try
         {
             ApplicationJournal.Start(Path.Combine(folder, "logs"));
+            TunnelTree.App.Localization.LocalizationService.Apply("en");
             var connection=new VpnConnection("conn","Synthetic","outbounds",new JsonObject{["type"]="direct"});
             var p=new VpnProfile("test","Test",[new VpnNode("node","conn")]);
             var q=new VpnProfile("other","Other",[new VpnNode("node2","conn")]);
@@ -386,7 +387,54 @@ internal static class Program
                 while (!done() && timer.ElapsedMilliseconds < 5000) Pump(20);
                 Check(done(),name);
             }
+            var hide = typeof(MainWindow).GetMethod("HideToTray", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            var restore = typeof(MainWindow).GetMethod("RestoreFromTray", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            var hidden = typeof(MainWindow).GetProperty("HiddenToTray", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            var shuttingDown = typeof(MainViewModel).GetProperty("IsShuttingDown", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            string? selectedProfileId = vm.SelectedTreeItem?.Profile.Id;
+            hide.Invoke(window, null);
+            Pump(50);
+            Check(!window.IsVisible && hidden.GetValue(window) is true && shuttingDown.GetValue(vm) is false,
+                "Hiding to tray keeps the same main window and does not shut down sessions");
+            restore.Invoke(window, null);
+            Pump(50);
+            Check(window.IsVisible && window.ShowInTaskbar && hidden.GetValue(window) is false &&
+                ReferenceEquals(window.DataContext, vm) && vm.SelectedTreeItem?.Profile.Id == selectedProfileId,
+                "Restoring from tray reuses the main window and keeps the selected profile");
+            window.Close();
+            Pump(80);
+            Check(!window.IsVisible && hidden.GetValue(window) is true && shuttingDown.GetValue(vm) is false,
+                "Closing the main window hides it to the tray instead of exiting");
+            restore.Invoke(window, null);
+            Pump(50);
+            Check(window.IsVisible, "The hidden window can be restored after Close");
+            var settingsWindow = new SettingsWindow(vm);
+            settingsWindow.Show(window);
+            Pump(80);
+            Check(settingsWindow.GetVisualDescendants().OfType<CheckBox>().Any(c => Equals(c.Content, "Minimize to tray")) &&
+                settingsWindow.GetVisualDescendants().OfType<CheckBox>().Any(c => Equals(c.Content, "Close to tray")) &&
+                settingsWindow.GetVisualDescendants().OfType<CheckBox>().Any(c => Equals(c.Content, "Start minimized")) &&
+                settingsWindow.GetVisualDescendants().OfType<CheckBox>().Any(c => Equals(c.Content, "Start with Windows")),
+                "Settings General contains the System Tray options");
+            Check(settingsWindow.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Language") &&
+                settingsWindow.GetVisualDescendants().OfType<ComboBox>().Any(c => c.ItemsSource is System.Collections.IEnumerable items &&
+                    items.Cast<object>().Any(i => i.ToString() == "English") &&
+                    items.Cast<object>().Any(i => i.ToString() == "Русский")),
+                "Settings General contains the Language selector with native language names");
+            settingsWindow.Close();
+
+            TunnelTree.App.Localization.LocalizationService.Apply("ru");
+            Pump(80);
+            Check(window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Профили и дерево подключений") &&
+                window.GetVisualDescendants().OfType<Button>().Any(b => Equals(b.Content, "Подключить")),
+                "Switching the UI language updates the open main window without restart");
+            TunnelTree.App.Localization.LocalizationService.Apply("en");
+            Pump(80);
+            Check(window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Profiles and connection tree"),
+                "Switching back to English restores the main window labels");
+
             var stop=vm.StopOwnedProcessesAsync();while(!stop.IsCompleted)Pump(10);stop.GetAwaiter().GetResult();
+            Check(shuttingDown.GetValue(vm) is true, "Explicit shutdown stops owned sessions");
         }
         finally
         {

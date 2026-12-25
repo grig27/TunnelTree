@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TunnelTree.App.Views"
+        xmlns:l="using:TunnelTree.App.Localization"
         x:Class="TunnelTree.App.Views.TextPromptWindow" x:DataType="vm:TextPromptViewModel"
         Title="{Binding Title}"
         Width="420" Height="160"
@@ -9,8 +10,8 @@
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
         <TextBox Text="{Binding Text}" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
-            <Button Content="OK" Command="{Binding OkCommand}" IsDefault="True" />
-            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button Content="{Binding [Common_Ok], Source={x:Static l:Loc.Current}}" Command="{Binding OkCommand}" IsDefault="True" MinWidth="80" />
+            <Button Content="{Binding [Common_Cancel], Source={x:Static l:Loc.Current}}" Command="{Binding CancelCommand}" IsCancel="True" MinWidth="80" />
         </StackPanel>
     </StackPanel>
 </Window>

@@ -1,0 +1,1903 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Common_Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Common_Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Common_Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Common_No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Common_Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Common_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Common_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Common_Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Common_Paste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="Common_Import" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Common_Export" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="Common_New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Common_Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Common_Browse" xml:space="preserve">
+    <value>Browse...</value>
+  </data>
+  <data name="Common_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Common_Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Common_Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Common_Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Common_Restart" xml:space="preserve">
+    <value>Restart</value>
+  </data>
+  <data name="Common_Connect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="Common_Disconnect" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
+  <data name="Common_Enabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="Common_Disabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="Common_Default" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="Common_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="Common_Preview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="Common_Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Common_Diagnostics" xml:space="preserve">
+    <value>Diagnostics</value>
+  </data>
+  <data name="Common_Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Common_Connection" xml:space="preserve">
+    <value>Connection</value>
+  </data>
+  <data name="Common_Node" xml:space="preserve">
+    <value>Node</value>
+  </data>
+  <data name="Common_Routing" xml:space="preserve">
+    <value>Routing</value>
+  </data>
+  <data name="Common_Group" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Common_Rule" xml:space="preserve">
+    <value>Rule</value>
+  </data>
+  <data name="Common_Priority" xml:space="preserve">
+    <value>Priority</value>
+  </data>
+  <data name="Common_Exit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="Common_Direct" xml:space="preserve">
+    <value>Direct</value>
+  </data>
+  <data name="Common_Block" xml:space="preserve">
+    <value>Block</value>
+  </data>
+  <data name="Common_Traffic" xml:space="preserve">
+    <value>Traffic</value>
+  </data>
+  <data name="Common_Upload" xml:space="preserve">
+    <value>Upload</value>
+  </data>
+  <data name="Common_Download" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="Common_Running" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="Common_Connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="Common_Disconnected" xml:space="preserve">
+    <value>Disconnected</value>
+  </data>
+  <data name="Common_Stopped" xml:space="preserve">
+    <value>Stopped</value>
+  </data>
+  <data name="Common_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Common_Confirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="Common_Prompt" xml:space="preserve">
+    <value>Prompt</value>
+  </data>
+  <data name="Language_System" xml:space="preserve">
+    <value>System default</value>
+  </data>
+  <data name="Language_English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Language_Russian" xml:space="preserve">
+    <value>Русский</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Hint_Settings_Language" xml:space="preserve">
+    <value>Language of the TunnelTree interface. System default follows the operating system; unsupported languages use English.</value>
+  </data>
+  <data name="Main_Title" xml:space="preserve">
+    <value>TunnelTree</value>
+  </data>
+  <data name="Main_File" xml:space="preserve">
+    <value>_File</value>
+  </data>
+  <data name="Main_Edit" xml:space="preserve">
+    <value>_Edit</value>
+  </data>
+  <data name="Main_Tools" xml:space="preserve">
+    <value>_Tools</value>
+  </data>
+  <data name="Main_Exit" xml:space="preserve">
+    <value>_Exit</value>
+  </data>
+  <data name="Main_Settings" xml:space="preserve">
+    <value>_Settings</value>
+  </data>
+  <data name="Main_SchemaInspector" xml:space="preserve">
+    <value>_Schema Inspector</value>
+  </data>
+  <data name="Main_SingBoxDiagnostics" xml:space="preserve">
+    <value>sing-box _Diagnostics</value>
+  </data>
+  <data name="Main_Profiles" xml:space="preserve">
+    <value>Profiles</value>
+  </data>
+  <data name="Main_Connections" xml:space="preserve">
+    <value>Connections</value>
+  </data>
+  <data name="Main_ProfilesAndTree" xml:space="preserve">
+    <value>Profiles and connection tree</value>
+  </data>
+  <data name="Main_ConnectionCatalog" xml:space="preserve">
+    <value>Connection catalog</value>
+  </data>
+  <data name="Main_AddRoot" xml:space="preserve">
+    <value>Add root</value>
+  </data>
+  <data name="Main_AddChild" xml:space="preserve">
+    <value>Add child</value>
+  </data>
+  <data name="Main_DeleteBranch" xml:space="preserve">
+    <value>Delete branch</value>
+  </data>
+  <data name="Main_RoutingPriorities" xml:space="preserve">
+    <value>Routing / priorities…</value>
+  </data>
+  <data name="Main_DnsStrategy" xml:space="preserve">
+    <value>DNS Strategy</value>
+  </data>
+  <data name="Main_ConnectionMode" xml:space="preserve">
+    <value>Connection mode</value>
+  </data>
+  <data name="Main_GenerateConfig" xml:space="preserve">
+    <value>Generate config</value>
+  </data>
+  <data name="Main_CheckConfig" xml:space="preserve">
+    <value>Check config</value>
+  </data>
+  <data name="Main_DiagnosticsEllipsis" xml:space="preserve">
+    <value>Diagnostics…</value>
+  </data>
+  <data name="Main_SingBoxLog" xml:space="preserve">
+    <value>sing-box log</value>
+  </data>
+  <data name="Main_ApplicationLog" xml:space="preserve">
+    <value>Application log</value>
+  </data>
+  <data name="Main_NodeSettings" xml:space="preserve">
+    <value>Node settings</value>
+  </data>
+  <data name="Main_GeneratedJson" xml:space="preserve">
+    <value>Generated JSON</value>
+  </data>
+  <data name="Main_CheckResult" xml:space="preserve">
+    <value>Check result</value>
+  </data>
+  <data name="Main_CopyLog" xml:space="preserve">
+    <value>Copy log</value>
+  </data>
+  <data name="Main_CopyAppLog" xml:space="preserve">
+    <value>Copy app log</value>
+  </data>
+  <data name="Main_CopyPath" xml:space="preserve">
+    <value>Copy path</value>
+  </data>
+  <data name="Main_LiveFollow" xml:space="preserve">
+    <value>Live / follow</value>
+  </data>
+  <data name="Main_Live" xml:space="preserve">
+    <value>Live</value>
+  </data>
+  <data name="Main_EditConnection" xml:space="preserve">
+    <value>Edit connection</value>
+  </data>
+  <data name="Main_ShowSecrets" xml:space="preserve">
+    <value>Show secrets</value>
+  </data>
+  <data name="Main_NodeTrafficNote" xml:space="preserve">
+    <value>≈ Node values are sampled logical traffic, not per-interface counters.</value>
+  </data>
+  <data name="Hint_Main_Exit" xml:space="preserve">
+    <value>Stop owned sing-box sessions and close TunnelTree.</value>
+  </data>
+  <data name="Hint_Main_SchemaInspector" xml:space="preserve">
+    <value>Inspect available sing-box schema fields without starting a VPN.</value>
+  </data>
+  <data name="Hint_Main_Diagnostics" xml:space="preserve">
+    <value>Inspect process status, Clash API, traffic, configuration and logs.</value>
+  </data>
+  <data name="Hint_Main_DnsStrategy" xml:space="preserve">
+    <value>Default omits dns.strategy. Other values set the TUN DNS query family in generated sing-box JSON. TUN addresses, WireGuard and routing rules are not changed.</value>
+  </data>
+  <data name="Hint_Main_ConnectionMode" xml:space="preserve">
+    <value>Proxy: per-profile loopback listener. TUN: exclusive system routing and DNS session.</value>
+  </data>
+  <data name="Hint_Main_ClearLog" xml:space="preserve">
+    <value>Clear buffered messages for the selected profile only.</value>
+  </data>
+  <data name="Hint_Main_CopyLog" xml:space="preserve">
+    <value>Copy the full buffered log (up to 1000 entries or 100 KB per profile), including entries outside the preview.</value>
+  </data>
+  <data name="Hint_Main_LiveFollow" xml:space="preserve">
+    <value>Click or scroll the log to pause updates and select text. Ctrl+C copies the selection. Check again to resume. Copy log copies the full buffered history.</value>
+  </data>
+  <data name="Hint_Main_CopyPath" xml:space="preserve">
+    <value>Copy the application log file path.</value>
+  </data>
+  <data name="Hint_Main_CopyAppLog" xml:space="preserve">
+    <value>Copy the recent application log from memory. The file retains the longer history.</value>
+  </data>
+  <data name="Hint_Main_LiveAppLog" xml:space="preserve">
+    <value>Click or scroll to pause selection; check again to resume. File logging continues.</value>
+  </data>
+  <data name="Hint_Main_ShowSecrets" xml:space="preserve">
+    <value>Reveal keys and passwords in the node JSON until the selection changes. Do not share the text.</value>
+  </data>
+  <data name="Hint_Main_NodeJson" xml:space="preserve">
+    <value>Read-only JSON of the selected connection. Use Edit connection to change it.</value>
+  </data>
+  <data name="Hint_Main_GeneratedJson" xml:space="preserve">
+    <value>Masked configuration from the most recent Generate or Connect for this profile.</value>
+  </data>
+  <data name="Hint_Main_CheckResult" xml:space="preserve">
+    <value>Result of the last manual sing-box check for this profile.</value>
+  </data>
+  <data name="Hint_Main_CopyConnection" xml:space="preserve">
+    <value>Copy details of the selected connection.</value>
+  </data>
+  <data name="Hint_Main_LiveConnections" xml:space="preserve">
+    <value>Pause to keep the current rows, selection and scroll position. Traffic sampling continues.</value>
+  </data>
+  <data name="Hint_Main_ProfileFilter" xml:space="preserve">
+    <value>Show connections of all running profiles or one profile.</value>
+  </data>
+  <data name="Hint_Main_SearchConnections" xml:space="preserve">
+    <value>Filter by process, domain, IP address or mapped VPN node name.</value>
+  </data>
+  <data name="Hint_Main_ConnectionDetails" xml:space="preserve">
+    <value>Details of the selected connection from the same Clash API snapshot used for traffic statistics.</value>
+  </data>
+  <data name="Placeholder_SearchConnections" xml:space="preserve">
+    <value>Search process, domain, IP or VPN node</value>
+  </data>
+  <data name="Connections_Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Connections_Process" xml:space="preserve">
+    <value>Process</value>
+  </data>
+  <data name="Connections_Domain" xml:space="preserve">
+    <value>Domain</value>
+  </data>
+  <data name="Connections_Ip" xml:space="preserve">
+    <value>IP</value>
+  </data>
+  <data name="Connections_Port" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="Connections_Proto" xml:space="preserve">
+    <value>Proto</value>
+  </data>
+  <data name="Connections_Exit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="Connections_Traffic" xml:space="preserve">
+    <value>Traffic</value>
+  </data>
+  <data name="Connections_Speed" xml:space="preserve">
+    <value>Speed</value>
+  </data>
+  <data name="Connections_Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Connections_AllRunning" xml:space="preserve">
+    <value>All running profiles</value>
+  </data>
+  <data name="Connections_Count" xml:space="preserve">
+    <value>{0} active connections</value>
+  </data>
+  <data name="Connections_CountOne" xml:space="preserve">
+    <value>{0} active connection</value>
+  </data>
+  <data name="Connections_CountFiltered" xml:space="preserve">
+    <value>{0} of {1} active connections</value>
+  </data>
+  <data name="Connections_SelectDetails" xml:space="preserve">
+    <value>Select a connection to inspect Clash API fields. Missing values are shown as Unknown.</value>
+  </data>
+  <data name="Connections_ApiNote" xml:space="preserve">
+    <value>Clash API lists tracked TCP/UDP flows. Some L3 traffic, including certain ICMP packets, may be absent.</value>
+  </data>
+  <data name="Connections_StalePrefix" xml:space="preserve">
+    <value>Snapshot is stale: {0}. Previous connections are kept until a successful sample. </value>
+  </data>
+  <data name="Connections_Stale" xml:space="preserve">
+    <value>stale</value>
+  </data>
+  <data name="Connections_StaleSnapshot" xml:space="preserve">
+    <value> (stale snapshot)</value>
+  </data>
+  <data name="Connections_DetailId" xml:space="preserve">
+    <value>ID: {0}</value>
+  </data>
+  <data name="Connections_DetailProfile" xml:space="preserve">
+    <value>Profile: {0}</value>
+  </data>
+  <data name="Connections_DetailProcess" xml:space="preserve">
+    <value>Process: {0}</value>
+  </data>
+  <data name="Connections_DetailProcessPath" xml:space="preserve">
+    <value>Process path: {0}</value>
+  </data>
+  <data name="Connections_DetailSource" xml:space="preserve">
+    <value>Source: {0}</value>
+  </data>
+  <data name="Connections_DetailDomain" xml:space="preserve">
+    <value>Domain: {0}</value>
+  </data>
+  <data name="Connections_DetailDestination" xml:space="preserve">
+    <value>Destination: {0}</value>
+  </data>
+  <data name="Connections_DetailProtocol" xml:space="preserve">
+    <value>Protocol: {0}</value>
+  </data>
+  <data name="Connections_DetailExit" xml:space="preserve">
+    <value>Exit node: {0}</value>
+  </data>
+  <data name="Connections_DetailChain" xml:space="preserve">
+    <value>Outbound chain: {0}</value>
+  </data>
+  <data name="Connections_DetailRule" xml:space="preserve">
+    <value>Rule: {0}</value>
+  </data>
+  <data name="Connections_DetailRulePayload" xml:space="preserve">
+    <value>Rule payload: {0}</value>
+  </data>
+  <data name="Connections_DetailStarted" xml:space="preserve">
+    <value>Started: {0}</value>
+  </data>
+  <data name="Connections_DetailDuration" xml:space="preserve">
+    <value>Duration: {0}</value>
+  </data>
+  <data name="Connections_DetailTraffic" xml:space="preserve">
+    <value>Traffic: ↑ {0}  ↓ {1}</value>
+  </data>
+  <data name="Connections_DetailSpeed" xml:space="preserve">
+    <value>Speed: {0}</value>
+  </data>
+  <data name="Dns_Default" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="Dns_PreferIpv4" xml:space="preserve">
+    <value>Prefer IPv4 (prefer_ipv4)</value>
+  </data>
+  <data name="Dns_PreferIpv6" xml:space="preserve">
+    <value>Prefer IPv6 (prefer_ipv6)</value>
+  </data>
+  <data name="Dns_Ipv4Only" xml:space="preserve">
+    <value>IPv4 only (ipv4_only)</value>
+  </data>
+  <data name="Dns_Ipv6Only" xml:space="preserve">
+    <value>IPv6 only (ipv6_only)</value>
+  </data>
+  <data name="Mode_Proxy" xml:space="preserve">
+    <value>Proxy</value>
+  </data>
+  <data name="Mode_Tun" xml:space="preserve">
+    <value>TUN</value>
+  </data>
+  <data name="ModeHint_Proxy" xml:space="preserve">
+    <value>Proxy: per-profile loopback listener.</value>
+  </data>
+  <data name="ModeHint_TunReady" xml:space="preserve">
+    <value>TUN: one session, multiple routed branches.</value>
+  </data>
+  <data name="ModeHint_TunAdmin" xml:space="preserve">
+    <value>TUN: run TunnelTree as administrator.</value>
+  </data>
+  <data name="Status_NoProfile" xml:space="preserve">
+    <value>No profile selected</value>
+  </data>
+  <data name="Status_MissingConnection" xml:space="preserve">
+    <value>Missing connection</value>
+  </data>
+  <data name="Status_TrafficUnavailableUntilStart" xml:space="preserve">
+    <value>Traffic is not available until a session starts.</value>
+  </data>
+  <data name="Status_RoutingAutomatic" xml:space="preserve">
+    <value>Routing: automatic single leaf. Set explicit routes for multiple branches.</value>
+  </data>
+  <data name="Status_RoutingSummary" xml:space="preserve">
+    <value>Routing: {0} groups, {1} enabled rules.</value>
+  </data>
+  <data name="Status_DefaultExit" xml:space="preserve">
+    <value>Default exit. </value>
+  </data>
+  <data name="Status_NoNodeRules" xml:space="preserve">
+    <value>No explicit rules for this node.</value>
+  </data>
+  <data name="Status_RuleDisabled" xml:space="preserve">
+    <value> (disabled)</value>
+  </data>
+  <data name="Status_AssignedOnConnect" xml:space="preserve">
+    <value>Assigned on connect</value>
+  </data>
+  <data name="Status_DataPath" xml:space="preserve">
+    <value>Data: {0}</value>
+  </data>
+  <data name="Status_LoadFailed" xml:space="preserve">
+    <value>Data loading failed; editing disabled to protect existing files. {0}</value>
+  </data>
+  <data name="Status_SettingsSaved" xml:space="preserve">
+    <value>Settings saved. Data: {0}</value>
+  </data>
+  <data name="Status_Saved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="Status_SaveFailed" xml:space="preserve">
+    <value>Save failed: {0}</value>
+  </data>
+  <data name="Status_SelectNodeOrCatalog" xml:space="preserve">
+    <value>Select a node or catalog connection.</value>
+  </data>
+  <data name="Status_NodeConnection" xml:space="preserve">
+    <value>Node connection: {0}</value>
+  </data>
+  <data name="Status_CatalogConnection" xml:space="preserve">
+    <value>Catalog connection: {0}</value>
+  </data>
+  <data name="Status_ProcessUnverified" xml:space="preserve">
+    <value>process running, connectivity unverified</value>
+  </data>
+  <data name="Status_ConnectionEditor" xml:space="preserve">
+    <value>Connection editor: {0}</value>
+  </data>
+  <data name="Status_ConnectionUsedBy" xml:space="preserve">
+    <value>Connection is used by: {0}</value>
+  </data>
+  <data name="Status_SchemaFromEngine" xml:space="preserve">
+    <value>Schema from selected sing-box</value>
+  </data>
+  <data name="Status_SchemaBundledUnavailable" xml:space="preserve">
+    <value>Bundled schema (engine schema unavailable): {0}</value>
+  </data>
+  <data name="Status_SchemaBundledNoEngine" xml:space="preserve">
+    <value>Bundled schema (no engine selected)</value>
+  </data>
+  <data name="Status_GenerateError" xml:space="preserve">
+    <value>Error: {0}</value>
+  </data>
+  <data name="Status_CheckFailed" xml:space="preserve">
+    <value>Check failed: {0}</value>
+  </data>
+  <data name="Status_ConnectFailed" xml:space="preserve">
+    <value>Connect: {0}</value>
+  </data>
+  <data name="Status_StopFailed" xml:space="preserve">
+    <value>Stop failed: {0}</value>
+  </data>
+  <data name="Status_StopAllFailed" xml:space="preserve">
+    <value>Stop all failed: {0}</value>
+  </data>
+  <data name="Status_StartingMode" xml:space="preserve">
+    <value>Starting {0} with loopback port {1}. Windows system proxy is disabled.</value>
+  </data>
+  <data name="Status_TrafficUnavailable" xml:space="preserve">
+    <value>Traffic data unavailable.</value>
+  </data>
+  <data name="Status_TrafficRefreshFailed" xml:space="preserve">
+    <value>Traffic refresh failed.</value>
+  </data>
+  <data name="Status_ConnectionsStale" xml:space="preserve">
+    <value>Connections snapshot is stale.</value>
+  </data>
+  <data name="Status_InMemoryLog" xml:space="preserve">
+    <value>In-memory log only</value>
+  </data>
+  <data name="Status_NotConfigured" xml:space="preserve">
+    <value>Not configured</value>
+  </data>
+  <data name="Status_NotAssigned" xml:space="preserve">
+    <value>Not assigned</value>
+  </data>
+  <data name="Status_LegacyMigrated" xml:space="preserve">
+    <value>Legacy connection catalog migrated. Old settings retained.</value>
+  </data>
+  <data name="Traffic_TotalEmpty" xml:space="preserve">
+    <value>Total —</value>
+  </data>
+  <data name="Traffic_Total" xml:space="preserve">
+    <value>{0}Total  ↑ {1}  ↓ {2}</value>
+  </data>
+  <data name="Traffic_SpeedZero" xml:space="preserve">
+    <value>Speed  ↑ 0 B/s  ↓ 0 B/s</value>
+  </data>
+  <data name="Traffic_SpeedStale" xml:space="preserve">
+    <value>Speed — (stale)</value>
+  </data>
+  <data name="Traffic_Speed" xml:space="preserve">
+    <value>{0}Speed  ↑ {1}/s  ↓ {2}/s</value>
+  </data>
+  <data name="Traffic_SpeedEmpty" xml:space="preserve">
+    <value>Speed —</value>
+  </data>
+  <data name="Traffic_NodeHint" xml:space="preserve">
+    <value>Estimated logical payload from sampled active connections and configured detours; short-lived connections may be missed. Not physical interface or peer traffic.</value>
+  </data>
+  <data name="Traffic_ProfileHint" xml:space="preserve">
+    <value>Session total from sing-box; speed averaged over the sampling interval. Includes closed connections.</value>
+  </data>
+  <data name="Traffic_WaitingSample" xml:space="preserve">
+    <value> Waiting for first sample.</value>
+  </data>
+  <data name="Traffic_LastSession" xml:space="preserve">
+    <value> Last session (sampled before stop).</value>
+  </data>
+  <data name="Dialog_NewProfile" xml:space="preserve">
+    <value>New profile</value>
+  </data>
+  <data name="Dialog_ProfileName" xml:space="preserve">
+    <value>Profile name:</value>
+  </data>
+  <data name="Dialog_RenameProfile" xml:space="preserve">
+    <value>Rename profile</value>
+  </data>
+  <data name="Dialog_DeleteProfile" xml:space="preserve">
+    <value>Delete profile</value>
+  </data>
+  <data name="Dialog_DeleteNamed" xml:space="preserve">
+    <value>Delete &#x27;{0}&#x27;?</value>
+  </data>
+  <data name="Dialog_DeleteConnection" xml:space="preserve">
+    <value>Delete connection</value>
+  </data>
+  <data name="Dialog_DeleteBranch" xml:space="preserve">
+    <value>Delete branch</value>
+  </data>
+  <data name="Dialog_DeleteBranchMessage" xml:space="preserve">
+    <value>Delete &#x27;{0}&#x27; and its children?</value>
+  </data>
+  <data name="Dialog_TunTitle" xml:space="preserve">
+    <value>TUN</value>
+  </data>
+  <data name="Dialog_TunConfirm" xml:space="preserve">
+    <value>TUN changes system routes and DNS. Stop other VPN clients first. Start this exclusive TUN session?</value>
+  </data>
+  <data name="Dialog_WireGuardIniSkip" xml:space="preserve">
+    <value>Some INI options cannot be transferred. Continue with supported options only?</value>
+  </data>
+  <data name="Hint_Closing" xml:space="preserve">
+    <value>TunnelTree is closing.</value>
+  </data>
+  <data name="Hint_NotLoaded" xml:space="preserve">
+    <value>Configuration has not been loaded safely.</value>
+  </data>
+  <data name="Hint_SelectProfile" xml:space="preserve">
+    <value>Select a profile in the tree.</value>
+  </data>
+  <data name="Hint_StopProfileBeforeEdit" xml:space="preserve">
+    <value>Stop the selected profile before editing it.</value>
+  </data>
+  <data name="Hint_SelectConnection" xml:space="preserve">
+    <value>Select a connection in the catalog or tree.</value>
+  </data>
+  <data name="Hint_StopProfilesUsingConnection" xml:space="preserve">
+    <value>Stop all active profiles using this connection before editing it.</value>
+  </data>
+  <data name="Hint_SelectCatalogConnection" xml:space="preserve">
+    <value>Select a connection in the catalog.</value>
+  </data>
+  <data name="Hint_UsedByRemoveNodes" xml:space="preserve">
+    <value>Used by: {0}. Remove the corresponding tree nodes first.</value>
+  </data>
+  <data name="Hint_SelectNode" xml:space="preserve">
+    <value>Select a connection node in the tree.</value>
+  </data>
+  <data name="Hint_SelectCatalogToAdd" xml:space="preserve">
+    <value>Select the connection to add in the catalog.</value>
+  </data>
+  <data name="Hint_SelectChildConnection" xml:space="preserve">
+    <value>Select the child connection in the catalog.</value>
+  </data>
+  <data name="Hint_AddConnectionFirst" xml:space="preserve">
+    <value>Add at least one connection to this profile.</value>
+  </data>
+  <data name="Hint_ProfileAlreadyActive" xml:space="preserve">
+    <value>This profile already has an active session.</value>
+  </data>
+  <data name="Hint_TunAdmin" xml:space="preserve">
+    <value>TUN requires administrator rights on Windows.</value>
+  </data>
+  <data name="Hint_TunExclusive" xml:space="preserve">
+    <value>TUN is exclusive; stop all other sessions first.</value>
+  </data>
+  <data name="Hint_SelectActiveProfile" xml:space="preserve">
+    <value>Select a profile with an active session.</value>
+  </data>
+  <data name="Hint_StopAllBeforeSettings" xml:space="preserve">
+    <value>Stop all profiles before changing settings.</value>
+  </data>
+  <data name="Hint_Cmd_Settings" xml:space="preserve">
+    <value>Change application, engine, proxy and TUN settings.</value>
+  </data>
+  <data name="Hint_Cmd_AddProfile" xml:space="preserve">
+    <value>Create an empty VPN profile.</value>
+  </data>
+  <data name="Hint_Cmd_RenameProfile" xml:space="preserve">
+    <value>Rename the selected profile.</value>
+  </data>
+  <data name="Hint_Cmd_DeleteProfile" xml:space="preserve">
+    <value>Delete the selected profile and its tree; catalog connections remain.</value>
+  </data>
+  <data name="Hint_Cmd_AddConnection" xml:space="preserve">
+    <value>Create reusable connection settings in the catalog.</value>
+  </data>
+  <data name="Hint_Cmd_EditConnection" xml:space="preserve">
+    <value>Edit the selected catalog connection. Changes affect all profiles using it.</value>
+  </data>
+  <data name="Hint_Cmd_DeleteConnection" xml:space="preserve">
+    <value>Permanently remove this unused connection from the catalog.</value>
+  </data>
+  <data name="Hint_Cmd_EditInspected" xml:space="preserve">
+    <value>Edit the connection displayed in Node settings.</value>
+  </data>
+  <data name="Hint_Cmd_AddRoot" xml:space="preserve">
+    <value>Add the selected catalog connection as an independent root of the profile.</value>
+  </data>
+  <data name="Hint_Cmd_AddChild" xml:space="preserve">
+    <value>Add the selected catalog connection through the selected parent node.</value>
+  </data>
+  <data name="Hint_Cmd_DeleteNode" xml:space="preserve">
+    <value>Remove the selected branch and its children; catalog settings remain. Remove routing references first.</value>
+  </data>
+  <data name="Hint_Cmd_EditRouting" xml:space="preserve">
+    <value>Configure routing groups, rules, priorities and default exit.</value>
+  </data>
+  <data name="Hint_Cmd_Generate" xml:space="preserve">
+    <value>Generate a masked sing-box configuration without starting a tunnel.</value>
+  </data>
+  <data name="Hint_Cmd_Check" xml:space="preserve">
+    <value>Validate the generated configuration with sing-box check.</value>
+  </data>
+  <data name="Hint_Cmd_ConnectTun" xml:space="preserve">
+    <value>Start an exclusive system TUN session (changes routes and DNS).</value>
+  </data>
+  <data name="Hint_Cmd_ConnectProxy" xml:space="preserve">
+    <value>Start this profile with a loopback proxy.</value>
+  </data>
+  <data name="Hint_Cmd_Disconnect" xml:space="preserve">
+    <value>Stop the selected profile&#x27;s owned sing-box session.</value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Settings_General" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Settings_Engine" xml:space="preserve">
+    <value>Engine</value>
+  </data>
+  <data name="Settings_Proxy" xml:space="preserve">
+    <value>Proxy</value>
+  </data>
+  <data name="Settings_Tun" xml:space="preserve">
+    <value>TUN</value>
+  </data>
+  <data name="Settings_Logging" xml:space="preserve">
+    <value>Logging</value>
+  </data>
+  <data name="Settings_Preview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="Settings_DataDirectory" xml:space="preserve">
+    <value>Data directory</value>
+  </data>
+  <data name="Settings_DataDirectoryNote" xml:space="preserve">
+    <value>Changing the directory copies the catalog; an existing destination catalog is never overwritten.</value>
+  </data>
+  <data name="Settings_SystemTray" xml:space="preserve">
+    <value>System Tray</value>
+  </data>
+  <data name="Settings_MinimizeToTray" xml:space="preserve">
+    <value>Minimize to tray</value>
+  </data>
+  <data name="Settings_CloseToTray" xml:space="preserve">
+    <value>Close to tray</value>
+  </data>
+  <data name="Settings_StartMinimized" xml:space="preserve">
+    <value>Start minimized</value>
+  </data>
+  <data name="Settings_StartWithWindows" xml:space="preserve">
+    <value>Start with Windows</value>
+  </data>
+  <data name="Settings_SingBoxPath" xml:space="preserve">
+    <value>sing-box executable (empty = auto-detect)</value>
+  </data>
+  <data name="Settings_DetectVersion" xml:space="preserve">
+    <value>Detect version</value>
+  </data>
+  <data name="Settings_ProxyType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Settings_LoopbackAddress" xml:space="preserve">
+    <value>Loopback address</value>
+  </data>
+  <data name="Settings_StartingPort" xml:space="preserve">
+    <value>Starting port</value>
+  </data>
+  <data name="Settings_ProxyNote" xml:space="preserve">
+    <value>Each proxy profile gets a separate loopback port. TUN also provides a local proxy; Windows system proxy is not modified.</value>
+  </data>
+  <data name="Settings_TunDefault" xml:space="preserve">
+    <value>Use TUN by default</value>
+  </data>
+  <data name="Settings_InterfaceName" xml:space="preserve">
+    <value>Interface name</value>
+  </data>
+  <data name="Settings_TunAddresses" xml:space="preserve">
+    <value>Tunnel addresses (CIDR, comma-separated)</value>
+  </data>
+  <data name="Settings_Mtu" xml:space="preserve">
+    <value>MTU</value>
+  </data>
+  <data name="Settings_StrictRoute" xml:space="preserve">
+    <value>Strict routing</value>
+  </data>
+  <data name="Settings_TunDns" xml:space="preserve">
+    <value>DNS through default exit (IP)</value>
+  </data>
+  <data name="Settings_BootstrapDns" xml:space="preserve">
+    <value>Direct bootstrap DNS (IP; used to resolve endpoint names)</value>
+  </data>
+  <data name="Settings_TunNote" xml:space="preserve">
+    <value>TUN changes Windows routes and DNS; run TunnelTree as administrator. Only one TUN profile may run at a time; stop proxy profiles first. Auto route is always enabled. Direct bootstrap DNS is not sent through the VPN. Verify routes after stopping.</value>
+  </data>
+  <data name="Settings_EnableLog" xml:space="preserve">
+    <value>Enable sing-box log</value>
+  </data>
+  <data name="Settings_LogLevel" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="Settings_LogTimestamp" xml:space="preserve">
+    <value>Include sing-box timestamp</value>
+  </data>
+  <data name="Settings_LogNote" xml:space="preserve">
+    <value>Logs are displayed in the main window, separately for each profile. Select debug or trace before connecting.</value>
+  </data>
+  <data name="Theme_System" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Theme_Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Theme_Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Hint_Settings_Theme" xml:space="preserve">
+    <value>Choose light, dark or the operating system theme.</value>
+  </data>
+  <data name="Hint_Settings_DataDirectory" xml:space="preserve">
+    <value>Location of the portable catalog and profile data; existing destination catalogs are not overwritten.</value>
+  </data>
+  <data name="Hint_Settings_BrowseData" xml:space="preserve">
+    <value>Choose a directory for TunnelTree data.</value>
+  </data>
+  <data name="Hint_Settings_MinimizeToTray" xml:space="preserve">
+    <value>Hide the main window in the notification area when it is minimized. sing-box sessions keep running.</value>
+  </data>
+  <data name="Hint_Settings_CloseToTray" xml:space="preserve">
+    <value>Keep TunnelTree running in the notification area when the main window is closed. Use Exit to stop owned sessions.</value>
+  </data>
+  <data name="Hint_Settings_StartMinimized" xml:space="preserve">
+    <value>Start TunnelTree without showing the main window. Profiles are not started automatically.</value>
+  </data>
+  <data name="Hint_Settings_StartWithWindows" xml:space="preserve">
+    <value>Register the current executable for the signed-in user. Administrator rights are not required. VPN profiles are not started automatically.</value>
+  </data>
+  <data name="Hint_Settings_SingBoxPath" xml:space="preserve">
+    <value>Path to the sing-box executable; leave empty for auto-detection.</value>
+  </data>
+  <data name="Hint_Settings_BrowseEngine" xml:space="preserve">
+    <value>Select the sing-box executable.</value>
+  </data>
+  <data name="Hint_Settings_DetectVersion" xml:space="preserve">
+    <value>Run sing-box version without starting a tunnel.</value>
+  </data>
+  <data name="Hint_Settings_ProxyType" xml:space="preserve">
+    <value>Mixed supports SOCKS and HTTP on the same local listener.</value>
+  </data>
+  <data name="Hint_Settings_Loopback" xml:space="preserve">
+    <value>Loopback only: 127.0.0.1 or ::1.</value>
+  </data>
+  <data name="Hint_Settings_Port" xml:space="preserve">
+    <value>First candidate port. Each simultaneous proxy profile receives its own available port.</value>
+  </data>
+  <data name="Hint_Settings_TunDefault" xml:space="preserve">
+    <value>Select TUN as the default connection mode on startup.</value>
+  </data>
+  <data name="Hint_Settings_InterfaceName" xml:space="preserve">
+    <value>Name of the virtual network interface.</value>
+  </data>
+  <data name="Hint_Settings_TunAddresses" xml:space="preserve">
+    <value>IPv4 and/or IPv6 interface addresses with CIDR prefixes, separated by commas.</value>
+  </data>
+  <data name="Hint_Settings_Mtu" xml:space="preserve">
+    <value>Maximum packet size for the virtual TUN interface, in bytes.</value>
+  </data>
+  <data name="Hint_Settings_StrictRoute" xml:space="preserve">
+    <value>Enable strict routing in sing-box. Verify routing and DNS with your system configuration.</value>
+  </data>
+  <data name="Hint_Settings_TunDns" xml:space="preserve">
+    <value>DNS resolver IP reached through the default outbound, or directly when the default exit is Direct.</value>
+  </data>
+  <data name="Hint_Settings_BootstrapDns" xml:space="preserve">
+    <value>Direct resolver for VPN endpoint names before the tunnel is established.</value>
+  </data>
+  <data name="Hint_Settings_EnableLog" xml:space="preserve">
+    <value>Collect sing-box log output for each profile.</value>
+  </data>
+  <data name="Hint_Settings_LogLevel" xml:space="preserve">
+    <value>Select verbosity; debug and trace generate more messages.</value>
+  </data>
+  <data name="Hint_Settings_LogTimestamp" xml:space="preserve">
+    <value>Include timestamps in engine log messages.</value>
+  </data>
+  <data name="Hint_Settings_Preview" xml:space="preserve">
+    <value>Generated base configuration preview, without profile-specific nodes.</value>
+  </data>
+  <data name="Hint_Settings_Ok" xml:space="preserve">
+    <value>Validate and save settings.</value>
+  </data>
+  <data name="Hint_Settings_Cancel" xml:space="preserve">
+    <value>Discard unsaved changes.</value>
+  </data>
+  <data name="Dialog_SelectSingBox" xml:space="preserve">
+    <value>Select sing-box.exe</value>
+  </data>
+  <data name="Dialog_SelectDataDirectory" xml:space="preserve">
+    <value>Select data directory</value>
+  </data>
+  <data name="FileType_Executable" xml:space="preserve">
+    <value>Executable</value>
+  </data>
+  <data name="Tray_OpenApplication" xml:space="preserve">
+    <value>Open TunnelTree</value>
+  </data>
+  <data name="Tray_Profiles" xml:space="preserve">
+    <value>Profiles</value>
+  </data>
+  <data name="Tray_StopAll" xml:space="preserve">
+    <value>Stop all profiles</value>
+  </data>
+  <data name="Tray_Connections" xml:space="preserve">
+    <value>Connections</value>
+  </data>
+  <data name="Tray_Logs" xml:space="preserve">
+    <value>Logs</value>
+  </data>
+  <data name="Tray_Diagnostics" xml:space="preserve">
+    <value>Diagnostics</value>
+  </data>
+  <data name="Tray_Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="Tray_NoProfiles" xml:space="preserve">
+    <value>No profiles</value>
+  </data>
+  <data name="Tray_StartingOrStopping" xml:space="preserve">
+    <value>Starting or stopping</value>
+  </data>
+  <data name="Tray_NoActiveProfiles" xml:space="preserve">
+    <value>No active profiles</value>
+  </data>
+  <data name="Tray_SpeedStale" xml:space="preserve">
+    <value>Speed stale</value>
+  </data>
+  <data name="Tray_SpeedEmpty" xml:space="preserve">
+    <value>Speed —</value>
+  </data>
+  <data name="Tray_Total" xml:space="preserve">
+    <value>Total ↑ {0} ↓ {1}</value>
+  </data>
+  <data name="Editor_Title" xml:space="preserve">
+    <value>Connection editor</value>
+  </data>
+  <data name="Editor_ConnectionName" xml:space="preserve">
+    <value>Connection name</value>
+  </data>
+  <data name="Editor_FindParameter" xml:space="preserve">
+    <value>Find parameter</value>
+  </data>
+  <data name="Editor_Universal" xml:space="preserve">
+    <value>Universal (schema)</value>
+  </data>
+  <data name="Editor_Json" xml:space="preserve">
+    <value>JSON</value>
+  </data>
+  <data name="Editor_JsonNote" xml:space="preserve">
+    <value>Editable settings JSON. Contains actual credentials; don&#x27;t share it. tag/detour are generated.</value>
+  </data>
+  <data name="Hint_Editor_Name" xml:space="preserve">
+    <value>Display name of this reusable catalog connection.</value>
+  </data>
+  <data name="Hint_Editor_Section" xml:space="preserve">
+    <value>Choose sing-box endpoints or outbounds.</value>
+  </data>
+  <data name="Hint_Editor_Protocol" xml:space="preserve">
+    <value>Choose a protocol available in the selected schema.</value>
+  </data>
+  <data name="Hint_Editor_Filter" xml:space="preserve">
+    <value>Filter schema fields by title or JSON key.</value>
+  </data>
+  <data name="Hint_Editor_Json" xml:space="preserve">
+    <value>Edit the canonical connection JSON; valid edits are transferred between editor tabs.</value>
+  </data>
+  <data name="Hint_Editor_Ok" xml:space="preserve">
+    <value>Validate the current draft and save the connection.</value>
+  </data>
+  <data name="Hint_Editor_Cancel" xml:space="preserve">
+    <value>Discard all unsaved edits.</value>
+  </data>
+  <data name="Wg_LoadFile" xml:space="preserve">
+    <value>Load file…</value>
+  </data>
+  <data name="Wg_PasteText" xml:space="preserve">
+    <value>Paste text</value>
+  </data>
+  <data name="Wg_CopyIni" xml:space="preserve">
+    <value>Copy INI</value>
+  </data>
+  <data name="Wg_Parameters" xml:space="preserve">
+    <value>Parameters</value>
+  </data>
+  <data name="Wg_AddPeer" xml:space="preserve">
+    <value>Add peer</value>
+  </data>
+  <data name="Wg_DnsNote" xml:space="preserve">
+    <value>INI DNS is not applied to the sing-box endpoint; configure DNS separately.</value>
+  </data>
+  <data name="Wg_CidrPlaceholder" xml:space="preserve">
+    <value>Comma-separated IP/CIDR</value>
+  </data>
+  <data name="Wg_WarningPrefix" xml:space="preserve">
+    <value>Warning: </value>
+  </data>
+  <data name="Wg_IniTooLarge" xml:space="preserve">
+    <value>INI exceeds the 1 MiB character limit.</value>
+  </data>
+  <data name="Wg_OpenConfig" xml:space="preserve">
+    <value>Open WireGuard configuration</value>
+  </data>
+  <data name="Wg_IniCopied" xml:space="preserve">
+    <value>INI copied. Clipboard contains the private key.</value>
+  </data>
+  <data name="Wg_FileClipboardFailed" xml:space="preserve">
+    <value>File or clipboard operation failed.</value>
+  </data>
+  <data name="Hint_Wg_LoadFile" xml:space="preserve">
+    <value>Load a WireGuard INI configuration from a file.</value>
+  </data>
+  <data name="Hint_Wg_Paste" xml:space="preserve">
+    <value>Paste a complete INI from the clipboard.</value>
+  </data>
+  <data name="Hint_Wg_Copy" xml:space="preserve">
+    <value>Copy INI including the private key. Do not share it.</value>
+  </data>
+  <data name="Hint_Wg_IniSecret" xml:space="preserve">
+    <value>INI text contains secret keys.</value>
+  </data>
+  <data name="Hint_Wg_RemovePeer" xml:space="preserve">
+    <value>Remove this peer from the draft.</value>
+  </data>
+  <data name="Hint_Wg_AddPeer" xml:space="preserve">
+    <value>Add another remote peer.</value>
+  </data>
+  <data name="Hint_Wg_PrivateKey" xml:space="preserve">
+    <value>Interface private key. Keep it secret.</value>
+  </data>
+  <data name="Hint_Wg_PublicKey" xml:space="preserve">
+    <value>Remote peer public key.</value>
+  </data>
+  <data name="Hint_Wg_PresharedKey" xml:space="preserve">
+    <value>Optional peer shared secret.</value>
+  </data>
+  <data name="Hint_Wg_Address" xml:space="preserve">
+    <value>Local tunnel IP addresses with CIDR prefixes.</value>
+  </data>
+  <data name="Hint_Wg_AllowedIPs" xml:space="preserve">
+    <value>IP networks allowed for this peer.</value>
+  </data>
+  <data name="Hint_Wg_Endpoint" xml:space="preserve">
+    <value>Remote peer address and UDP port.</value>
+  </data>
+  <data name="Hint_Wg_Keepalive" xml:space="preserve">
+    <value>Keepalive interval in seconds; 0 disables it.</value>
+  </data>
+  <data name="Hint_Wg_Dns" xml:space="preserve">
+    <value>INI DNS is not applied automatically to the endpoint.</value>
+  </data>
+  <data name="Hint_Wg_Mtu" xml:space="preserve">
+    <value>Maximum packet size in bytes.</value>
+  </data>
+  <data name="Schema_Required" xml:space="preserve">
+    <value>Required property</value>
+  </data>
+  <data name="Schema_Include" xml:space="preserve">
+    <value>Include property in JSON</value>
+  </data>
+  <data name="Schema_JsonTip" xml:space="preserve">
+    <value>JSON: array, object or one of the allowed variants; test data only.</value>
+  </data>
+  <data name="Schema_NumberTip" xml:space="preserve">
+    <value>Number in JSON format (decimal separator is a dot).</value>
+  </data>
+  <data name="Schema_RequiredMissing" xml:space="preserve">
+    <value>{0}: required field is missing.</value>
+  </data>
+  <data name="Inspector_Title" xml:space="preserve">
+    <value>TunnelTree — Schema Inspector</value>
+  </data>
+  <data name="Inspector_Heading" xml:space="preserve">
+    <value>JSON Schema property inspector</value>
+  </data>
+  <data name="Inspector_Subtitle" xml:space="preserve">
+    <value>Bundled sing-box 1.15.0-beta.4 schema · experiment without starting a VPN</value>
+  </data>
+  <data name="Inspector_Section" xml:space="preserve">
+    <value>Section</value>
+  </data>
+  <data name="Inspector_Protocol" xml:space="preserve">
+    <value>Protocol</value>
+  </data>
+  <data name="Inspector_PropertyLanguage" xml:space="preserve">
+    <value>Property language</value>
+  </data>
+  <data name="Inspector_Search" xml:space="preserve">
+    <value>Search by title or key</value>
+  </data>
+  <data name="Inspector_Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="Inspector_Properties" xml:space="preserve">
+    <value>Properties</value>
+  </data>
+  <data name="Inspector_IncludeHint" xml:space="preserve">
+    <value>The checkbox on the left includes the field in JSON. * marks a schema-required field.</value>
+  </data>
+  <data name="Inspector_JsonFragment" xml:space="preserve">
+    <value>JSON fragment</value>
+  </data>
+  <data name="Inspector_PreviewNote" xml:space="preserve">
+    <value>Preview, not a ready configuration. Known secrets are hidden.</value>
+  </data>
+  <data name="Inspector_SyntheticNote" xml:space="preserve">
+    <value>Synthetic data only! Complex fields are edited as JSON; secrets may be visible while typing.</value>
+  </data>
+  <data name="Inspector_LoadFailed" xml:space="preserve">
+    <value>Could not load the inspector: {0}</value>
+  </data>
+  <data name="Inspector_PreviewOk" xml:space="preserve">
+    <value>Fields in preview: {0}. Only the basic value structure was checked, not a complete config.</value>
+  </data>
+  <data name="Inspector_PreviewErrors" xml:space="preserve">
+    <value>Input errors: {0}. Invalid fields are omitted. {1}</value>
+  </data>
+  <data name="Inspector_Endpoints" xml:space="preserve">
+    <value>VPN endpoints</value>
+  </data>
+  <data name="Inspector_Inbounds" xml:space="preserve">
+    <value>Inbounds</value>
+  </data>
+  <data name="Inspector_Outbounds" xml:space="preserve">
+    <value>Outbounds</value>
+  </data>
+  <data name="Hint_Inspector_Section" xml:space="preserve">
+    <value>Section of the original sing-box JSON Schema.</value>
+  </data>
+  <data name="Hint_Inspector_Protocol" xml:space="preserve">
+    <value>Protocol variant of the selected section.</value>
+  </data>
+  <data name="Hint_Inspector_Language" xml:space="preserve">
+    <value>Language of property titles and descriptions.</value>
+  </data>
+  <data name="Hint_Inspector_Search" xml:space="preserve">
+    <value>Filter by title or JSON key.</value>
+  </data>
+  <data name="Hint_Inspector_Reset" xml:space="preserve">
+    <value>Restore properties to their original values.</value>
+  </data>
+  <data name="Routing_Title" xml:space="preserve">
+    <value>Routing — {0}</value>
+  </data>
+  <data name="Routing_Explicit" xml:space="preserve">
+    <value>Explicit routing (multiple branches / rules)</value>
+  </data>
+  <data name="Routing_Help" xml:space="preserve">
+    <value>Smaller priority first. Drag ↕ or use arrows to reorder; manual numbers are sorted on save. One rule matches any of its values. Use … to edit a rule as text, including prefixes. Text switches a group between the visual list and a mixed or extended text form. + List adds rules from text. Shared TUN DNS follows the default exit.</value>
+  </data>
+  <data name="Routing_EverythingElse" xml:space="preserve">
+    <value>Everything else →</value>
+  </data>
+  <data name="Routing_AddGroup" xml:space="preserve">
+    <value>+ Group</value>
+  </data>
+  <data name="Routing_AddGroupFromText" xml:space="preserve">
+    <value>+ Group from text</value>
+  </data>
+  <data name="Routing_SortPriority" xml:space="preserve">
+    <value>Sort by priority</value>
+  </data>
+  <data name="Routing_AddRuleForNode" xml:space="preserve">
+    <value>+ Rule for selected node</value>
+  </data>
+  <data name="Routing_AddRule" xml:space="preserve">
+    <value>+ Rule</value>
+  </data>
+  <data name="Routing_AddList" xml:space="preserve">
+    <value>+ List</value>
+  </data>
+  <data name="Routing_Text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Routing_Visual" xml:space="preserve">
+    <value>Visual</value>
+  </data>
+  <data name="Routing_ApplyText" xml:space="preserve">
+    <value>Apply text</value>
+  </data>
+  <data name="Routing_CancelText" xml:space="preserve">
+    <value>Cancel text</value>
+  </data>
+  <data name="Routing_EditValues" xml:space="preserve">
+    <value>…</value>
+  </data>
+  <data name="Routing_RemoveRule" xml:space="preserve">
+    <value>×</value>
+  </data>
+  <data name="Routing_DirectNoVpn" xml:space="preserve">
+    <value>Direct (no VPN)</value>
+  </data>
+  <data name="Routing_MissingConnection" xml:space="preserve">
+    <value>(missing connection)</value>
+  </data>
+  <data name="Routing_NewGroup" xml:space="preserve">
+    <value>New group</value>
+  </data>
+  <data name="Routing_Values" xml:space="preserve">
+    <value>Values</value>
+  </data>
+  <data name="Routing_ValuesCount" xml:space="preserve">
+    <value>{0} values</value>
+  </data>
+  <data name="Routing_NoValues" xml:space="preserve">
+    <value>No values yet. Open … to add one value per line.</value>
+  </data>
+  <data name="Routing_DefaultExit" xml:space="preserve">
+    <value>Default exit →</value>
+  </data>
+  <data name="Routing_TextHelp" xml:space="preserve">
+    <value>Simple list: one prefixed value per line; new rules use the default exit. Extended form keeps kind, priority, enabled and target of each rule. Apply converts the text; Cancel restores the previous rules.</value>
+  </data>
+  <data name="Routing_KindIp" xml:space="preserve">
+    <value>IP / CIDR</value>
+  </data>
+  <data name="Routing_KindDomain" xml:space="preserve">
+    <value>Domain (exact)</value>
+  </data>
+  <data name="Routing_KindSuffix" xml:space="preserve">
+    <value>Domain suffix</value>
+  </data>
+  <data name="Routing_KindProcess" xml:space="preserve">
+    <value>Process name</value>
+  </data>
+  <data name="Routing_KindPath" xml:space="preserve">
+    <value>Executable path</value>
+  </data>
+  <data name="Hint_Routing_Explicit" xml:space="preserve">
+    <value>Enable explicit routes and a default exit for multiple branches.</value>
+  </data>
+  <data name="Hint_Routing_Final" xml:space="preserve">
+    <value>Default exit for traffic not matched by any enabled rule; also used by shared TUN DNS.</value>
+  </data>
+  <data name="Hint_Routing_AddGroup" xml:space="preserve">
+    <value>Create a group of ordered routing rules.</value>
+  </data>
+  <data name="Hint_Routing_AddGroupFromText" xml:space="preserve">
+    <value>Create a group and edit its rules as a mixed or extended text list.</value>
+  </data>
+  <data name="Hint_Routing_Sort" xml:space="preserve">
+    <value>Reorder groups and rules by their numeric priorities.</value>
+  </data>
+  <data name="Hint_Routing_AddRuleForNode" xml:space="preserve">
+    <value>Create a group and rule targeting the selected tree node.</value>
+  </data>
+  <data name="Hint_Routing_AddRule" xml:space="preserve">
+    <value>Add a rule to this group as text.</value>
+  </data>
+  <data name="Hint_Routing_AddList" xml:space="preserve">
+    <value>Add rules from a mixed list, including Throne prefixes such as domainSuffix:, processName: and processPath:.</value>
+  </data>
+  <data name="Hint_Routing_Text" xml:space="preserve">
+    <value>Edit this group&#x27;s rules as text.</value>
+  </data>
+  <data name="Hint_Routing_Visual" xml:space="preserve">
+    <value>Show this group&#x27;s rules as rows.</value>
+  </data>
+  <data name="Hint_Routing_ApplyText" xml:space="preserve">
+    <value>Convert the group text into rules. Invalid text leaves the group unchanged.</value>
+  </data>
+  <data name="Hint_Routing_CancelText" xml:space="preserve">
+    <value>Discard the current group text and restore the previous rules.</value>
+  </data>
+  <data name="Hint_Routing_EditValues" xml:space="preserve">
+    <value>Edit this rule as text, with optional prefixes.</value>
+  </data>
+  <data name="Hint_Routing_MoveUp" xml:space="preserve">
+    <value>Move up and renumber this list.</value>
+  </data>
+  <data name="Hint_Routing_MoveDown" xml:space="preserve">
+    <value>Move down and renumber this list.</value>
+  </data>
+  <data name="Hint_Routing_AlreadyFirst" xml:space="preserve">
+    <value>Already first.</value>
+  </data>
+  <data name="Hint_Routing_AlreadyLast" xml:space="preserve">
+    <value>Already last.</value>
+  </data>
+  <data name="Hint_Routing_RemoveGroup" xml:space="preserve">
+    <value>Remove this group and all its rules from the draft.</value>
+  </data>
+  <data name="Hint_Routing_RemoveRule" xml:space="preserve">
+    <value>Remove this rule from the draft.</value>
+  </data>
+  <data name="Hint_Routing_Save" xml:space="preserve">
+    <value>Validate and save the routing draft.</value>
+  </data>
+  <data name="Hint_Routing_Cancel" xml:space="preserve">
+    <value>Discard the routing draft.</value>
+  </data>
+  <data name="Hint_Routing_CopyGroup" xml:space="preserve">
+    <value>Copy the current group text.</value>
+  </data>
+  <data name="Hint_Routing_PasteGroup" xml:space="preserve">
+    <value>Replace the group text with clipboard contents.</value>
+  </data>
+  <data name="Hint_Routing_Priority" xml:space="preserve">
+    <value>Priority: lower number first</value>
+  </data>
+  <data name="Hint_Routing_Target" xml:space="preserve">
+    <value>Choose the outbound node or direct connection for this rule.</value>
+  </data>
+  <data name="Hint_Routing_Kind" xml:space="preserve">
+    <value>Match destination address, domain, process name or executable path.</value>
+  </data>
+  <data name="Hint_Routing_GroupText" xml:space="preserve">
+    <value>Edit the whole group. Simple prefixed lines or extended blocks starting with # kind=...</value>
+  </data>
+  <data name="Hint_Routing_Drag" xml:space="preserve">
+    <value>Drag to another row</value>
+  </data>
+  <data name="Routing_ListTitle" xml:space="preserve">
+    <value>Add list</value>
+  </data>
+  <data name="Routing_ListHelp" xml:space="preserve">
+    <value>Paste a mixed list, one entry per line. Compatible with Throne: domain:, suffix:/domainSuffix:, ip:/ipCidr:, process:/processName:, path:/processPath:. IPv4/IPv6 without a mask get /32 or /128. A simple list uses the selected exit. Extended blocks with kind, priority, enabled and target keep those fields. Existing rules stay as they are.</value>
+  </data>
+  <data name="Routing_ExitArrow" xml:space="preserve">
+    <value>Exit →</value>
+  </data>
+  <data name="Hint_Routing_ListTarget" xml:space="preserve">
+    <value>Common outbound node or Direct for every rule created from this list.</value>
+  </data>
+  <data name="Hint_Routing_ListText" xml:space="preserve">
+    <value>One prefixed value per line, or the extended rule format with kind/priority/enabled/target. Throne aliases such as domainSuffix:, ipCidr:, processName: and processPath: are accepted. Existing rules in the group are not changed.</value>
+  </data>
+  <data name="Hint_Routing_ListCopy" xml:space="preserve">
+    <value>Copy the current list.</value>
+  </data>
+  <data name="Hint_Routing_ListPaste" xml:space="preserve">
+    <value>Replace the editor with clipboard text.</value>
+  </data>
+  <data name="Hint_Routing_ListOk" xml:space="preserve">
+    <value>Validate the list and add the new rules.</value>
+  </data>
+  <data name="Hint_Routing_ListCancel" xml:space="preserve">
+    <value>Do not add rules from this list.</value>
+  </data>
+  <data name="Routing_RuleTextTitle" xml:space="preserve">
+    <value>Rule text</value>
+  </data>
+  <data name="Routing_RuleTextHelp" xml:space="preserve">
+    <value>Edit this rule as text. Use plain values of the selected type, or prefixes such as domain:, suffix:, ip:, process:/processName: and path:/processPath:. Mixed types belong in the group text editor. Priority, exit and Enabled stay on the rule row.</value>
+  </data>
+  <data name="Routing_TypeArrow" xml:space="preserve">
+    <value>Type →</value>
+  </data>
+  <data name="Hint_Routing_KindSelect" xml:space="preserve">
+    <value>Rule type. A prefix such as domain: or processName: selects the type automatically.</value>
+  </data>
+  <data name="Hint_Routing_RuleText" xml:space="preserve">
+    <value>One value per line. Plain values use the selected type. Prefixed lines, including Throne aliases, detect the type automatically.</value>
+  </data>
+  <data name="Hint_Routing_ValuesCopy" xml:space="preserve">
+    <value>Copy the current values, one per line.</value>
+  </data>
+  <data name="Hint_Routing_ValuesPaste" xml:space="preserve">
+    <value>Append clipboard text and split it into one value per line.</value>
+  </data>
+  <data name="Hint_Routing_ValuesOk" xml:space="preserve">
+    <value>Validate and keep this rule text.</value>
+  </data>
+  <data name="Hint_Routing_ValuesCancel" xml:space="preserve">
+    <value>Discard changes to this rule text.</value>
+  </data>
+  <data name="Diag_Title" xml:space="preserve">
+    <value>sing-box diagnostics</value>
+  </data>
+  <data name="Diag_AutoRefresh" xml:space="preserve">
+    <value>Auto refresh</value>
+  </data>
+  <data name="Diag_CopyTab" xml:space="preserve">
+    <value>Copy tab</value>
+  </data>
+  <data name="Diag_Overview" xml:space="preserve">
+    <value>Overview</value>
+  </data>
+  <data name="Diag_Traffic" xml:space="preserve">
+    <value>Traffic</value>
+  </data>
+  <data name="Diag_Connections" xml:space="preserve">
+    <value>Connections</value>
+  </data>
+  <data name="Diag_Outbounds" xml:space="preserve">
+    <value>Outbounds / rules</value>
+  </data>
+  <data name="Diag_RuntimeJson" xml:space="preserve">
+    <value>Runtime JSON</value>
+  </data>
+  <data name="Diag_Check" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="Diag_Log" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="Diag_Network" xml:space="preserve">
+    <value>Network</value>
+  </data>
+  <data name="Diag_ReadNetwork" xml:space="preserve">
+    <value>Read interfaces and routing table</value>
+  </data>
+  <data name="Diag_Footer" xml:space="preserve">
+    <value>Read-only diagnostics. Connection records can contain private addresses and domains. Review before sharing.</value>
+  </data>
+  <data name="Diag_Reading" xml:space="preserve">
+    <value>Reading profile diagnostics…</value>
+  </data>
+  <data name="Diag_NoProfile" xml:space="preserve">
+    <value>No profile selected.</value>
+  </data>
+  <data name="Diag_ApiAvailable" xml:space="preserve">
+    <value>available</value>
+  </data>
+  <data name="Diag_ApiNotQueried" xml:space="preserve">
+    <value>not queried on this tab</value>
+  </data>
+  <data name="Diag_ApiUnavailable" xml:space="preserve">
+    <value>unavailable</value>
+  </data>
+  <data name="Diag_ApiNotRunning" xml:space="preserve">
+    <value>not running</value>
+  </data>
+  <data name="Diag_ApiAuthenticated" xml:space="preserve">
+    <value>127.0.0.1:{0} (authenticated)</value>
+  </data>
+  <data name="Diag_RunningNote" xml:space="preserve">
+    <value>Process running / API available do not imply VPN connectivity.</value>
+  </data>
+  <data name="Diag_RefreshFailed" xml:space="preserve">
+    <value>Diagnostic refresh failed: {0}</value>
+  </data>
+  <data name="Diag_ApiOnlyRunning" xml:space="preserve">
+    <value>API data is available only for a running session.</value>
+  </data>
+  <data name="Diag_ReadingApi" xml:space="preserve">
+    <value>Reading selected API endpoints…</value>
+  </data>
+  <data name="Diag_NotSampled" xml:space="preserve">
+    <value>not sampled yet</value>
+  </data>
+  <data name="Diag_RefreshToRead" xml:space="preserve">
+    <value>Refresh to read this endpoint.</value>
+  </data>
+  <data name="Diag_StartPreflight" xml:space="preserve">
+    <value>Start preflight:</value>
+  </data>
+  <data name="Diag_ManualCheck" xml:space="preserve">
+    <value>Manual check:</value>
+  </data>
+  <data name="Diag_PreviewLimited" xml:space="preserve">
+    <value>[Preview limited. Use Copy tab for the full captured response.]</value>
+  </data>
+  <data name="Diag_Copied" xml:space="preserve">
+    <value>Copied. Review diagnostic addresses and domains before sharing.</value>
+  </data>
+  <data name="Diag_CopyFailed" xml:space="preserve">
+    <value>Could not copy diagnostics.</value>
+  </data>
+  <data name="Diag_ReadingNetwork" xml:space="preserve">
+    <value>Reading interfaces and routes…</value>
+  </data>
+  <data name="Diag_NetworkFailed" xml:space="preserve">
+    <value>Network diagnostic failed: {0}</value>
+  </data>
+  <data name="Diag_NetworkInterfaces" xml:space="preserve">
+    <value>Network interfaces</value>
+  </data>
+  <data name="Diag_DetailsUnavailable" xml:space="preserve">
+    <value>  Details unavailable.</value>
+  </data>
+  <data name="Diag_RoutePrint" xml:space="preserve">
+    <value>Windows routing table (route print)</value>
+  </data>
+  <data name="Diag_RouteFailed" xml:space="preserve">
+    <value>route.exe did not start.</value>
+  </data>
+  <data name="Diag_RouteTimeout" xml:space="preserve">
+    <value>route.exe timed out.</value>
+  </data>
+  <data name="Diag_Snapshot" xml:space="preserve">
+    <value>Snapshot: {0}</value>
+  </data>
+  <data name="Diag_ProfileId" xml:space="preserve">
+    <value>Profile ID: {0}</value>
+  </data>
+  <data name="Diag_Engine" xml:space="preserve">
+    <value>Engine: {0}</value>
+  </data>
+  <data name="Diag_Os" xml:space="preserve">
+    <value>OS: {0}</value>
+  </data>
+  <data name="Diag_Admin" xml:space="preserve">
+    <value>Windows administrator: {0}</value>
+  </data>
+  <data name="Diag_Mode" xml:space="preserve">
+    <value>Mode: {0}</value>
+  </data>
+  <data name="Diag_State" xml:space="preserve">
+    <value>State: {0}</value>
+  </data>
+  <data name="Diag_Pid" xml:space="preserve">
+    <value>PID: {0}</value>
+  </data>
+  <data name="Diag_Start" xml:space="preserve">
+    <value>Start: {0}</value>
+  </data>
+  <data name="Diag_Uptime" xml:space="preserve">
+    <value>Uptime: {0}</value>
+  </data>
+  <data name="Diag_ExitCode" xml:space="preserve">
+    <value>Exit code: {0}</value>
+  </data>
+  <data name="Diag_LastError" xml:space="preserve">
+    <value>Last error: {0}</value>
+  </data>
+  <data name="Diag_LocalProxy" xml:space="preserve">
+    <value>Local proxy: {0}</value>
+  </data>
+  <data name="Diag_ClashApi" xml:space="preserve">
+    <value>Clash API: {0}</value>
+  </data>
+  <data name="Diag_WorkingSet" xml:space="preserve">
+    <value>Working set: {0} MiB</value>
+  </data>
+  <data name="Diag_PrivateMemory" xml:space="preserve">
+    <value>Private memory: {0} MiB</value>
+  </data>
+  <data name="Diag_CpuTime" xml:space="preserve">
+    <value>CPU time: {0}</value>
+  </data>
+  <data name="Diag_Threads" xml:space="preserve">
+    <value>Threads: {0}</value>
+  </data>
+  <data name="Diag_Addresses" xml:space="preserve">
+    <value>  Addresses: {0}</value>
+  </data>
+  <data name="Diag_Gateways" xml:space="preserve">
+    <value>  Gateways: {0}</value>
+  </data>
+  <data name="Diag_Dns" xml:space="preserve">
+    <value>  DNS: {0}</value>
+  </data>
+  <data name="Diag_RxTx" xml:space="preserve">
+    <value>  RX: {0} bytes; TX: {1} bytes</value>
+  </data>
+  <data name="Hint_Diag_Profile" xml:space="preserve">
+    <value>Select the profile whose owned sing-box process is inspected.</value>
+  </data>
+  <data name="Hint_Diag_AutoRefresh" xml:space="preserve">
+    <value>Periodically refresh the selected tab. Clicking, scrolling or selecting data pauses refresh to keep the selection stable.</value>
+  </data>
+  <data name="Hint_Diag_Refresh" xml:space="preserve">
+    <value>Read a fresh diagnostic snapshot.</value>
+  </data>
+  <data name="Hint_Diag_CopyTab" xml:space="preserve">
+    <value>Copy the full content of the current tab, not just its on-screen preview.</value>
+  </data>
+  <data name="Hint_Diag_Traffic" xml:space="preserve">
+    <value>Current sing-box API traffic and memory data.</value>
+  </data>
+  <data name="Hint_Diag_Connections" xml:space="preserve">
+    <value>Active connections reported by the authenticated loopback API.</value>
+  </data>
+  <data name="Hint_Diag_RuntimeJson" xml:space="preserve">
+    <value>Masked runtime configuration of the selected profile.</value>
+  </data>
+  <data name="Hint_Diag_Network" xml:space="preserve">
+    <value>Read local interfaces and routing table without modifying them.</value>
+  </data>
+  <data name="Error_ListenLoopback" xml:space="preserve">
+    <value>Listen address must be loopback (127.0.0.1 or ::1).</value>
+  </data>
+  <data name="Error_SelectProxyType" xml:space="preserve">
+    <value>Select proxy type.</value>
+  </data>
+  <data name="Error_TunNameAddresses" xml:space="preserve">
+    <value>TUN interface name and addresses are required.</value>
+  </data>
+  <data name="Error_EnginePathMissing" xml:space="preserve">
+    <value>Configured engine path does not exist.</value>
+  </data>
+  <data name="Error_SingBoxNotFound" xml:space="preserve">
+    <value>sing-box not found</value>
+  </data>
+  <data name="Error_SingBoxStart" xml:space="preserve">
+    <value>Could not start sing-box.</value>
+  </data>
+  <data name="Error_VersionTimeout" xml:space="preserve">
+    <value>Version detection timed out.</value>
+  </data>
+  <data name="Error_CannotLoadCatalog" xml:space="preserve">
+    <value>Cannot load catalog: </value>
+  </data>
+  <data name="Error_CannotLoadSettings" xml:space="preserve">
+    <value>Cannot load settings: </value>
+  </data>
+  <data name="Error_SettingsBlocked" xml:space="preserve">
+    <value>Configuration unavailable or profiles still active. Stop all profiles before changing settings.</value>
+  </data>
+  <data name="Error_DestinationCatalog" xml:space="preserve">
+    <value>Destination already contains a catalog. Select an empty data directory.</value>
+  </data>
+  <data name="Error_InvalidProxyPort" xml:space="preserve">
+    <value>Invalid proxy port in settings.</value>
+  </data>
+  <data name="Error_NoLoopbackPort" xml:space="preserve">
+    <value>No available loopback port.</value>
+  </data>
+  <data name="Error_SelectSingBox" xml:space="preserve">
+    <value>Select sing-box in Settings.</value>
+  </data>
+  <data name="Error_TunAdmin" xml:space="preserve">
+    <value>TUN requires administrator rights on Windows. Restart TunnelTree as administrator.</value>
+  </data>
+  <data name="Error_StopOthersForTun" xml:space="preserve">
+    <value>Stop all other profiles before starting TUN.</value>
+  </data>
+  <data name="Error_CopyConnection" xml:space="preserve">
+    <value>Could not copy connection details.</value>
+  </data>
+  <data name="Error_CopyLog" xml:space="preserve">
+    <value>Could not copy log.</value>
+  </data>
+  <data name="Error_CannotStartProfile" xml:space="preserve">
+    <value>Cannot start this profile.</value>
+  </data>
+  <data name="Error_JsonObject" xml:space="preserve">
+    <value>Settings JSON must be an object.</value>
+  </data>
+  <data name="Error_JsonDuplicate" xml:space="preserve">
+    <value>Duplicate JSON property.</value>
+  </data>
+  <data name="Error_InvalidJson" xml:space="preserve">
+    <value>Invalid JSON.</value>
+  </data>
+  <data name="Error_TagDetourGenerated" xml:space="preserve">
+    <value>tag and detour are generated from the connection tree; remove them from settings.</value>
+  </data>
+  <data name="Error_JsonTypeMismatch" xml:space="preserve">
+    <value>Use the protocol selector to change type; JSON type must match the selected protocol.</value>
+  </data>
+  <data name="Error_JsonVersionMismatch" xml:space="preserve">
+    <value>JSON version must match the selected protocol variant.</value>
+  </data>
+  <data name="Error_RequiredField" xml:space="preserve">
+    <value>Required field: {0}</value>
+  </data>
+  <data name="Error_ExpectedString" xml:space="preserve">
+    <value>expected a string.</value>
+  </data>
+  <data name="Error_SelectProtocol" xml:space="preserve">
+    <value>Select a supported protocol. Existing settings have not been changed.</value>
+  </data>
+  <data name="Error_WireGuardInvalid" xml:space="preserve">
+    <value>WireGuard configuration is invalid.</value>
+  </data>
+  <data name="Error_WireGuardKeys" xml:space="preserve">
+    <value>WireGuard keys, local addresses, peers or peer settings are invalid.</value>
+  </data>
+  <data name="Error_ConnectionNameRequired" xml:space="preserve">
+    <value>Connection name is required.</value>
+  </data>
+  <data name="Error_ClipboardEmpty" xml:space="preserve">
+    <value>Clipboard contains no text.</value>
+  </data>
+  <data name="Error_MultipleLeaves" xml:space="preserve">
+    <value>Multiple leaves require explicit routing.</value>
+  </data>
+  <data name="Error_PastePrefixed" xml:space="preserve">
+    <value>Paste at least one prefixed value.</value>
+  </data>
+  <data name="Error_ChooseExit" xml:space="preserve">
+    <value>Choose a valid exit (a node or Direct).</value>
+  </data>
+  <data name="Error_PasteRule" xml:space="preserve">
+    <value>Paste at least one rule.</value>
+  </data>
+  <data name="Error_EnterValue" xml:space="preserve">
+    <value>Enter at least one value.</value>
+  </data>
+  <data name="Error_PrefixTypeMismatch" xml:space="preserve">
+    <value>Prefix type does not match the selected rule type.</value>
+  </data>
+  <data name="Error_ChooseRuleType" xml:space="preserve">
+    <value>Choose a rule type or use a prefix such as domain:, suffix:, ip:, process: or path:.</value>
+  </data>
+  <data name="Error_UsePrefixOrType" xml:space="preserve">
+    <value>use a prefix or choose the rule type first.</value>
+  </data>
+  <data name="Error_ValueRequired" xml:space="preserve">
+    <value>value is required.</value>
+  </data>
+  <data name="Error_ValueTypeHeader" xml:space="preserve">
+    <value>value type does not match the rule header.</value>
+  </data>
+  <data name="Error_RuleHeaderEmpty" xml:space="preserve">
+    <value>rule header is empty.</value>
+  </data>
+  <data name="Error_RuleHeaderKeyValue" xml:space="preserve">
+    <value>expected key=value in the rule header.</value>
+  </data>
+  <data name="Error_PriorityInteger" xml:space="preserve">
+    <value>priority must be a non-negative integer.</value>
+  </data>
+  <data name="Error_EnabledBool" xml:space="preserve">
+    <value>enabled must be true or false.</value>
+  </data>
+  <data name="Error_RuleHeaderKind" xml:space="preserve">
+    <value>rule header requires kind=.</value>
+  </data>
+  <data name="Error_UseKnownPrefix" xml:space="preserve">
+    <value>use domain:, suffix:, ip:, process: or path: (Throne aliases such as processName: are accepted).</value>
+  </data>
+  <data name="Error_UnknownPrefix" xml:space="preserve">
+    <value>unknown prefix &#x27;{0}&#x27;.</value>
+  </data>
+  <data name="Error_ValueAfterPrefix" xml:space="preserve">
+    <value>value is required after &#x27;{0}:&#x27;.</value>
+  </data>
+  <data name="Error_UnknownKind" xml:space="preserve">
+    <value>unknown kind &#x27;{0}&#x27;.</value>
+  </data>
+  <data name="Error_UnknownTarget" xml:space="preserve">
+    <value>unknown target &#x27;{0}&#x27;.</value>
+  </data>
+  <data name="Error_UnknownHeaderField" xml:space="preserve">
+    <value>unknown header field &#x27;{0}&#x27;.</value>
+  </data>
+  <data name="Error_Line" xml:space="preserve">
+    <value>Line {0}: {1}</value>
+  </data>
+  <data name="Error_OneTypeOnly" xml:space="preserve">
+    <value>a rule can contain only one type. Use the group text editor for mixed lists.</value>
+  </data>
+  <data name="Error_ValueBeforeHeader" xml:space="preserve">
+    <value>value appears before a rule header.</value>
+  </data>
+  <data name="Error_SchemaType" xml:space="preserve">
+    <value>The value type does not match the schema.</value>
+  </data>
+  <data name="Error_SchemaEnum" xml:space="preserve">
+    <value>The value is not in the enum list.</value>
+  </data>
+  <data name="Error_SchemaConst" xml:space="preserve">
+    <value>The value must match const.</value>
+  </data>
+  <data name="Error_SchemaNumberRange" xml:space="preserve">
+    <value>The number is outside the editor&#x27;s supported range.</value>
+  </data>
+  <data name="Error_SchemaMinMax" xml:space="preserve">
+    <value>The number is outside minimum/maximum.</value>
+  </data>
+  <data name="Error_SchemaJson" xml:space="preserve">
+    <value>Enter a valid JSON value.</value>
+  </data>
+  <data name="Error_TunDnsUnicast" xml:space="preserve">
+    <value>TUN DNS and bootstrap DNS must be non-loopback unicast IP addresses.</value>
+  </data>
+  <data name="Error_LoopbackInbound" xml:space="preserve">
+    <value>At least one loopback inbound is required.</value>
+  </data>
+  <data name="Error_ProxyLoopbackOnly" xml:space="preserve">
+    <value>Only local loopback proxy inbounds are permitted in proxy mode.</value>
+  </data>
+  <data name="Error_SystemEndpoints" xml:space="preserve">
+    <value>System-mode and server VPN endpoints are not permitted.</value>
+  </data>
+  <data name="Error_TunManagedRouting" xml:space="preserve">
+    <value>TUN requires managed routing and DNS interception.</value>
+  </data>
+  <data name="Error_TunExplicitRoute" xml:space="preserve">
+    <value>TUN requires explicit route configuration.</value>
+  </data>
+  <data name="Error_DirectDetour" xml:space="preserve">
+    <value>A direct outbound cannot have a parent detour.</value>
+  </data>
+  <data name="State_Starting" xml:space="preserve">
+    <value>Starting</value>
+  </data>
+  <data name="State_Stopping" xml:space="preserve">
+    <value>Stopping</value>
+  </data>
+  <data name="State_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="State_Stopped" xml:space="preserve">
+    <value>Stopped</value>
+  </data>
+  <data name="State_Running" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="Error_RuleNoValues" xml:space="preserve">
+    <value>rule has no values.</value>
+  </data>
+</root>

@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using TunnelTree.App.Controls;
+using TunnelTree.App.Localization;
 using TunnelTree.App.Models;
 using TunnelTree.App.Services;
 using TunnelTree.Core;
@@ -17,14 +18,14 @@ public partial class ConnectionEditorWindow : Window
 {
     private readonly VpnConnection? _original;
     private readonly SchemaEditorModel? _model;
-    private readonly SchemaPresentationCatalog? _catalog;
+    private SchemaPresentationCatalog? _catalog;
     private readonly Dictionary<string, ConnectionEditDraft> _drafts = new(StringComparer.Ordinal);
     private IReadOnlyList<SchemaFieldDraft> _fields = Array.Empty<SchemaFieldDraft>();
     private ConnectionEditDraft? _draft;
     private VariantChoice? _choice;
     private TabItem? _activeTab;
     private bool _changing;
-    private readonly string _language = "ru-RU";
+    private string _language = "ru-RU";
     private WireGuardEditor? _wireGuard;
     private static readonly JsonSerializerOptions Pretty = TunnelTree.Core.TunnelTreeJson.Indented;
 
@@ -38,9 +39,11 @@ public partial class ConnectionEditorWindow : Window
         _catalog = SchemaPresentationCatalog.LoadBundled(language == "en-US" ? "en-US" : "ru-RU");
         SourceText.Text = source;
         NameBox.Text = original?.Name ?? "";
-        SpecialTab.Header = language == "en-US" ? "WireGuard" : "WireGuard";
-        UniversalTab.Header = language == "en-US" ? "Universal (schema)" : "Универсальная";
+        SpecialTab.Header = "WireGuard";
+        UniversalTab.Header = LocalizationService.Get("Editor_Universal");
         SectionBox.ItemsSource = new[] { "endpoints", "outbounds" };
+        LocalizationService.LanguageChanged += OnLanguageChanged;
+        Closed += (_, _) => LocalizationService.LanguageChanged -= OnLanguageChanged;
         _changing = true;
         SectionBox.SelectedItem = NormalizeSection(original?.Section);
         RefreshProtocols(initial: true);
@@ -117,7 +120,7 @@ public partial class ConnectionEditorWindow : Window
             ModeTabs.IsVisible = false;
             FilterBox.IsVisible = false;
             OkButton.IsEnabled = false;
-            ErrorText.Text = "Select a supported protocol. Existing settings have not been changed.";
+            ErrorText.Text = LocalizationService.Get("Error_SelectProtocol");
             return;
         }
         var variant = _choice.Variant;
@@ -167,16 +170,14 @@ public partial class ConnectionEditorWindow : Window
             _wireGuard.ShowDiagnostics(result);
             if (!result.Succeeded)
             {
-                ErrorText.Text = "WireGuard configuration is invalid.";
+                ErrorText.Text = LocalizationService.Get("Error_WireGuardInvalid");
                 return false;
             }
             if (result.Warnings.Count > 0)
             {
                 // Commit only after explicit acceptance; options not representable in JSON are never silently dropped.
                 ErrorText.Text = string.Join(Environment.NewLine, result.Warnings);
-                var confirm = new ConfirmWindow("WireGuard", _language == "en-US"
-                    ? "Some INI options cannot be transferred. Continue with supported options only?"
-                    : "Некоторые параметры INI не будут перенесены. Продолжить только с поддерживаемыми параметрами?");
+                var confirm = new ConfirmWindow("WireGuard", LocalizationService.Get("Dialog_WireGuardIniSkip"));
                 confirm.Height = 200;
                 if (await confirm.ShowDialogAndGetResult(this) != true) return false;
             }
@@ -190,7 +191,7 @@ public partial class ConnectionEditorWindow : Window
             var values = _draft.Values;
             if (values["peers"] is not JsonArray peers || peers.Any(p => p is not JsonObject) ||
                 !WireGuardIni.Build(WireGuardIni.FromSettings(values), values).Succeeded)
-            { ErrorText.Text = "WireGuard keys, local addresses, peers or peer settings are invalid."; return false; }
+            { ErrorText.Text = LocalizationService.Get("Error_WireGuardKeys"); return false; }
         }
         ErrorText.Text = "";
         return true;
@@ -199,7 +200,7 @@ public partial class ConnectionEditorWindow : Window
     private async void OnOkClick(object? sender, RoutedEventArgs e)
     {
         if (_changing || _draft is null) return;
-        if (string.IsNullOrWhiteSpace(NameBox.Text)) { ErrorText.Text = "Connection name is required."; return; }
+        if (string.IsNullOrWhiteSpace(NameBox.Text)) { ErrorText.Text = LocalizationService.Get("Error_ConnectionNameRequired"); return; }
         _changing = true;
         try
         {
@@ -210,6 +211,34 @@ public partial class ConnectionEditorWindow : Window
     }
 
     private void OnCancelClick(object? sender, RoutedEventArgs e) => Close(null);
+
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        TryCaptureCurrent();
+        _language = LocalizationService.SchemaLanguage;
+        _catalog = SchemaPresentationCatalog.LoadBundled(_language);
+        UniversalTab.Header = LocalizationService.Get("Editor_Universal");
+        string? selected = _choice?.Variant.Id;
+        RefreshProtocols(false);
+        if (selected is not null && ProtocolBox.ItemsSource is IEnumerable<VariantChoice> choices)
+            ProtocolBox.SelectedItem = choices.FirstOrDefault(c => c.Variant.Id == selected) ?? ProtocolBox.SelectedItem;
+        if (_activeTab is not null) LoadMode(_activeTab);
+    }
+
+    private void TryCaptureCurrent()
+    {
+        if (_draft is null) return;
+        if (_activeTab == SpecialTab && _wireGuard is not null)
+        {
+            if (!_wireGuard.IsDirty) return;
+            var result = _wireGuard.Validate(false);
+            if (result.Succeeded && result.Settings is not null)
+                _draft.TryApplyValues(result.Settings, false, out _);
+            return;
+        }
+        if (_activeTab == JsonTab) _draft.TryApplyJson(JsonBox.Text, false, out _);
+        else _draft.TryApplyFields(_fields, false, out _);
+    }
 
     private sealed record VariantChoice(SchemaVariant Variant, string Caption)
     {

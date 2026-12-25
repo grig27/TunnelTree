@@ -1,0 +1,1903 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="Common_Apply" xml:space="preserve">
+    <value>Применить</value>
+  </data>
+  <data name="Common_Ok" xml:space="preserve">
+    <value>ОК</value>
+  </data>
+  <data name="Common_Yes" xml:space="preserve">
+    <value>Да</value>
+  </data>
+  <data name="Common_No" xml:space="preserve">
+    <value>Нет</value>
+  </data>
+  <data name="Common_Add" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="Common_Remove" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="Common_Edit" xml:space="preserve">
+    <value>Редактировать</value>
+  </data>
+  <data name="Common_Copy" xml:space="preserve">
+    <value>Копировать</value>
+  </data>
+  <data name="Common_Paste" xml:space="preserve">
+    <value>Вставить</value>
+  </data>
+  <data name="Common_Import" xml:space="preserve">
+    <value>Импорт</value>
+  </data>
+  <data name="Common_Export" xml:space="preserve">
+    <value>Экспорт</value>
+  </data>
+  <data name="Common_New" xml:space="preserve">
+    <value>Создать</value>
+  </data>
+  <data name="Common_Rename" xml:space="preserve">
+    <value>Переименовать</value>
+  </data>
+  <data name="Common_Browse" xml:space="preserve">
+    <value>Обзор...</value>
+  </data>
+  <data name="Common_Refresh" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="Common_Clear" xml:space="preserve">
+    <value>Очистить</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="Common_Start" xml:space="preserve">
+    <value>Запустить</value>
+  </data>
+  <data name="Common_Stop" xml:space="preserve">
+    <value>Остановить</value>
+  </data>
+  <data name="Common_Restart" xml:space="preserve">
+    <value>Перезапустить</value>
+  </data>
+  <data name="Common_Connect" xml:space="preserve">
+    <value>Подключить</value>
+  </data>
+  <data name="Common_Disconnect" xml:space="preserve">
+    <value>Отключить</value>
+  </data>
+  <data name="Common_Enabled" xml:space="preserve">
+    <value>Включено</value>
+  </data>
+  <data name="Common_Disabled" xml:space="preserve">
+    <value>Выключено</value>
+  </data>
+  <data name="Common_Default" xml:space="preserve">
+    <value>По умолчанию</value>
+  </data>
+  <data name="Common_Unknown" xml:space="preserve">
+    <value>Неизвестно</value>
+  </data>
+  <data name="Common_Preview" xml:space="preserve">
+    <value>Предпросмотр</value>
+  </data>
+  <data name="Common_Settings" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="Common_Diagnostics" xml:space="preserve">
+    <value>Диагностика</value>
+  </data>
+  <data name="Common_Profile" xml:space="preserve">
+    <value>Профиль</value>
+  </data>
+  <data name="Common_Connection" xml:space="preserve">
+    <value>Подключение</value>
+  </data>
+  <data name="Common_Node" xml:space="preserve">
+    <value>Узел</value>
+  </data>
+  <data name="Common_Routing" xml:space="preserve">
+    <value>Маршрутизация</value>
+  </data>
+  <data name="Common_Group" xml:space="preserve">
+    <value>Группа</value>
+  </data>
+  <data name="Common_Rule" xml:space="preserve">
+    <value>Правило</value>
+  </data>
+  <data name="Common_Priority" xml:space="preserve">
+    <value>Приоритет</value>
+  </data>
+  <data name="Common_Exit" xml:space="preserve">
+    <value>Выход</value>
+  </data>
+  <data name="Common_Direct" xml:space="preserve">
+    <value>Напрямую</value>
+  </data>
+  <data name="Common_Block" xml:space="preserve">
+    <value>Блокировать</value>
+  </data>
+  <data name="Common_Traffic" xml:space="preserve">
+    <value>Трафик</value>
+  </data>
+  <data name="Common_Upload" xml:space="preserve">
+    <value>Отправлено</value>
+  </data>
+  <data name="Common_Download" xml:space="preserve">
+    <value>Получено</value>
+  </data>
+  <data name="Common_Running" xml:space="preserve">
+    <value>Работает</value>
+  </data>
+  <data name="Common_Connected" xml:space="preserve">
+    <value>Подключено</value>
+  </data>
+  <data name="Common_Disconnected" xml:space="preserve">
+    <value>Отключено</value>
+  </data>
+  <data name="Common_Stopped" xml:space="preserve">
+    <value>Остановлено</value>
+  </data>
+  <data name="Common_Error" xml:space="preserve">
+    <value>Ошибка</value>
+  </data>
+  <data name="Common_Confirm" xml:space="preserve">
+    <value>Подтверждение</value>
+  </data>
+  <data name="Common_Prompt" xml:space="preserve">
+    <value>Запрос</value>
+  </data>
+  <data name="Language_System" xml:space="preserve">
+    <value>Как в системе</value>
+  </data>
+  <data name="Language_English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Language_Russian" xml:space="preserve">
+    <value>Русский</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Язык</value>
+  </data>
+  <data name="Hint_Settings_Language" xml:space="preserve">
+    <value>Язык интерфейса TunnelTree. «Как в системе» следует языку ОС; неподдерживаемый язык заменяется английским.</value>
+  </data>
+  <data name="Main_Title" xml:space="preserve">
+    <value>TunnelTree</value>
+  </data>
+  <data name="Main_File" xml:space="preserve">
+    <value>_Файл</value>
+  </data>
+  <data name="Main_Edit" xml:space="preserve">
+    <value>_Правка</value>
+  </data>
+  <data name="Main_Tools" xml:space="preserve">
+    <value>_Сервис</value>
+  </data>
+  <data name="Main_Exit" xml:space="preserve">
+    <value>В_ыход</value>
+  </data>
+  <data name="Main_Settings" xml:space="preserve">
+    <value>_Настройки</value>
+  </data>
+  <data name="Main_SchemaInspector" xml:space="preserve">
+    <value>_Инспектор схемы</value>
+  </data>
+  <data name="Main_SingBoxDiagnostics" xml:space="preserve">
+    <value>_Диагностика sing-box</value>
+  </data>
+  <data name="Main_Profiles" xml:space="preserve">
+    <value>Профили</value>
+  </data>
+  <data name="Main_Connections" xml:space="preserve">
+    <value>Активные соединения</value>
+  </data>
+  <data name="Main_ProfilesAndTree" xml:space="preserve">
+    <value>Профили и дерево подключений</value>
+  </data>
+  <data name="Main_ConnectionCatalog" xml:space="preserve">
+    <value>Каталог подключений</value>
+  </data>
+  <data name="Main_AddRoot" xml:space="preserve">
+    <value>Добавить корень</value>
+  </data>
+  <data name="Main_AddChild" xml:space="preserve">
+    <value>Добавить дочерний</value>
+  </data>
+  <data name="Main_DeleteBranch" xml:space="preserve">
+    <value>Удалить ветвь</value>
+  </data>
+  <data name="Main_RoutingPriorities" xml:space="preserve">
+    <value>Маршрутизация / приоритеты…</value>
+  </data>
+  <data name="Main_DnsStrategy" xml:space="preserve">
+    <value>Стратегия DNS</value>
+  </data>
+  <data name="Main_ConnectionMode" xml:space="preserve">
+    <value>Режим подключения</value>
+  </data>
+  <data name="Main_GenerateConfig" xml:space="preserve">
+    <value>Собрать конфигурацию</value>
+  </data>
+  <data name="Main_CheckConfig" xml:space="preserve">
+    <value>Проверить конфигурацию</value>
+  </data>
+  <data name="Main_DiagnosticsEllipsis" xml:space="preserve">
+    <value>Диагностика…</value>
+  </data>
+  <data name="Main_SingBoxLog" xml:space="preserve">
+    <value>Журнал sing-box</value>
+  </data>
+  <data name="Main_ApplicationLog" xml:space="preserve">
+    <value>Журнал приложения</value>
+  </data>
+  <data name="Main_NodeSettings" xml:space="preserve">
+    <value>Параметры узла</value>
+  </data>
+  <data name="Main_GeneratedJson" xml:space="preserve">
+    <value>Собранный JSON</value>
+  </data>
+  <data name="Main_CheckResult" xml:space="preserve">
+    <value>Результат проверки</value>
+  </data>
+  <data name="Main_CopyLog" xml:space="preserve">
+    <value>Копировать журнал</value>
+  </data>
+  <data name="Main_CopyAppLog" xml:space="preserve">
+    <value>Копировать журнал приложения</value>
+  </data>
+  <data name="Main_CopyPath" xml:space="preserve">
+    <value>Копировать путь</value>
+  </data>
+  <data name="Main_LiveFollow" xml:space="preserve">
+    <value>Следить</value>
+  </data>
+  <data name="Main_Live" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="Main_EditConnection" xml:space="preserve">
+    <value>Изменить подключение</value>
+  </data>
+  <data name="Main_ShowSecrets" xml:space="preserve">
+    <value>Показать секреты</value>
+  </data>
+  <data name="Main_NodeTrafficNote" xml:space="preserve">
+    <value>≈ Значения узла — выборочный логический трафик, а не счётчики интерфейса.</value>
+  </data>
+  <data name="Hint_Main_Exit" xml:space="preserve">
+    <value>Остановить собственные сеансы sing-box и закрыть TunnelTree.</value>
+  </data>
+  <data name="Hint_Main_SchemaInspector" xml:space="preserve">
+    <value>Просмотреть поля схемы sing-box без запуска VPN.</value>
+  </data>
+  <data name="Hint_Main_Diagnostics" xml:space="preserve">
+    <value>Просмотреть состояние процесса, Clash API, трафик, конфигурацию и журналы.</value>
+  </data>
+  <data name="Hint_Main_DnsStrategy" xml:space="preserve">
+    <value>По умолчанию dns.strategy не записывается. Остальные значения задают семейство DNS-запросов TUN в JSON sing-box. Адреса TUN, WireGuard и правила маршрутизации не меняются.</value>
+  </data>
+  <data name="Hint_Main_ConnectionMode" xml:space="preserve">
+    <value>Прокси: отдельный loopback-слушатель профиля. TUN: исключительный сеанс системной маршрутизации и DNS.</value>
+  </data>
+  <data name="Hint_Main_ClearLog" xml:space="preserve">
+    <value>Очистить буфер сообщений только выбранного профиля.</value>
+  </data>
+  <data name="Hint_Main_CopyLog" xml:space="preserve">
+    <value>Копировать полный буфер журнала (до 1000 записей или 100 КБ на профиль), включая записи вне предпросмотра.</value>
+  </data>
+  <data name="Hint_Main_LiveFollow" xml:space="preserve">
+    <value>Щелчок или прокрутка журнала приостанавливают обновление и позволяют выделить текст. Ctrl+C копирует выделение. Включите снова, чтобы продолжить. «Копировать журнал» копирует всю сохранённую историю.</value>
+  </data>
+  <data name="Hint_Main_CopyPath" xml:space="preserve">
+    <value>Копировать путь к файлу журнала приложения.</value>
+  </data>
+  <data name="Hint_Main_CopyAppLog" xml:space="preserve">
+    <value>Копировать недавний журнал приложения из памяти. Файл хранит более длинную историю.</value>
+  </data>
+  <data name="Hint_Main_LiveAppLog" xml:space="preserve">
+    <value>Щелчок или прокрутка приостанавливают просмотр; включите снова, чтобы продолжить. Запись в файл не останавливается.</value>
+  </data>
+  <data name="Hint_Main_ShowSecrets" xml:space="preserve">
+    <value>Показать ключи и пароли в JSON узла до смены выделения. Не передавайте этот текст.</value>
+  </data>
+  <data name="Hint_Main_NodeJson" xml:space="preserve">
+    <value>JSON выбранного подключения только для чтения. Чтобы изменить его, используйте «Изменить подключение».</value>
+  </data>
+  <data name="Hint_Main_GeneratedJson" xml:space="preserve">
+    <value>Маскированная конфигурация последней сборки или подключения этого профиля.</value>
+  </data>
+  <data name="Hint_Main_CheckResult" xml:space="preserve">
+    <value>Результат последней ручной проверки sing-box для этого профиля.</value>
+  </data>
+  <data name="Hint_Main_CopyConnection" xml:space="preserve">
+    <value>Копировать сведения о выбранном соединении.</value>
+  </data>
+  <data name="Hint_Main_LiveConnections" xml:space="preserve">
+    <value>Пауза сохраняет текущие строки, выделение и прокрутку. Сбор статистики трафика продолжается.</value>
+  </data>
+  <data name="Hint_Main_ProfileFilter" xml:space="preserve">
+    <value>Показать соединения всех запущенных профилей или одного профиля.</value>
+  </data>
+  <data name="Hint_Main_SearchConnections" xml:space="preserve">
+    <value>Фильтр по процессу, домену, IP-адресу или имени сопоставленного узла VPN.</value>
+  </data>
+  <data name="Hint_Main_ConnectionDetails" xml:space="preserve">
+    <value>Сведения о выбранном соединении из того же снимка Clash API, что используется для статистики трафика.</value>
+  </data>
+  <data name="Placeholder_SearchConnections" xml:space="preserve">
+    <value>Поиск процесса, домена, IP или узла VPN</value>
+  </data>
+  <data name="Connections_Profile" xml:space="preserve">
+    <value>Профиль</value>
+  </data>
+  <data name="Connections_Process" xml:space="preserve">
+    <value>Процесс</value>
+  </data>
+  <data name="Connections_Domain" xml:space="preserve">
+    <value>Домен</value>
+  </data>
+  <data name="Connections_Ip" xml:space="preserve">
+    <value>IP</value>
+  </data>
+  <data name="Connections_Port" xml:space="preserve">
+    <value>Порт</value>
+  </data>
+  <data name="Connections_Proto" xml:space="preserve">
+    <value>Проток.</value>
+  </data>
+  <data name="Connections_Exit" xml:space="preserve">
+    <value>Выход</value>
+  </data>
+  <data name="Connections_Traffic" xml:space="preserve">
+    <value>Трафик</value>
+  </data>
+  <data name="Connections_Speed" xml:space="preserve">
+    <value>Скорость</value>
+  </data>
+  <data name="Connections_Time" xml:space="preserve">
+    <value>Время</value>
+  </data>
+  <data name="Connections_AllRunning" xml:space="preserve">
+    <value>Все запущенные профили</value>
+  </data>
+  <data name="Connections_Count" xml:space="preserve">
+    <value>Активных соединений: {0}</value>
+  </data>
+  <data name="Connections_CountOne" xml:space="preserve">
+    <value>Активных соединений: {0}</value>
+  </data>
+  <data name="Connections_CountFiltered" xml:space="preserve">
+    <value>{0} из {1} активных соединений</value>
+  </data>
+  <data name="Connections_SelectDetails" xml:space="preserve">
+    <value>Выберите соединение, чтобы просмотреть поля Clash API. Отсутствующие значения показаны как «Неизвестно».</value>
+  </data>
+  <data name="Connections_ApiNote" xml:space="preserve">
+    <value>Clash API показывает отслеживаемые потоки TCP/UDP. Часть трафика L3, включая отдельные пакеты ICMP, может отсутствовать.</value>
+  </data>
+  <data name="Connections_StalePrefix" xml:space="preserve">
+    <value>Снимок устарел: {0}. Предыдущие соединения сохраняются до успешного обновления. </value>
+  </data>
+  <data name="Connections_Stale" xml:space="preserve">
+    <value>устарело</value>
+  </data>
+  <data name="Connections_StaleSnapshot" xml:space="preserve">
+    <value> (устаревший снимок)</value>
+  </data>
+  <data name="Connections_DetailId" xml:space="preserve">
+    <value>ID: {0}</value>
+  </data>
+  <data name="Connections_DetailProfile" xml:space="preserve">
+    <value>Профиль: {0}</value>
+  </data>
+  <data name="Connections_DetailProcess" xml:space="preserve">
+    <value>Процесс: {0}</value>
+  </data>
+  <data name="Connections_DetailProcessPath" xml:space="preserve">
+    <value>Путь процесса: {0}</value>
+  </data>
+  <data name="Connections_DetailSource" xml:space="preserve">
+    <value>Источник: {0}</value>
+  </data>
+  <data name="Connections_DetailDomain" xml:space="preserve">
+    <value>Домен: {0}</value>
+  </data>
+  <data name="Connections_DetailDestination" xml:space="preserve">
+    <value>Назначение: {0}</value>
+  </data>
+  <data name="Connections_DetailProtocol" xml:space="preserve">
+    <value>Протокол: {0}</value>
+  </data>
+  <data name="Connections_DetailExit" xml:space="preserve">
+    <value>Выходной узел: {0}</value>
+  </data>
+  <data name="Connections_DetailChain" xml:space="preserve">
+    <value>Цепочка выхода: {0}</value>
+  </data>
+  <data name="Connections_DetailRule" xml:space="preserve">
+    <value>Правило: {0}</value>
+  </data>
+  <data name="Connections_DetailRulePayload" xml:space="preserve">
+    <value>Данные правила: {0}</value>
+  </data>
+  <data name="Connections_DetailStarted" xml:space="preserve">
+    <value>Начало: {0}</value>
+  </data>
+  <data name="Connections_DetailDuration" xml:space="preserve">
+    <value>Длительность: {0}</value>
+  </data>
+  <data name="Connections_DetailTraffic" xml:space="preserve">
+    <value>Трафик: ↑ {0}  ↓ {1}</value>
+  </data>
+  <data name="Connections_DetailSpeed" xml:space="preserve">
+    <value>Скорость: {0}</value>
+  </data>
+  <data name="Dns_Default" xml:space="preserve">
+    <value>По умолчанию</value>
+  </data>
+  <data name="Dns_PreferIpv4" xml:space="preserve">
+    <value>Предпочитать IPv4 (prefer_ipv4)</value>
+  </data>
+  <data name="Dns_PreferIpv6" xml:space="preserve">
+    <value>Предпочитать IPv6 (prefer_ipv6)</value>
+  </data>
+  <data name="Dns_Ipv4Only" xml:space="preserve">
+    <value>Только IPv4 (ipv4_only)</value>
+  </data>
+  <data name="Dns_Ipv6Only" xml:space="preserve">
+    <value>Только IPv6 (ipv6_only)</value>
+  </data>
+  <data name="Mode_Proxy" xml:space="preserve">
+    <value>Прокси</value>
+  </data>
+  <data name="Mode_Tun" xml:space="preserve">
+    <value>TUN</value>
+  </data>
+  <data name="ModeHint_Proxy" xml:space="preserve">
+    <value>Прокси: отдельный loopback-слушатель профиля.</value>
+  </data>
+  <data name="ModeHint_TunReady" xml:space="preserve">
+    <value>TUN: один сеанс, несколько маршрутизируемых ветвей.</value>
+  </data>
+  <data name="ModeHint_TunAdmin" xml:space="preserve">
+    <value>TUN: запустите TunnelTree от имени администратора.</value>
+  </data>
+  <data name="Status_NoProfile" xml:space="preserve">
+    <value>Профиль не выбран</value>
+  </data>
+  <data name="Status_MissingConnection" xml:space="preserve">
+    <value>Подключение отсутствует</value>
+  </data>
+  <data name="Status_TrafficUnavailableUntilStart" xml:space="preserve">
+    <value>Трафик недоступен, пока не запущен сеанс.</value>
+  </data>
+  <data name="Status_RoutingAutomatic" xml:space="preserve">
+    <value>Маршрутизация: автоматический единственный лист. Для нескольких ветвей задайте явные маршруты.</value>
+  </data>
+  <data name="Status_RoutingSummary" xml:space="preserve">
+    <value>Маршрутизация: групп {0}, включённых правил {1}.</value>
+  </data>
+  <data name="Status_DefaultExit" xml:space="preserve">
+    <value>Выход по умолчанию. </value>
+  </data>
+  <data name="Status_NoNodeRules" xml:space="preserve">
+    <value>Для этого узла нет явных правил.</value>
+  </data>
+  <data name="Status_RuleDisabled" xml:space="preserve">
+    <value> (выключено)</value>
+  </data>
+  <data name="Status_AssignedOnConnect" xml:space="preserve">
+    <value>Назначается при подключении</value>
+  </data>
+  <data name="Status_DataPath" xml:space="preserve">
+    <value>Данные: {0}</value>
+  </data>
+  <data name="Status_LoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить данные; редактирование отключено, чтобы сохранить существующие файлы. {0}</value>
+  </data>
+  <data name="Status_SettingsSaved" xml:space="preserve">
+    <value>Настройки сохранены. Данные: {0}</value>
+  </data>
+  <data name="Status_Saved" xml:space="preserve">
+    <value>Сохранено.</value>
+  </data>
+  <data name="Status_SaveFailed" xml:space="preserve">
+    <value>Не удалось сохранить: {0}</value>
+  </data>
+  <data name="Status_SelectNodeOrCatalog" xml:space="preserve">
+    <value>Выберите узел или подключение каталога.</value>
+  </data>
+  <data name="Status_NodeConnection" xml:space="preserve">
+    <value>Подключение узла: {0}</value>
+  </data>
+  <data name="Status_CatalogConnection" xml:space="preserve">
+    <value>Подключение каталога: {0}</value>
+  </data>
+  <data name="Status_ProcessUnverified" xml:space="preserve">
+    <value>процесс работает, доступность не проверена</value>
+  </data>
+  <data name="Status_ConnectionEditor" xml:space="preserve">
+    <value>Редактор подключений: {0}</value>
+  </data>
+  <data name="Status_ConnectionUsedBy" xml:space="preserve">
+    <value>Подключение используется: {0}</value>
+  </data>
+  <data name="Status_SchemaFromEngine" xml:space="preserve">
+    <value>Схема выбранного sing-box</value>
+  </data>
+  <data name="Status_SchemaBundledUnavailable" xml:space="preserve">
+    <value>Встроенная схема (схема ядра недоступна): {0}</value>
+  </data>
+  <data name="Status_SchemaBundledNoEngine" xml:space="preserve">
+    <value>Встроенная схема (ядро не выбрано)</value>
+  </data>
+  <data name="Status_GenerateError" xml:space="preserve">
+    <value>Ошибка: {0}</value>
+  </data>
+  <data name="Status_CheckFailed" xml:space="preserve">
+    <value>Проверка не удалась: {0}</value>
+  </data>
+  <data name="Status_ConnectFailed" xml:space="preserve">
+    <value>Подключение: {0}</value>
+  </data>
+  <data name="Status_StopFailed" xml:space="preserve">
+    <value>Остановка не удалась: {0}</value>
+  </data>
+  <data name="Status_StopAllFailed" xml:space="preserve">
+    <value>Не удалось остановить все: {0}</value>
+  </data>
+  <data name="Status_StartingMode" xml:space="preserve">
+    <value>Запуск {0} с loopback-портом {1}. Системный прокси Windows не изменяется.</value>
+  </data>
+  <data name="Status_TrafficUnavailable" xml:space="preserve">
+    <value>Данные трафика недоступны.</value>
+  </data>
+  <data name="Status_TrafficRefreshFailed" xml:space="preserve">
+    <value>Не удалось обновить трафик.</value>
+  </data>
+  <data name="Status_ConnectionsStale" xml:space="preserve">
+    <value>Снимок соединений устарел.</value>
+  </data>
+  <data name="Status_InMemoryLog" xml:space="preserve">
+    <value>Только журнал в памяти</value>
+  </data>
+  <data name="Status_NotConfigured" xml:space="preserve">
+    <value>Не задано</value>
+  </data>
+  <data name="Status_NotAssigned" xml:space="preserve">
+    <value>Не назначено</value>
+  </data>
+  <data name="Status_LegacyMigrated" xml:space="preserve">
+    <value>Устаревший каталог подключений перенесён. Старые настройки сохранены.</value>
+  </data>
+  <data name="Traffic_TotalEmpty" xml:space="preserve">
+    <value>Всего —</value>
+  </data>
+  <data name="Traffic_Total" xml:space="preserve">
+    <value>{0}Всего  ↑ {1}  ↓ {2}</value>
+  </data>
+  <data name="Traffic_SpeedZero" xml:space="preserve">
+    <value>Скорость  ↑ 0 B/s  ↓ 0 B/s</value>
+  </data>
+  <data name="Traffic_SpeedStale" xml:space="preserve">
+    <value>Скорость — (устарело)</value>
+  </data>
+  <data name="Traffic_Speed" xml:space="preserve">
+    <value>{0}Скорость  ↑ {1}/s  ↓ {2}/s</value>
+  </data>
+  <data name="Traffic_SpeedEmpty" xml:space="preserve">
+    <value>Скорость —</value>
+  </data>
+  <data name="Traffic_NodeHint" xml:space="preserve">
+    <value>Оценка логической нагрузки по выборке активных соединений и настроенным detour; краткие соединения могут быть пропущены. Это не трафик физического интерфейса или пира.</value>
+  </data>
+  <data name="Traffic_ProfileHint" xml:space="preserve">
+    <value>Итог сеанса от sing-box; скорость усреднена за интервал выборки. Учитываются закрытые соединения.</value>
+  </data>
+  <data name="Traffic_WaitingSample" xml:space="preserve">
+    <value> Ожидание первой выборки.</value>
+  </data>
+  <data name="Traffic_LastSession" xml:space="preserve">
+    <value> Последний сеанс (выборка до остановки).</value>
+  </data>
+  <data name="Dialog_NewProfile" xml:space="preserve">
+    <value>Новый профиль</value>
+  </data>
+  <data name="Dialog_ProfileName" xml:space="preserve">
+    <value>Имя профиля:</value>
+  </data>
+  <data name="Dialog_RenameProfile" xml:space="preserve">
+    <value>Переименовать профиль</value>
+  </data>
+  <data name="Dialog_DeleteProfile" xml:space="preserve">
+    <value>Удалить профиль</value>
+  </data>
+  <data name="Dialog_DeleteNamed" xml:space="preserve">
+    <value>Удалить «{0}»?</value>
+  </data>
+  <data name="Dialog_DeleteConnection" xml:space="preserve">
+    <value>Удалить подключение</value>
+  </data>
+  <data name="Dialog_DeleteBranch" xml:space="preserve">
+    <value>Удалить ветвь</value>
+  </data>
+  <data name="Dialog_DeleteBranchMessage" xml:space="preserve">
+    <value>Удалить «{0}» и дочерние узлы?</value>
+  </data>
+  <data name="Dialog_TunTitle" xml:space="preserve">
+    <value>TUN</value>
+  </data>
+  <data name="Dialog_TunConfirm" xml:space="preserve">
+    <value>TUN изменяет системные маршруты и DNS. Сначала остановите другие VPN-клиенты. Запустить этот исключительный сеанс TUN?</value>
+  </data>
+  <data name="Dialog_WireGuardIniSkip" xml:space="preserve">
+    <value>Некоторые параметры INI не будут перенесены. Продолжить только с поддерживаемыми параметрами?</value>
+  </data>
+  <data name="Hint_Closing" xml:space="preserve">
+    <value>TunnelTree закрывается.</value>
+  </data>
+  <data name="Hint_NotLoaded" xml:space="preserve">
+    <value>Конфигурация не была безопасно загружена.</value>
+  </data>
+  <data name="Hint_SelectProfile" xml:space="preserve">
+    <value>Выберите профиль в дереве.</value>
+  </data>
+  <data name="Hint_StopProfileBeforeEdit" xml:space="preserve">
+    <value>Остановите выбранный профиль перед редактированием.</value>
+  </data>
+  <data name="Hint_SelectConnection" xml:space="preserve">
+    <value>Выберите подключение в каталоге или дереве.</value>
+  </data>
+  <data name="Hint_StopProfilesUsingConnection" xml:space="preserve">
+    <value>Остановите все активные профили, использующие это подключение, перед редактированием.</value>
+  </data>
+  <data name="Hint_SelectCatalogConnection" xml:space="preserve">
+    <value>Выберите подключение в каталоге.</value>
+  </data>
+  <data name="Hint_UsedByRemoveNodes" xml:space="preserve">
+    <value>Используется: {0}. Сначала удалите соответствующие узлы дерева.</value>
+  </data>
+  <data name="Hint_SelectNode" xml:space="preserve">
+    <value>Выберите узел подключения в дереве.</value>
+  </data>
+  <data name="Hint_SelectCatalogToAdd" xml:space="preserve">
+    <value>Выберите в каталоге подключение для добавления.</value>
+  </data>
+  <data name="Hint_SelectChildConnection" xml:space="preserve">
+    <value>Выберите в каталоге дочернее подключение.</value>
+  </data>
+  <data name="Hint_AddConnectionFirst" xml:space="preserve">
+    <value>Добавьте в этот профиль хотя бы одно подключение.</value>
+  </data>
+  <data name="Hint_ProfileAlreadyActive" xml:space="preserve">
+    <value>У этого профиля уже есть активный сеанс.</value>
+  </data>
+  <data name="Hint_TunAdmin" xml:space="preserve">
+    <value>Для TUN на Windows нужны права администратора.</value>
+  </data>
+  <data name="Hint_TunExclusive" xml:space="preserve">
+    <value>TUN работает исключительно; сначала остановите остальные сеансы.</value>
+  </data>
+  <data name="Hint_SelectActiveProfile" xml:space="preserve">
+    <value>Выберите профиль с активным сеансом.</value>
+  </data>
+  <data name="Hint_StopAllBeforeSettings" xml:space="preserve">
+    <value>Остановите все профили перед изменением настроек.</value>
+  </data>
+  <data name="Hint_Cmd_Settings" xml:space="preserve">
+    <value>Изменить настройки приложения, движка, прокси и TUN.</value>
+  </data>
+  <data name="Hint_Cmd_AddProfile" xml:space="preserve">
+    <value>Создать пустой VPN-профиль.</value>
+  </data>
+  <data name="Hint_Cmd_RenameProfile" xml:space="preserve">
+    <value>Переименовать выбранный профиль.</value>
+  </data>
+  <data name="Hint_Cmd_DeleteProfile" xml:space="preserve">
+    <value>Удалить выбранный профиль и его дерево; подключения каталога сохраняются.</value>
+  </data>
+  <data name="Hint_Cmd_AddConnection" xml:space="preserve">
+    <value>Создать в каталоге переиспользуемые настройки подключения.</value>
+  </data>
+  <data name="Hint_Cmd_EditConnection" xml:space="preserve">
+    <value>Изменить выбранное подключение каталога. Изменения затрагивают все профили, которые его используют.</value>
+  </data>
+  <data name="Hint_Cmd_DeleteConnection" xml:space="preserve">
+    <value>Безвозвратно удалить неиспользуемое подключение из каталога.</value>
+  </data>
+  <data name="Hint_Cmd_EditInspected" xml:space="preserve">
+    <value>Изменить подключение, показанное в параметрах узла.</value>
+  </data>
+  <data name="Hint_Cmd_AddRoot" xml:space="preserve">
+    <value>Добавить выбранное подключение каталога как независимый корень профиля.</value>
+  </data>
+  <data name="Hint_Cmd_AddChild" xml:space="preserve">
+    <value>Добавить выбранное подключение каталога через выбранный родительский узел.</value>
+  </data>
+  <data name="Hint_Cmd_DeleteNode" xml:space="preserve">
+    <value>Удалить выбранную ветвь и её потомков; настройки каталога сохраняются. Сначала удалите ссылки маршрутизации.</value>
+  </data>
+  <data name="Hint_Cmd_EditRouting" xml:space="preserve">
+    <value>Настроить группы, правила, приоритеты и выход по умолчанию.</value>
+  </data>
+  <data name="Hint_Cmd_Generate" xml:space="preserve">
+    <value>Собрать маскированную конфигурацию sing-box без запуска туннеля.</value>
+  </data>
+  <data name="Hint_Cmd_Check" xml:space="preserve">
+    <value>Проверить собранную конфигурацию командой sing-box check.</value>
+  </data>
+  <data name="Hint_Cmd_ConnectTun" xml:space="preserve">
+    <value>Запустить исключительный системный сеанс TUN (изменяет маршруты и DNS).</value>
+  </data>
+  <data name="Hint_Cmd_ConnectProxy" xml:space="preserve">
+    <value>Запустить этот профиль с loopback-прокси.</value>
+  </data>
+  <data name="Hint_Cmd_Disconnect" xml:space="preserve">
+    <value>Остановить собственный сеанс sing-box выбранного профиля.</value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="Settings_General" xml:space="preserve">
+    <value>Общие</value>
+  </data>
+  <data name="Settings_Engine" xml:space="preserve">
+    <value>Движок</value>
+  </data>
+  <data name="Settings_Proxy" xml:space="preserve">
+    <value>Прокси</value>
+  </data>
+  <data name="Settings_Tun" xml:space="preserve">
+    <value>TUN</value>
+  </data>
+  <data name="Settings_Logging" xml:space="preserve">
+    <value>Журнал</value>
+  </data>
+  <data name="Settings_Preview" xml:space="preserve">
+    <value>Предпросмотр</value>
+  </data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="Settings_DataDirectory" xml:space="preserve">
+    <value>Каталог данных</value>
+  </data>
+  <data name="Settings_DataDirectoryNote" xml:space="preserve">
+    <value>Смена каталога копирует данные; существующий каталог назначения никогда не перезаписывается.</value>
+  </data>
+  <data name="Settings_SystemTray" xml:space="preserve">
+    <value>Системный трей</value>
+  </data>
+  <data name="Settings_MinimizeToTray" xml:space="preserve">
+    <value>Сворачивать в трей</value>
+  </data>
+  <data name="Settings_CloseToTray" xml:space="preserve">
+    <value>Закрывать в трей</value>
+  </data>
+  <data name="Settings_StartMinimized" xml:space="preserve">
+    <value>Запускать свёрнутым</value>
+  </data>
+  <data name="Settings_StartWithWindows" xml:space="preserve">
+    <value>Запускать вместе с Windows</value>
+  </data>
+  <data name="Settings_SingBoxPath" xml:space="preserve">
+    <value>Исполняемый файл sing-box (пусто = автоопределение)</value>
+  </data>
+  <data name="Settings_DetectVersion" xml:space="preserve">
+    <value>Определить версию</value>
+  </data>
+  <data name="Settings_ProxyType" xml:space="preserve">
+    <value>Тип</value>
+  </data>
+  <data name="Settings_LoopbackAddress" xml:space="preserve">
+    <value>Адрес loopback</value>
+  </data>
+  <data name="Settings_StartingPort" xml:space="preserve">
+    <value>Начальный порт</value>
+  </data>
+  <data name="Settings_ProxyNote" xml:space="preserve">
+    <value>Каждый прокси-профиль получает отдельный loopback-порт. TUN также даёт локальный прокси; системный прокси Windows не изменяется.</value>
+  </data>
+  <data name="Settings_TunDefault" xml:space="preserve">
+    <value>Использовать TUN по умолчанию</value>
+  </data>
+  <data name="Settings_InterfaceName" xml:space="preserve">
+    <value>Имя интерфейса</value>
+  </data>
+  <data name="Settings_TunAddresses" xml:space="preserve">
+    <value>Адреса туннеля (CIDR, через запятую)</value>
+  </data>
+  <data name="Settings_Mtu" xml:space="preserve">
+    <value>MTU</value>
+  </data>
+  <data name="Settings_StrictRoute" xml:space="preserve">
+    <value>Строгая маршрутизация</value>
+  </data>
+  <data name="Settings_TunDns" xml:space="preserve">
+    <value>DNS через выход по умолчанию (IP)</value>
+  </data>
+  <data name="Settings_BootstrapDns" xml:space="preserve">
+    <value>Прямой bootstrap DNS (IP; для разрешения имён конечных точек)</value>
+  </data>
+  <data name="Settings_TunNote" xml:space="preserve">
+    <value>TUN изменяет маршруты и DNS Windows; запускайте TunnelTree от имени администратора. Одновременно может работать только один TUN-профиль; сначала остановите прокси-профили. Auto route всегда включён. Прямой bootstrap DNS не идёт через VPN. После остановки проверьте маршруты.</value>
+  </data>
+  <data name="Settings_EnableLog" xml:space="preserve">
+    <value>Включить журнал sing-box</value>
+  </data>
+  <data name="Settings_LogLevel" xml:space="preserve">
+    <value>Уровень</value>
+  </data>
+  <data name="Settings_LogTimestamp" xml:space="preserve">
+    <value>Включать метку времени sing-box</value>
+  </data>
+  <data name="Settings_LogNote" xml:space="preserve">
+    <value>Журналы отображаются в главном окне отдельно для каждого профиля. Перед подключением выберите debug или trace.</value>
+  </data>
+  <data name="Theme_System" xml:space="preserve">
+    <value>Системная</value>
+  </data>
+  <data name="Theme_Light" xml:space="preserve">
+    <value>Светлая</value>
+  </data>
+  <data name="Theme_Dark" xml:space="preserve">
+    <value>Тёмная</value>
+  </data>
+  <data name="Hint_Settings_Theme" xml:space="preserve">
+    <value>Выберите светлую, тёмную или системную тему.</value>
+  </data>
+  <data name="Hint_Settings_DataDirectory" xml:space="preserve">
+    <value>Расположение портативного каталога и данных профилей; существующие каталоги назначения не перезаписываются.</value>
+  </data>
+  <data name="Hint_Settings_BrowseData" xml:space="preserve">
+    <value>Выберите каталог для данных TunnelTree.</value>
+  </data>
+  <data name="Hint_Settings_MinimizeToTray" xml:space="preserve">
+    <value>Скрывать главное окно в области уведомлений при сворачивании. Сеансы sing-box продолжают работать.</value>
+  </data>
+  <data name="Hint_Settings_CloseToTray" xml:space="preserve">
+    <value>Оставлять TunnelTree в области уведомлений при закрытии главного окна. Для остановки собственных сеансов используйте «Выход».</value>
+  </data>
+  <data name="Hint_Settings_StartMinimized" xml:space="preserve">
+    <value>Запускать TunnelTree без показа главного окна. Профили автоматически не стартуют.</value>
+  </data>
+  <data name="Hint_Settings_StartWithWindows" xml:space="preserve">
+    <value>Зарегистрировать текущий исполняемый файл для вошедшего пользователя. Права администратора не нужны. VPN-профили автоматически не стартуют.</value>
+  </data>
+  <data name="Hint_Settings_SingBoxPath" xml:space="preserve">
+    <value>Путь к исполняемому файлу sing-box; оставьте пустым для автоопределения.</value>
+  </data>
+  <data name="Hint_Settings_BrowseEngine" xml:space="preserve">
+    <value>Выберите исполняемый файл sing-box.</value>
+  </data>
+  <data name="Hint_Settings_DetectVersion" xml:space="preserve">
+    <value>Выполнить sing-box version без запуска туннеля.</value>
+  </data>
+  <data name="Hint_Settings_ProxyType" xml:space="preserve">
+    <value>Mixed поддерживает SOCKS и HTTP на одном локальном слушателе.</value>
+  </data>
+  <data name="Hint_Settings_Loopback" xml:space="preserve">
+    <value>Только loopback: 127.0.0.1 или ::1.</value>
+  </data>
+  <data name="Hint_Settings_Port" xml:space="preserve">
+    <value>Первый кандидат порта. Каждый одновременный прокси-профиль получает свой свободный порт.</value>
+  </data>
+  <data name="Hint_Settings_TunDefault" xml:space="preserve">
+    <value>Выбрать TUN режимом подключения по умолчанию при запуске.</value>
+  </data>
+  <data name="Hint_Settings_InterfaceName" xml:space="preserve">
+    <value>Имя виртуального сетевого интерфейса.</value>
+  </data>
+  <data name="Hint_Settings_TunAddresses" xml:space="preserve">
+    <value>Адреса интерфейса IPv4 и/или IPv6 с префиксами CIDR, через запятую.</value>
+  </data>
+  <data name="Hint_Settings_Mtu" xml:space="preserve">
+    <value>Максимальный размер пакета виртуального интерфейса TUN, в байтах.</value>
+  </data>
+  <data name="Hint_Settings_StrictRoute" xml:space="preserve">
+    <value>Включить строгую маршрутизацию в sing-box. Проверьте маршрутизацию и DNS в конфигурации системы.</value>
+  </data>
+  <data name="Hint_Settings_TunDns" xml:space="preserve">
+    <value>IP DNS-резолвера через выход по умолчанию или напрямую, если выход — «Напрямую».</value>
+  </data>
+  <data name="Hint_Settings_BootstrapDns" xml:space="preserve">
+    <value>Прямой резолвер имён конечных точек VPN до установки туннеля.</value>
+  </data>
+  <data name="Hint_Settings_EnableLog" xml:space="preserve">
+    <value>Собирать вывод журнала sing-box для каждого профиля.</value>
+  </data>
+  <data name="Hint_Settings_LogLevel" xml:space="preserve">
+    <value>Выберите подробность; debug и trace дают больше сообщений.</value>
+  </data>
+  <data name="Hint_Settings_LogTimestamp" xml:space="preserve">
+    <value>Включать метки времени в сообщения журнала ядра.</value>
+  </data>
+  <data name="Hint_Settings_Preview" xml:space="preserve">
+    <value>Предпросмотр базовой конфигурации без узлов профиля.</value>
+  </data>
+  <data name="Hint_Settings_Ok" xml:space="preserve">
+    <value>Проверить и сохранить настройки.</value>
+  </data>
+  <data name="Hint_Settings_Cancel" xml:space="preserve">
+    <value>Отменить несохранённые изменения.</value>
+  </data>
+  <data name="Dialog_SelectSingBox" xml:space="preserve">
+    <value>Выберите sing-box.exe</value>
+  </data>
+  <data name="Dialog_SelectDataDirectory" xml:space="preserve">
+    <value>Выберите каталог данных</value>
+  </data>
+  <data name="FileType_Executable" xml:space="preserve">
+    <value>Исполняемый файл</value>
+  </data>
+  <data name="Tray_OpenApplication" xml:space="preserve">
+    <value>Открыть TunnelTree</value>
+  </data>
+  <data name="Tray_Profiles" xml:space="preserve">
+    <value>Профили</value>
+  </data>
+  <data name="Tray_StopAll" xml:space="preserve">
+    <value>Остановить все профили</value>
+  </data>
+  <data name="Tray_Connections" xml:space="preserve">
+    <value>Активные соединения</value>
+  </data>
+  <data name="Tray_Logs" xml:space="preserve">
+    <value>Журналы</value>
+  </data>
+  <data name="Tray_Diagnostics" xml:space="preserve">
+    <value>Диагностика</value>
+  </data>
+  <data name="Tray_Settings" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>Выход из приложения</value>
+  </data>
+  <data name="Tray_NoProfiles" xml:space="preserve">
+    <value>Нет профилей</value>
+  </data>
+  <data name="Tray_StartingOrStopping" xml:space="preserve">
+    <value>Запуск или остановка</value>
+  </data>
+  <data name="Tray_NoActiveProfiles" xml:space="preserve">
+    <value>Нет активных профилей</value>
+  </data>
+  <data name="Tray_SpeedStale" xml:space="preserve">
+    <value>Скорость устарела</value>
+  </data>
+  <data name="Tray_SpeedEmpty" xml:space="preserve">
+    <value>Скорость —</value>
+  </data>
+  <data name="Tray_Total" xml:space="preserve">
+    <value>Всего ↑ {0} ↓ {1}</value>
+  </data>
+  <data name="Editor_Title" xml:space="preserve">
+    <value>Редактор подключений</value>
+  </data>
+  <data name="Editor_ConnectionName" xml:space="preserve">
+    <value>Имя подключения</value>
+  </data>
+  <data name="Editor_FindParameter" xml:space="preserve">
+    <value>Найти параметр</value>
+  </data>
+  <data name="Editor_Universal" xml:space="preserve">
+    <value>Универсальная (схема)</value>
+  </data>
+  <data name="Editor_Json" xml:space="preserve">
+    <value>JSON</value>
+  </data>
+  <data name="Editor_JsonNote" xml:space="preserve">
+    <value>Редактируемый JSON настроек. Содержит настоящие учётные данные; не передавайте его. tag/detour создаются автоматически.</value>
+  </data>
+  <data name="Hint_Editor_Name" xml:space="preserve">
+    <value>Отображаемое имя этого переиспользуемого подключения каталога.</value>
+  </data>
+  <data name="Hint_Editor_Section" xml:space="preserve">
+    <value>Выберите endpoints или outbounds sing-box.</value>
+  </data>
+  <data name="Hint_Editor_Protocol" xml:space="preserve">
+    <value>Выберите протокол, доступный в выбранной схеме.</value>
+  </data>
+  <data name="Hint_Editor_Filter" xml:space="preserve">
+    <value>Фильтровать поля схемы по названию или JSON-ключу.</value>
+  </data>
+  <data name="Hint_Editor_Json" xml:space="preserve">
+    <value>Редактировать канонический JSON подключения; корректные правки переносятся между вкладками редактора.</value>
+  </data>
+  <data name="Hint_Editor_Ok" xml:space="preserve">
+    <value>Проверить текущий черновик и сохранить подключение.</value>
+  </data>
+  <data name="Hint_Editor_Cancel" xml:space="preserve">
+    <value>Отменить все несохранённые правки.</value>
+  </data>
+  <data name="Wg_LoadFile" xml:space="preserve">
+    <value>Из файла…</value>
+  </data>
+  <data name="Wg_PasteText" xml:space="preserve">
+    <value>Вставить текст</value>
+  </data>
+  <data name="Wg_CopyIni" xml:space="preserve">
+    <value>Копировать INI</value>
+  </data>
+  <data name="Wg_Parameters" xml:space="preserve">
+    <value>Параметры</value>
+  </data>
+  <data name="Wg_AddPeer" xml:space="preserve">
+    <value>Добавить Peer</value>
+  </data>
+  <data name="Wg_DnsNote" xml:space="preserve">
+    <value>DNS из INI не применяется к endpoint sing-box. Настраивается отдельно.</value>
+  </data>
+  <data name="Wg_CidrPlaceholder" xml:space="preserve">
+    <value>IP/CIDR через запятую</value>
+  </data>
+  <data name="Wg_WarningPrefix" xml:space="preserve">
+    <value>Предупреждение: </value>
+  </data>
+  <data name="Wg_IniTooLarge" xml:space="preserve">
+    <value>INI больше 1 МБ.</value>
+  </data>
+  <data name="Wg_OpenConfig" xml:space="preserve">
+    <value>Открыть конфигурацию WireGuard</value>
+  </data>
+  <data name="Wg_IniCopied" xml:space="preserve">
+    <value>INI скопирован. Буфер обмена содержит приватный ключ.</value>
+  </data>
+  <data name="Wg_FileClipboardFailed" xml:space="preserve">
+    <value>Не удалось выполнить операцию с файлом или буфером обмена.</value>
+  </data>
+  <data name="Hint_Wg_LoadFile" xml:space="preserve">
+    <value>Загрузить конфигурацию WireGuard из файла.</value>
+  </data>
+  <data name="Hint_Wg_Paste" xml:space="preserve">
+    <value>Вставить весь INI из буфера обмена.</value>
+  </data>
+  <data name="Hint_Wg_Copy" xml:space="preserve">
+    <value>Скопировать INI вместе с приватным ключом. Не передавайте его третьим лицам.</value>
+  </data>
+  <data name="Hint_Wg_IniSecret" xml:space="preserve">
+    <value>Текст INI содержит секретные ключи.</value>
+  </data>
+  <data name="Hint_Wg_RemovePeer" xml:space="preserve">
+    <value>Удалить этот Peer из черновика.</value>
+  </data>
+  <data name="Hint_Wg_AddPeer" xml:space="preserve">
+    <value>Добавить ещё один удалённый Peer.</value>
+  </data>
+  <data name="Hint_Wg_PrivateKey" xml:space="preserve">
+    <value>Приватный ключ интерфейса. Храните в секрете.</value>
+  </data>
+  <data name="Hint_Wg_PublicKey" xml:space="preserve">
+    <value>Открытый ключ удалённого Peer.</value>
+  </data>
+  <data name="Hint_Wg_PresharedKey" xml:space="preserve">
+    <value>Необязательный общий секрет Peer.</value>
+  </data>
+  <data name="Hint_Wg_Address" xml:space="preserve">
+    <value>Локальные IP-адреса туннеля с префиксом CIDR.</value>
+  </data>
+  <data name="Hint_Wg_AllowedIPs" xml:space="preserve">
+    <value>IP-сети, допустимые для этого Peer.</value>
+  </data>
+  <data name="Hint_Wg_Endpoint" xml:space="preserve">
+    <value>Адрес и UDP-порт удалённого Peer.</value>
+  </data>
+  <data name="Hint_Wg_Keepalive" xml:space="preserve">
+    <value>Интервал keepalive в секундах; 0 отключает.</value>
+  </data>
+  <data name="Hint_Wg_Dns" xml:space="preserve">
+    <value>DNS из INI не применяется автоматически к endpoint.</value>
+  </data>
+  <data name="Hint_Wg_Mtu" xml:space="preserve">
+    <value>Максимальный размер пакета в байтах.</value>
+  </data>
+  <data name="Schema_Required" xml:space="preserve">
+    <value>Обязательное свойство</value>
+  </data>
+  <data name="Schema_Include" xml:space="preserve">
+    <value>Включить свойство в JSON</value>
+  </data>
+  <data name="Schema_JsonTip" xml:space="preserve">
+    <value>JSON: массив, объект или один из допустимых вариантов; только тестовые данные.</value>
+  </data>
+  <data name="Schema_NumberTip" xml:space="preserve">
+    <value>Число в формате JSON (десятичный разделитель — точка).</value>
+  </data>
+  <data name="Schema_RequiredMissing" xml:space="preserve">
+    <value>{0}: обязательное поле не задано.</value>
+  </data>
+  <data name="Inspector_Title" xml:space="preserve">
+    <value>TunnelTree — инспектор схемы</value>
+  </data>
+  <data name="Inspector_Heading" xml:space="preserve">
+    <value>Инспектор свойств JSON Schema</value>
+  </data>
+  <data name="Inspector_Subtitle" xml:space="preserve">
+    <value>Встроенная схема sing-box 1.15.0-beta.4 · эксперимент без запуска VPN</value>
+  </data>
+  <data name="Inspector_Section" xml:space="preserve">
+    <value>Раздел</value>
+  </data>
+  <data name="Inspector_Protocol" xml:space="preserve">
+    <value>Протокол</value>
+  </data>
+  <data name="Inspector_PropertyLanguage" xml:space="preserve">
+    <value>Язык свойств</value>
+  </data>
+  <data name="Inspector_Search" xml:space="preserve">
+    <value>Поиск по названию или ключу</value>
+  </data>
+  <data name="Inspector_Reset" xml:space="preserve">
+    <value>Сбросить</value>
+  </data>
+  <data name="Inspector_Properties" xml:space="preserve">
+    <value>Свойства</value>
+  </data>
+  <data name="Inspector_IncludeHint" xml:space="preserve">
+    <value>Галочка слева включает поле в JSON. * — обязательность по схеме.</value>
+  </data>
+  <data name="Inspector_JsonFragment" xml:space="preserve">
+    <value>Фрагмент JSON</value>
+  </data>
+  <data name="Inspector_PreviewNote" xml:space="preserve">
+    <value>Предпросмотр, не готовая конфигурация. Известные секреты скрыты.</value>
+  </data>
+  <data name="Inspector_SyntheticNote" xml:space="preserve">
+    <value>Только синтетические данные! Сложные поля редактируются как JSON; внутри них секреты при вводе могут быть видны.</value>
+  </data>
+  <data name="Inspector_LoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить инспектор: {0}</value>
+  </data>
+  <data name="Inspector_PreviewOk" xml:space="preserve">
+    <value>Полей в предпросмотре: {0}. Проверена только базовая структура значений, не полный конфиг.</value>
+  </data>
+  <data name="Inspector_PreviewErrors" xml:space="preserve">
+    <value>Ошибок ввода: {0}. Некорректные поля не показаны. {1}</value>
+  </data>
+  <data name="Inspector_Endpoints" xml:space="preserve">
+    <value>VPN endpoints</value>
+  </data>
+  <data name="Inspector_Inbounds" xml:space="preserve">
+    <value>Inbounds</value>
+  </data>
+  <data name="Inspector_Outbounds" xml:space="preserve">
+    <value>Outbounds</value>
+  </data>
+  <data name="Hint_Inspector_Section" xml:space="preserve">
+    <value>Раздел исходной JSON Schema sing-box.</value>
+  </data>
+  <data name="Hint_Inspector_Protocol" xml:space="preserve">
+    <value>Вариант протокола выбранного раздела.</value>
+  </data>
+  <data name="Hint_Inspector_Language" xml:space="preserve">
+    <value>Язык названий и описаний свойств.</value>
+  </data>
+  <data name="Hint_Inspector_Search" xml:space="preserve">
+    <value>Фильтрация по названию или JSON-ключу.</value>
+  </data>
+  <data name="Hint_Inspector_Reset" xml:space="preserve">
+    <value>Вернуть свойства к исходным значениям.</value>
+  </data>
+  <data name="Routing_Title" xml:space="preserve">
+    <value>Маршрутизация — {0}</value>
+  </data>
+  <data name="Routing_Explicit" xml:space="preserve">
+    <value>Явная маршрутизация (несколько ветвей / правил)</value>
+  </data>
+  <data name="Routing_Help" xml:space="preserve">
+    <value>Меньший приоритет проверяется первым. Перетащите ↕ или используйте стрелки; ручные числа сортируются при сохранении. Правило совпадает с любым из своих значений. «…» открывает текстовое редактирование правила, включая префиксы. «Текст» переключает группу между списком и смешанной или расширенной текстовой формой. «+ List» добавляет правила из текста. Общий DNS TUN следует выходу по умолчанию.</value>
+  </data>
+  <data name="Routing_EverythingElse" xml:space="preserve">
+    <value>Остальной трафик →</value>
+  </data>
+  <data name="Routing_AddGroup" xml:space="preserve">
+    <value>+ Группа</value>
+  </data>
+  <data name="Routing_AddGroupFromText" xml:space="preserve">
+    <value>+ Группа из текста</value>
+  </data>
+  <data name="Routing_SortPriority" xml:space="preserve">
+    <value>Сортировать по приоритету</value>
+  </data>
+  <data name="Routing_AddRuleForNode" xml:space="preserve">
+    <value>+ Правило для выбранного узла</value>
+  </data>
+  <data name="Routing_AddRule" xml:space="preserve">
+    <value>+ Правило</value>
+  </data>
+  <data name="Routing_AddList" xml:space="preserve">
+    <value>+ Список</value>
+  </data>
+  <data name="Routing_Text" xml:space="preserve">
+    <value>Текст</value>
+  </data>
+  <data name="Routing_Visual" xml:space="preserve">
+    <value>Список</value>
+  </data>
+  <data name="Routing_ApplyText" xml:space="preserve">
+    <value>Применить текст</value>
+  </data>
+  <data name="Routing_CancelText" xml:space="preserve">
+    <value>Отменить текст</value>
+  </data>
+  <data name="Routing_EditValues" xml:space="preserve">
+    <value>…</value>
+  </data>
+  <data name="Routing_RemoveRule" xml:space="preserve">
+    <value>×</value>
+  </data>
+  <data name="Routing_DirectNoVpn" xml:space="preserve">
+    <value>Напрямую (без VPN)</value>
+  </data>
+  <data name="Routing_MissingConnection" xml:space="preserve">
+    <value>(подключение отсутствует)</value>
+  </data>
+  <data name="Routing_NewGroup" xml:space="preserve">
+    <value>Новая группа</value>
+  </data>
+  <data name="Routing_Values" xml:space="preserve">
+    <value>Значения</value>
+  </data>
+  <data name="Routing_ValuesCount" xml:space="preserve">
+    <value>Значений: {0}</value>
+  </data>
+  <data name="Routing_NoValues" xml:space="preserve">
+    <value>Значений пока нет. Откройте «…», чтобы добавить по одному значению на строку.</value>
+  </data>
+  <data name="Routing_DefaultExit" xml:space="preserve">
+    <value>Выход по умолчанию →</value>
+  </data>
+  <data name="Routing_TextHelp" xml:space="preserve">
+    <value>Простой список: одно значение с префиксом на строку; новые правила используют выход по умолчанию. Расширенная форма сохраняет тип, приоритет, включение и выход каждого правила. «Применить» преобразует текст; «Отмена» восстанавливает прежние правила.</value>
+  </data>
+  <data name="Routing_KindIp" xml:space="preserve">
+    <value>IP / CIDR</value>
+  </data>
+  <data name="Routing_KindDomain" xml:space="preserve">
+    <value>Домен (точный)</value>
+  </data>
+  <data name="Routing_KindSuffix" xml:space="preserve">
+    <value>Суффикс домена</value>
+  </data>
+  <data name="Routing_KindProcess" xml:space="preserve">
+    <value>Имя процесса</value>
+  </data>
+  <data name="Routing_KindPath" xml:space="preserve">
+    <value>Путь к программе</value>
+  </data>
+  <data name="Hint_Routing_Explicit" xml:space="preserve">
+    <value>Включить явные маршруты и выход по умолчанию для нескольких ветвей.</value>
+  </data>
+  <data name="Hint_Routing_Final" xml:space="preserve">
+    <value>Выход по умолчанию для трафика, не совпавшего ни с одним включённым правилом; также используется общим DNS TUN.</value>
+  </data>
+  <data name="Hint_Routing_AddGroup" xml:space="preserve">
+    <value>Создать группу упорядоченных правил маршрутизации.</value>
+  </data>
+  <data name="Hint_Routing_AddGroupFromText" xml:space="preserve">
+    <value>Создать группу и редактировать её правила как смешанный или расширенный текстовый список.</value>
+  </data>
+  <data name="Hint_Routing_Sort" xml:space="preserve">
+    <value>Переупорядочить группы и правила по числовым приоритетам.</value>
+  </data>
+  <data name="Hint_Routing_AddRuleForNode" xml:space="preserve">
+    <value>Создать группу и правило с выходом на выбранный узел дерева.</value>
+  </data>
+  <data name="Hint_Routing_AddRule" xml:space="preserve">
+    <value>Добавить правило в эту группу текстом.</value>
+  </data>
+  <data name="Hint_Routing_AddList" xml:space="preserve">
+    <value>Добавить правила из смешанного списка, включая префиксы Throne: domainSuffix:, processName: и processPath:.</value>
+  </data>
+  <data name="Hint_Routing_Text" xml:space="preserve">
+    <value>Редактировать правила этой группы как текст.</value>
+  </data>
+  <data name="Hint_Routing_Visual" xml:space="preserve">
+    <value>Показать правила этой группы строками.</value>
+  </data>
+  <data name="Hint_Routing_ApplyText" xml:space="preserve">
+    <value>Преобразовать текст группы в правила. Неверный текст группу не меняет.</value>
+  </data>
+  <data name="Hint_Routing_CancelText" xml:space="preserve">
+    <value>Отменить текущий текст группы и восстановить прежние правила.</value>
+  </data>
+  <data name="Hint_Routing_EditValues" xml:space="preserve">
+    <value>Редактировать это правило как текст, с необязательными префиксами.</value>
+  </data>
+  <data name="Hint_Routing_MoveUp" xml:space="preserve">
+    <value>Переместить вверх и перенумеровать этот список.</value>
+  </data>
+  <data name="Hint_Routing_MoveDown" xml:space="preserve">
+    <value>Переместить вниз и перенумеровать этот список.</value>
+  </data>
+  <data name="Hint_Routing_AlreadyFirst" xml:space="preserve">
+    <value>Уже первый.</value>
+  </data>
+  <data name="Hint_Routing_AlreadyLast" xml:space="preserve">
+    <value>Уже последний.</value>
+  </data>
+  <data name="Hint_Routing_RemoveGroup" xml:space="preserve">
+    <value>Удалить эту группу и все её правила из черновика.</value>
+  </data>
+  <data name="Hint_Routing_RemoveRule" xml:space="preserve">
+    <value>Удалить это правило из черновика.</value>
+  </data>
+  <data name="Hint_Routing_Save" xml:space="preserve">
+    <value>Проверить и сохранить черновик маршрутизации.</value>
+  </data>
+  <data name="Hint_Routing_Cancel" xml:space="preserve">
+    <value>Отменить черновик маршрутизации.</value>
+  </data>
+  <data name="Hint_Routing_CopyGroup" xml:space="preserve">
+    <value>Копировать текущий текст группы.</value>
+  </data>
+  <data name="Hint_Routing_PasteGroup" xml:space="preserve">
+    <value>Заменить текст группы содержимым буфера обмена.</value>
+  </data>
+  <data name="Hint_Routing_Priority" xml:space="preserve">
+    <value>Приоритет: меньшее число проверяется первым</value>
+  </data>
+  <data name="Hint_Routing_Target" xml:space="preserve">
+    <value>Выберите выходной узел или прямое соединение для этого правила.</value>
+  </data>
+  <data name="Hint_Routing_Kind" xml:space="preserve">
+    <value>Сопоставлять адрес назначения, домен, имя процесса или путь к программе.</value>
+  </data>
+  <data name="Hint_Routing_GroupText" xml:space="preserve">
+    <value>Редактировать всю группу. Простые строки с префиксом или расширенные блоки, начинающиеся с # kind=...</value>
+  </data>
+  <data name="Hint_Routing_Drag" xml:space="preserve">
+    <value>Перетащить на другую строку</value>
+  </data>
+  <data name="Routing_ListTitle" xml:space="preserve">
+    <value>Добавить список</value>
+  </data>
+  <data name="Routing_ListHelp" xml:space="preserve">
+    <value>Вставьте смешанный список, по одной записи на строку. Совместимо с Throne: domain:, suffix:/domainSuffix:, ip:/ipCidr:, process:/processName:, path:/processPath:. IPv4/IPv6 без маски получают /32 или /128. Простой список использует выбранный выход. Расширенные блоки с kind, priority, enabled и target сохраняют эти поля. Существующие правила не меняются.</value>
+  </data>
+  <data name="Routing_ExitArrow" xml:space="preserve">
+    <value>Выход →</value>
+  </data>
+  <data name="Hint_Routing_ListTarget" xml:space="preserve">
+    <value>Общий выходной узел или «Напрямую» для каждого правила из этого списка.</value>
+  </data>
+  <data name="Hint_Routing_ListText" xml:space="preserve">
+    <value>Одно значение с префиксом на строку или расширенный формат kind/priority/enabled/target. Принимаются псевдонимы Throne: domainSuffix:, ipCidr:, processName: и processPath:. Существующие правила группы не меняются.</value>
+  </data>
+  <data name="Hint_Routing_ListCopy" xml:space="preserve">
+    <value>Копировать текущий список.</value>
+  </data>
+  <data name="Hint_Routing_ListPaste" xml:space="preserve">
+    <value>Заменить содержимое редактора текстом из буфера обмена.</value>
+  </data>
+  <data name="Hint_Routing_ListOk" xml:space="preserve">
+    <value>Проверить список и добавить новые правила.</value>
+  </data>
+  <data name="Hint_Routing_ListCancel" xml:space="preserve">
+    <value>Не добавлять правила из этого списка.</value>
+  </data>
+  <data name="Routing_RuleTextTitle" xml:space="preserve">
+    <value>Текст правила</value>
+  </data>
+  <data name="Routing_RuleTextHelp" xml:space="preserve">
+    <value>Редактируйте это правило текстом. Используйте обычные значения выбранного типа или префиксы domain:, suffix:, ip:, process:/processName: и path:/processPath:. Смешанные типы относятся к текстовому редактору группы. Приоритет, выход и «Включено» остаются в строке правила.</value>
+  </data>
+  <data name="Routing_TypeArrow" xml:space="preserve">
+    <value>Тип →</value>
+  </data>
+  <data name="Hint_Routing_KindSelect" xml:space="preserve">
+    <value>Тип правила. Префикс вроде domain: или processName: выбирает тип автоматически.</value>
+  </data>
+  <data name="Hint_Routing_RuleText" xml:space="preserve">
+    <value>Одно значение на строку. Обычные значения используют выбранный тип. Строки с префиксом, включая псевдонимы Throne, определяют тип автоматически.</value>
+  </data>
+  <data name="Hint_Routing_ValuesCopy" xml:space="preserve">
+    <value>Копировать текущие значения, по одному на строку.</value>
+  </data>
+  <data name="Hint_Routing_ValuesPaste" xml:space="preserve">
+    <value>Добавить текст из буфера обмена и разбить его по одному значению на строку.</value>
+  </data>
+  <data name="Hint_Routing_ValuesOk" xml:space="preserve">
+    <value>Проверить и сохранить текст этого правила.</value>
+  </data>
+  <data name="Hint_Routing_ValuesCancel" xml:space="preserve">
+    <value>Отменить изменения текста этого правила.</value>
+  </data>
+  <data name="Diag_Title" xml:space="preserve">
+    <value>Диагностика sing-box</value>
+  </data>
+  <data name="Diag_AutoRefresh" xml:space="preserve">
+    <value>Автообновление</value>
+  </data>
+  <data name="Diag_CopyTab" xml:space="preserve">
+    <value>Копировать вкладку</value>
+  </data>
+  <data name="Diag_Overview" xml:space="preserve">
+    <value>Обзор</value>
+  </data>
+  <data name="Diag_Traffic" xml:space="preserve">
+    <value>Трафик</value>
+  </data>
+  <data name="Diag_Connections" xml:space="preserve">
+    <value>Активные соединения</value>
+  </data>
+  <data name="Diag_Outbounds" xml:space="preserve">
+    <value>Выходы / правила</value>
+  </data>
+  <data name="Diag_RuntimeJson" xml:space="preserve">
+    <value>Рабочий JSON</value>
+  </data>
+  <data name="Diag_Check" xml:space="preserve">
+    <value>Проверка</value>
+  </data>
+  <data name="Diag_Log" xml:space="preserve">
+    <value>Журнал</value>
+  </data>
+  <data name="Diag_Network" xml:space="preserve">
+    <value>Сеть</value>
+  </data>
+  <data name="Diag_ReadNetwork" xml:space="preserve">
+    <value>Прочитать интерфейсы и таблицу маршрутизации</value>
+  </data>
+  <data name="Diag_Footer" xml:space="preserve">
+    <value>Диагностика только для чтения. Записи соединений могут содержать частные адреса и домены. Проверьте перед отправкой.</value>
+  </data>
+  <data name="Diag_Reading" xml:space="preserve">
+    <value>Чтение диагностики профиля…</value>
+  </data>
+  <data name="Diag_NoProfile" xml:space="preserve">
+    <value>Профиль не выбран.</value>
+  </data>
+  <data name="Diag_ApiAvailable" xml:space="preserve">
+    <value>доступен</value>
+  </data>
+  <data name="Diag_ApiNotQueried" xml:space="preserve">
+    <value>на этой вкладке не запрашивался</value>
+  </data>
+  <data name="Diag_ApiUnavailable" xml:space="preserve">
+    <value>недоступен</value>
+  </data>
+  <data name="Diag_ApiNotRunning" xml:space="preserve">
+    <value>не запущен</value>
+  </data>
+  <data name="Diag_ApiAuthenticated" xml:space="preserve">
+    <value>127.0.0.1:{0} (с аутентификацией)</value>
+  </data>
+  <data name="Diag_RunningNote" xml:space="preserve">
+    <value>Работающий процесс / доступный API не означают установленное VPN-соединение.</value>
+  </data>
+  <data name="Diag_RefreshFailed" xml:space="preserve">
+    <value>Не удалось обновить диагностику: {0}</value>
+  </data>
+  <data name="Diag_ApiOnlyRunning" xml:space="preserve">
+    <value>Данные API доступны только для запущенного сеанса.</value>
+  </data>
+  <data name="Diag_ReadingApi" xml:space="preserve">
+    <value>Чтение выбранных конечных точек API…</value>
+  </data>
+  <data name="Diag_NotSampled" xml:space="preserve">
+    <value>ещё не запрошено</value>
+  </data>
+  <data name="Diag_RefreshToRead" xml:space="preserve">
+    <value>Обновите, чтобы прочитать эту конечную точку.</value>
+  </data>
+  <data name="Diag_StartPreflight" xml:space="preserve">
+    <value>Предварительная проверка запуска:</value>
+  </data>
+  <data name="Diag_ManualCheck" xml:space="preserve">
+    <value>Ручная проверка:</value>
+  </data>
+  <data name="Diag_PreviewLimited" xml:space="preserve">
+    <value>[Предпросмотр ограничен. Используйте «Копировать вкладку» для полного ответа.]</value>
+  </data>
+  <data name="Diag_Copied" xml:space="preserve">
+    <value>Скопировано. Перед отправкой проверьте диагностические адреса и домены.</value>
+  </data>
+  <data name="Diag_CopyFailed" xml:space="preserve">
+    <value>Не удалось скопировать диагностику.</value>
+  </data>
+  <data name="Diag_ReadingNetwork" xml:space="preserve">
+    <value>Чтение интерфейсов и маршрутов…</value>
+  </data>
+  <data name="Diag_NetworkFailed" xml:space="preserve">
+    <value>Сетевая диагностика не удалась: {0}</value>
+  </data>
+  <data name="Diag_NetworkInterfaces" xml:space="preserve">
+    <value>Сетевые интерфейсы</value>
+  </data>
+  <data name="Diag_DetailsUnavailable" xml:space="preserve">
+    <value>  Сведения недоступны.</value>
+  </data>
+  <data name="Diag_RoutePrint" xml:space="preserve">
+    <value>Таблица маршрутизации Windows (route print)</value>
+  </data>
+  <data name="Diag_RouteFailed" xml:space="preserve">
+    <value>route.exe не запустился.</value>
+  </data>
+  <data name="Diag_RouteTimeout" xml:space="preserve">
+    <value>Истекло время ожидания route.exe.</value>
+  </data>
+  <data name="Diag_Snapshot" xml:space="preserve">
+    <value>Снимок: {0}</value>
+  </data>
+  <data name="Diag_ProfileId" xml:space="preserve">
+    <value>ID профиля: {0}</value>
+  </data>
+  <data name="Diag_Engine" xml:space="preserve">
+    <value>Движок: {0}</value>
+  </data>
+  <data name="Diag_Os" xml:space="preserve">
+    <value>ОС: {0}</value>
+  </data>
+  <data name="Diag_Admin" xml:space="preserve">
+    <value>Администратор Windows: {0}</value>
+  </data>
+  <data name="Diag_Mode" xml:space="preserve">
+    <value>Режим: {0}</value>
+  </data>
+  <data name="Diag_State" xml:space="preserve">
+    <value>Состояние: {0}</value>
+  </data>
+  <data name="Diag_Pid" xml:space="preserve">
+    <value>PID: {0}</value>
+  </data>
+  <data name="Diag_Start" xml:space="preserve">
+    <value>Запуск: {0}</value>
+  </data>
+  <data name="Diag_Uptime" xml:space="preserve">
+    <value>Время работы: {0}</value>
+  </data>
+  <data name="Diag_ExitCode" xml:space="preserve">
+    <value>Код выхода: {0}</value>
+  </data>
+  <data name="Diag_LastError" xml:space="preserve">
+    <value>Последняя ошибка: {0}</value>
+  </data>
+  <data name="Diag_LocalProxy" xml:space="preserve">
+    <value>Локальный прокси: {0}</value>
+  </data>
+  <data name="Diag_ClashApi" xml:space="preserve">
+    <value>Clash API: {0}</value>
+  </data>
+  <data name="Diag_WorkingSet" xml:space="preserve">
+    <value>Рабочий набор: {0} МиБ</value>
+  </data>
+  <data name="Diag_PrivateMemory" xml:space="preserve">
+    <value>Частная память: {0} МиБ</value>
+  </data>
+  <data name="Diag_CpuTime" xml:space="preserve">
+    <value>Время ЦП: {0}</value>
+  </data>
+  <data name="Diag_Threads" xml:space="preserve">
+    <value>Потоки: {0}</value>
+  </data>
+  <data name="Diag_Addresses" xml:space="preserve">
+    <value>  Адреса: {0}</value>
+  </data>
+  <data name="Diag_Gateways" xml:space="preserve">
+    <value>  Шлюзы: {0}</value>
+  </data>
+  <data name="Diag_Dns" xml:space="preserve">
+    <value>  DNS: {0}</value>
+  </data>
+  <data name="Diag_RxTx" xml:space="preserve">
+    <value>  RX: {0} байт; TX: {1} байт</value>
+  </data>
+  <data name="Hint_Diag_Profile" xml:space="preserve">
+    <value>Выберите профиль, чей собственный процесс sing-box проверяется.</value>
+  </data>
+  <data name="Hint_Diag_AutoRefresh" xml:space="preserve">
+    <value>Периодически обновлять выбранную вкладку. Щелчок, прокрутка или выделение данных приостанавливают обновление, чтобы сохранить выделение.</value>
+  </data>
+  <data name="Hint_Diag_Refresh" xml:space="preserve">
+    <value>Прочитать свежий диагностический снимок.</value>
+  </data>
+  <data name="Hint_Diag_CopyTab" xml:space="preserve">
+    <value>Копировать полное содержимое текущей вкладки, а не только экранный предпросмотр.</value>
+  </data>
+  <data name="Hint_Diag_Traffic" xml:space="preserve">
+    <value>Текущие данные трафика и памяти API sing-box.</value>
+  </data>
+  <data name="Hint_Diag_Connections" xml:space="preserve">
+    <value>Активные соединения, сообщённые аутентифицированным loopback API.</value>
+  </data>
+  <data name="Hint_Diag_RuntimeJson" xml:space="preserve">
+    <value>Маскированная рабочая конфигурация выбранного профиля.</value>
+  </data>
+  <data name="Hint_Diag_Network" xml:space="preserve">
+    <value>Прочитать локальные интерфейсы и таблицу маршрутизации без их изменения.</value>
+  </data>
+  <data name="Error_ListenLoopback" xml:space="preserve">
+    <value>Адрес прослушивания должен быть loopback (127.0.0.1 или ::1).</value>
+  </data>
+  <data name="Error_SelectProxyType" xml:space="preserve">
+    <value>Выберите тип прокси.</value>
+  </data>
+  <data name="Error_TunNameAddresses" xml:space="preserve">
+    <value>Нужны имя интерфейса TUN и адреса.</value>
+  </data>
+  <data name="Error_EnginePathMissing" xml:space="preserve">
+    <value>Указанный путь к ядру не существует.</value>
+  </data>
+  <data name="Error_SingBoxNotFound" xml:space="preserve">
+    <value>sing-box не найден</value>
+  </data>
+  <data name="Error_SingBoxStart" xml:space="preserve">
+    <value>Не удалось запустить sing-box.</value>
+  </data>
+  <data name="Error_VersionTimeout" xml:space="preserve">
+    <value>Истекло время определения версии.</value>
+  </data>
+  <data name="Error_CannotLoadCatalog" xml:space="preserve">
+    <value>Не удалось загрузить каталог: </value>
+  </data>
+  <data name="Error_CannotLoadSettings" xml:space="preserve">
+    <value>Не удалось загрузить настройки: </value>
+  </data>
+  <data name="Error_SettingsBlocked" xml:space="preserve">
+    <value>Конфигурация недоступна или профили ещё активны. Остановите все профили перед изменением настроек.</value>
+  </data>
+  <data name="Error_DestinationCatalog" xml:space="preserve">
+    <value>В каталоге назначения уже есть данные. Выберите пустой каталог.</value>
+  </data>
+  <data name="Error_InvalidProxyPort" xml:space="preserve">
+    <value>Недопустимый порт прокси в настройках.</value>
+  </data>
+  <data name="Error_NoLoopbackPort" xml:space="preserve">
+    <value>Нет свободного loopback-порта.</value>
+  </data>
+  <data name="Error_SelectSingBox" xml:space="preserve">
+    <value>Выберите sing-box в настройках.</value>
+  </data>
+  <data name="Error_TunAdmin" xml:space="preserve">
+    <value>Для TUN на Windows нужны права администратора. Перезапустите TunnelTree от имени администратора.</value>
+  </data>
+  <data name="Error_StopOthersForTun" xml:space="preserve">
+    <value>Остановите все остальные профили перед запуском TUN.</value>
+  </data>
+  <data name="Error_CopyConnection" xml:space="preserve">
+    <value>Не удалось скопировать сведения о соединении.</value>
+  </data>
+  <data name="Error_CopyLog" xml:space="preserve">
+    <value>Не удалось скопировать журнал.</value>
+  </data>
+  <data name="Error_CannotStartProfile" xml:space="preserve">
+    <value>Не удалось запустить этот профиль.</value>
+  </data>
+  <data name="Error_JsonObject" xml:space="preserve">
+    <value>JSON настроек должен быть объектом.</value>
+  </data>
+  <data name="Error_JsonDuplicate" xml:space="preserve">
+    <value>Повторяющееся свойство JSON.</value>
+  </data>
+  <data name="Error_InvalidJson" xml:space="preserve">
+    <value>Некорректный JSON.</value>
+  </data>
+  <data name="Error_TagDetourGenerated" xml:space="preserve">
+    <value>tag и detour создаются из дерева подключений; удалите их из настроек.</value>
+  </data>
+  <data name="Error_JsonTypeMismatch" xml:space="preserve">
+    <value>Меняйте тип селектором протокола; type в JSON должен совпадать с выбранным протоколом.</value>
+  </data>
+  <data name="Error_JsonVersionMismatch" xml:space="preserve">
+    <value>version в JSON должен совпадать с выбранным вариантом протокола.</value>
+  </data>
+  <data name="Error_RequiredField" xml:space="preserve">
+    <value>Обязательное поле: {0}</value>
+  </data>
+  <data name="Error_ExpectedString" xml:space="preserve">
+    <value>ожидалась строка.</value>
+  </data>
+  <data name="Error_SelectProtocol" xml:space="preserve">
+    <value>Выберите поддерживаемый протокол. Существующие настройки не изменены.</value>
+  </data>
+  <data name="Error_WireGuardInvalid" xml:space="preserve">
+    <value>Конфигурация WireGuard некорректна.</value>
+  </data>
+  <data name="Error_WireGuardKeys" xml:space="preserve">
+    <value>Ключи WireGuard, локальные адреса, пиры или их параметры некорректны.</value>
+  </data>
+  <data name="Error_ConnectionNameRequired" xml:space="preserve">
+    <value>Нужно имя подключения.</value>
+  </data>
+  <data name="Error_ClipboardEmpty" xml:space="preserve">
+    <value>В буфере обмена нет текста.</value>
+  </data>
+  <data name="Error_MultipleLeaves" xml:space="preserve">
+    <value>Несколько листьев требуют явной маршрутизации.</value>
+  </data>
+  <data name="Error_PastePrefixed" xml:space="preserve">
+    <value>Вставьте хотя бы одно значение с префиксом.</value>
+  </data>
+  <data name="Error_ChooseExit" xml:space="preserve">
+    <value>Выберите допустимый выход (узел или «Напрямую»).</value>
+  </data>
+  <data name="Error_PasteRule" xml:space="preserve">
+    <value>Вставьте хотя бы одно правило.</value>
+  </data>
+  <data name="Error_EnterValue" xml:space="preserve">
+    <value>Введите хотя бы одно значение.</value>
+  </data>
+  <data name="Error_PrefixTypeMismatch" xml:space="preserve">
+    <value>Тип префикса не совпадает с выбранным типом правила.</value>
+  </data>
+  <data name="Error_ChooseRuleType" xml:space="preserve">
+    <value>Выберите тип правила или используйте префикс domain:, suffix:, ip:, process: или path:.</value>
+  </data>
+  <data name="Error_UsePrefixOrType" xml:space="preserve">
+    <value>используйте префикс или сначала выберите тип правила.</value>
+  </data>
+  <data name="Error_ValueRequired" xml:space="preserve">
+    <value>нужно значение.</value>
+  </data>
+  <data name="Error_ValueTypeHeader" xml:space="preserve">
+    <value>тип значения не совпадает с заголовком правила.</value>
+  </data>
+  <data name="Error_RuleHeaderEmpty" xml:space="preserve">
+    <value>заголовок правила пуст.</value>
+  </data>
+  <data name="Error_RuleHeaderKeyValue" xml:space="preserve">
+    <value>в заголовке правила ожидалось key=value.</value>
+  </data>
+  <data name="Error_PriorityInteger" xml:space="preserve">
+    <value>priority должен быть неотрицательным целым числом.</value>
+  </data>
+  <data name="Error_EnabledBool" xml:space="preserve">
+    <value>enabled должен быть true или false.</value>
+  </data>
+  <data name="Error_RuleHeaderKind" xml:space="preserve">
+    <value>в заголовке правила требуется kind=.</value>
+  </data>
+  <data name="Error_UseKnownPrefix" xml:space="preserve">
+    <value>используйте domain:, suffix:, ip:, process: или path: (принимаются псевдонимы Throne, например processName:).</value>
+  </data>
+  <data name="Error_UnknownPrefix" xml:space="preserve">
+    <value>неизвестный префикс «{0}».</value>
+  </data>
+  <data name="Error_ValueAfterPrefix" xml:space="preserve">
+    <value>после «{0}:» нужно значение.</value>
+  </data>
+  <data name="Error_UnknownKind" xml:space="preserve">
+    <value>неизвестный kind «{0}».</value>
+  </data>
+  <data name="Error_UnknownTarget" xml:space="preserve">
+    <value>неизвестный target «{0}».</value>
+  </data>
+  <data name="Error_UnknownHeaderField" xml:space="preserve">
+    <value>неизвестное поле заголовка «{0}».</value>
+  </data>
+  <data name="Error_Line" xml:space="preserve">
+    <value>Строка {0}: {1}</value>
+  </data>
+  <data name="Error_OneTypeOnly" xml:space="preserve">
+    <value>правило может содержать только один тип. Для смешанных списков используйте текстовый редактор группы.</value>
+  </data>
+  <data name="Error_ValueBeforeHeader" xml:space="preserve">
+    <value>значение стоит до заголовка правила.</value>
+  </data>
+  <data name="Error_SchemaType" xml:space="preserve">
+    <value>Тип значения не соответствует схеме.</value>
+  </data>
+  <data name="Error_SchemaEnum" xml:space="preserve">
+    <value>Значение отсутствует в списке enum.</value>
+  </data>
+  <data name="Error_SchemaConst" xml:space="preserve">
+    <value>Значение должно совпадать с const.</value>
+  </data>
+  <data name="Error_SchemaNumberRange" xml:space="preserve">
+    <value>Число выходит за поддерживаемый диапазон редактора.</value>
+  </data>
+  <data name="Error_SchemaMinMax" xml:space="preserve">
+    <value>Число выходит за границы minimum/maximum.</value>
+  </data>
+  <data name="Error_SchemaJson" xml:space="preserve">
+    <value>Введите корректное JSON-значение.</value>
+  </data>
+  <data name="Error_TunDnsUnicast" xml:space="preserve">
+    <value>DNS TUN и bootstrap DNS должны быть unicast IP-адресами, не loopback.</value>
+  </data>
+  <data name="Error_LoopbackInbound" xml:space="preserve">
+    <value>Нужен хотя бы один loopback inbound.</value>
+  </data>
+  <data name="Error_ProxyLoopbackOnly" xml:space="preserve">
+    <value>В режиме прокси разрешены только локальные loopback inbound.</value>
+  </data>
+  <data name="Error_SystemEndpoints" xml:space="preserve">
+    <value>Системные и серверные VPN endpoint не разрешены.</value>
+  </data>
+  <data name="Error_TunManagedRouting" xml:space="preserve">
+    <value>TUN требует управляемой маршрутизации и перехвата DNS.</value>
+  </data>
+  <data name="Error_TunExplicitRoute" xml:space="preserve">
+    <value>TUN требует явной настройки маршрутов.</value>
+  </data>
+  <data name="Error_DirectDetour" xml:space="preserve">
+    <value>Прямой outbound не может иметь родительский detour.</value>
+  </data>
+  <data name="State_Starting" xml:space="preserve">
+    <value>Запуск</value>
+  </data>
+  <data name="State_Stopping" xml:space="preserve">
+    <value>Остановка</value>
+  </data>
+  <data name="State_Failed" xml:space="preserve">
+    <value>Ошибка</value>
+  </data>
+  <data name="State_Stopped" xml:space="preserve">
+    <value>Остановлено</value>
+  </data>
+  <data name="State_Running" xml:space="preserve">
+    <value>Работает</value>
+  </data>
+  <data name="Error_RuleNoValues" xml:space="preserve">
+    <value>у правила нет значений.</value>
+  </data>
+</root>

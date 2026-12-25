@@ -6,6 +6,51 @@ using System.Text.Json.Nodes;
 
 namespace TunnelTree.Core;
 
+/// <summary>Windows tray and startup preferences. Missing fields keep the documented defaults.</summary>
+public sealed class TraySettings
+{
+    public static TraySettings Default { get; } = new();
+
+    public bool MinimizeToTray { get; }
+    public bool CloseToTray { get; }
+    public bool StartMinimized { get; }
+    public bool StartWithWindows { get; }
+
+    public TraySettings(bool minimizeToTray = true, bool closeToTray = true,
+        bool startMinimized = false, bool startWithWindows = false)
+    {
+        MinimizeToTray = minimizeToTray;
+        CloseToTray = closeToTray;
+        StartMinimized = startMinimized;
+        StartWithWindows = startWithWindows;
+    }
+
+    public JsonObject WriteJson() => new()
+    {
+        ["minimizeToTray"] = MinimizeToTray,
+        ["closeToTray"] = CloseToTray,
+        ["startMinimized"] = StartMinimized,
+        ["startWithWindows"] = StartWithWindows
+    };
+
+    public static TraySettings Read(JsonNode? node)
+    {
+        if (node is null) return Default;
+        if (node is not JsonObject json) throw new ArgumentException("Tray settings must be an object.");
+        return new(
+            ReadBool(json, "minimizeToTray", true),
+            ReadBool(json, "closeToTray", true),
+            ReadBool(json, "startMinimized", false),
+            ReadBool(json, "startWithWindows", false));
+    }
+
+    private static bool ReadBool(JsonObject json, string name, bool fallback)
+    {
+        if (json[name] is null) return fallback;
+        return json[name]!.GetValue<bool>();
+    }
+}
+
 /// <summary>Application preferences only. The catalog belongs to TunnelTreeConfiguration.</summary>
 public sealed class ApplicationSettings
 {
@@ -16,30 +61,48 @@ public sealed class ApplicationSettings
     public string Theme { get; }
     public string SingBoxPath { get; }
     public SingBoxBaseSettings BaseSettings { get; }
+    public TraySettings Tray { get; }
     // Read-only migration input for old settings.json. Never written to the new format.
     public IReadOnlyList<VpnConnection> LegacyConnections { get; }
     public bool RequiresMigration { get; }
 
-    public ApplicationSettings(string storageDirectory = "data", string language = "ru-RU", string theme = "System",
+    public ApplicationSettings(string storageDirectory = "data", string language = "system", string theme = "System",
         string singBoxPath = "", SingBoxBaseSettings? baseSettings = null,
-        IReadOnlyList<VpnConnection>? legacyConnections = null, bool requiresMigration = false)
+        IReadOnlyList<VpnConnection>? legacyConnections = null, bool requiresMigration = false,
+        TraySettings? tray = null)
     {
         if (string.IsNullOrWhiteSpace(storageDirectory)) throw new ArgumentException("Data directory must not be empty.");
         StorageDirectory = storageDirectory;
-        Language = language;
+        Language = NormalizeLanguage(language);
         Theme = theme;
         SingBoxPath = singBoxPath;
         BaseSettings = baseSettings ?? new SingBoxBaseSettings(
             logging: new LoggingSettings(true, "info", true),
             localProxy: new LocalProxySettings(true));
+        Tray = tray ?? TraySettings.Default;
         LegacyConnections = legacyConnections ?? Array.Empty<VpnConnection>();
         RequiresMigration = requiresMigration;
+    }
+
+    public static string NormalizeLanguage(string? language)
+    {
+        if (string.IsNullOrWhiteSpace(language)) return "system";
+        string value = language.Trim();
+        if (value.Equals("system", StringComparison.OrdinalIgnoreCase)) return "system";
+        if (value.Equals("en", StringComparison.OrdinalIgnoreCase) ||
+            value.StartsWith("en-", StringComparison.OrdinalIgnoreCase))
+            return "en";
+        if (value.Equals("ru", StringComparison.OrdinalIgnoreCase) ||
+            value.StartsWith("ru-", StringComparison.OrdinalIgnoreCase))
+            return "ru";
+        return "system";
     }
 
     public JsonObject WriteJson() => new()
     {
         ["version"] = Version, ["storageDirectory"] = StorageDirectory, ["language"] = Language,
-        ["theme"] = Theme, ["singBoxPath"] = SingBoxPath, ["singBox"] = BaseSettings.WriteJson()
+        ["theme"] = Theme, ["singBoxPath"] = SingBoxPath, ["singBox"] = BaseSettings.WriteJson(),
+        ["tray"] = Tray.WriteJson()
     };
 
     public static ApplicationSettingsReadResult TryRead(JsonObject? json, string? sourcePath = null)
@@ -66,9 +129,9 @@ public sealed class ApplicationSettings
                 if (!result.Succeeded) return new(null, result.Errors, false);
                 legacy = result.Configuration!.Connections;
             }
-            return new(new ApplicationSettings(storage, json["language"]?.GetValue<string>() ?? "ru-RU",
+            return new(new ApplicationSettings(storage, json["language"]?.GetValue<string>() ?? "system",
                 json["theme"]?.GetValue<string>() ?? "System", json["singBoxPath"]?.GetValue<string>() ?? "",
-                baseSettings, legacy, version == 1), Array.Empty<VpnProfileValidationError>(), true);
+                baseSettings, legacy, version == 1, TraySettings.Read(json["tray"])), Array.Empty<VpnProfileValidationError>(), true);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or FormatException or OverflowException)
         { return new(null, new[] { new VpnProfileValidationError("InvalidSettings", ex.Message, sourcePath ?? "") }, false); }

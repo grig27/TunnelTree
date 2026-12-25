@@ -1,37 +1,38 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:TunnelTree.App.Controls"
+        xmlns:l="using:TunnelTree.App.Localization"
         x:Class="TunnelTree.App.Views.ConnectionEditorWindow"
-        Title="Connection editor" Width="820" Height="680" MinWidth="580" MinHeight="480"
+        Title="{Binding [Editor_Title], Source={x:Static l:Loc.Current}}" Width="820" Height="680" MinWidth="580" MinHeight="480"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="12">
         <StackPanel Spacing="6">
             <TextBlock x:Name="SourceText" TextWrapping="Wrap" Opacity=".7"/>
-            <TextBox x:Name="NameBox" PlaceholderText="Connection name" ToolTip.Tip="Display name of this reusable catalog connection." ToolTip.ShowOnDisabled="True"/>
+            <TextBox x:Name="NameBox" PlaceholderText="{Binding [Editor_ConnectionName], Source={x:Static l:Loc.Current}}" ToolTip.Tip="{Binding [Hint_Editor_Name], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
             <Grid ColumnDefinitions="*,2*,2*">
-                <ComboBox x:Name="SectionBox" HorizontalAlignment="Stretch" ToolTip.Tip="Choose sing-box endpoints or outbounds." ToolTip.ShowOnDisabled="True"/>
-                <ComboBox Grid.Column="1" x:Name="ProtocolBox" HorizontalAlignment="Stretch" ToolTip.Tip="Choose a protocol available in the selected schema." ToolTip.ShowOnDisabled="True"/>
-                <TextBox Grid.Column="2" x:Name="FilterBox" PlaceholderText="Find parameter" ToolTip.Tip="Filter schema fields by title or JSON key." ToolTip.ShowOnDisabled="True"/>
+                <ComboBox x:Name="SectionBox" HorizontalAlignment="Stretch" ToolTip.Tip="{Binding [Hint_Editor_Section], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                <ComboBox Grid.Column="1" x:Name="ProtocolBox" HorizontalAlignment="Stretch" ToolTip.Tip="{Binding [Hint_Editor_Protocol], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                <TextBox Grid.Column="2" x:Name="FilterBox" PlaceholderText="{Binding [Editor_FindParameter], Source={x:Static l:Loc.Current}}" ToolTip.Tip="{Binding [Hint_Editor_Filter], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
             </Grid>
         </StackPanel>
         <TabControl Grid.Row="1" Margin="0,10,0,10" x:Name="ModeTabs">
             <TabItem x:Name="SpecialTab" Header="WireGuard">
                 <ContentControl x:Name="WireGuardHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
             </TabItem>
-            <TabItem x:Name="UniversalTab" Header="Universal">
+            <TabItem x:Name="UniversalTab" Header="{Binding [Editor_Universal], Source={x:Static l:Loc.Current}}">
                 <ScrollViewer><controls:SchemaPropertyGrid x:Name="PropertyGrid"/></ScrollViewer>
             </TabItem>
-            <TabItem x:Name="JsonTab" Header="JSON">
+            <TabItem x:Name="JsonTab" Header="{Binding [Editor_Json], Source={x:Static l:Loc.Current}}">
                 <Grid RowDefinitions="Auto,*" Margin="4">
-                    <TextBlock Text="Editable settings JSON. Contains actual credentials; don't share it. tag/detour are generated." TextWrapping="Wrap" Opacity=".7"/>
-                    <TextBox Grid.Row="1" x:Name="JsonBox" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap" ToolTip.Tip="Edit the canonical connection JSON; valid edits are transferred between editor tabs." ToolTip.ShowOnDisabled="True"/>
+                    <TextBlock Text="{Binding [Editor_JsonNote], Source={x:Static l:Loc.Current}}" TextWrapping="Wrap" Opacity=".7"/>
+                    <TextBox Grid.Row="1" x:Name="JsonBox" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap" ToolTip.Tip="{Binding [Hint_Editor_Json], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
                 </Grid>
             </TabItem>
         </TabControl>
         <TextBlock Grid.Row="2" x:Name="ErrorText" Foreground="Red" TextWrapping="Wrap"/>
         <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
-            <Button Content="OK" x:Name="OkButton" Click="OnOkClick" IsDefault="True" ToolTip.Tip="Validate the current draft and save the connection." ToolTip.ShowOnDisabled="True"/>
-            <Button Content="Cancel" Click="OnCancelClick" IsCancel="True" ToolTip.Tip="Discard all unsaved edits." ToolTip.ShowOnDisabled="True"/>
+            <Button Content="{Binding [Common_Ok], Source={x:Static l:Loc.Current}}" x:Name="OkButton" Click="OnOkClick" IsDefault="True" ToolTip.Tip="{Binding [Hint_Editor_Ok], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+            <Button Content="{Binding [Common_Cancel], Source={x:Static l:Loc.Current}}" Click="OnCancelClick" IsCancel="True" ToolTip.Tip="{Binding [Hint_Editor_Cancel], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
         </StackPanel>
     </Grid>
 </Window>

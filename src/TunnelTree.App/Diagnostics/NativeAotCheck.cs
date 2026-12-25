@@ -2,6 +2,7 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Linq;
 using System.Text.Json.Nodes;
+using TunnelTree.App.Localization;
 using TunnelTree.App.Services;
 using TunnelTree.Core;
 
@@ -32,6 +33,7 @@ internal static class NativeAotCheck
 
             if (!CheckSettingsRoundTrip()) return 14;
             if (!CheckApplicationIdentity()) return 15;
+            if (!CheckLocalization()) return 16;
 
             using var schema = SingBoxSchemaProvider.LoadBundled();
             if (!schema.RootElement.TryGetProperty("$defs", out _)) return 12;
@@ -57,10 +59,34 @@ internal static class NativeAotCheck
     {
         string[] addresses = ["172.19.0.1/30", "fd00::1/64"];
         var settings = new ApplicationSettings(singBoxPath: "engine/sing-box.exe",
-            baseSettings: new SingBoxBaseSettings(tun: new TunSettings(address: addresses)));
+            baseSettings: new SingBoxBaseSettings(tun: new TunSettings(address: addresses)),
+            tray: new TraySettings(false, true, true, false));
         string json = settings.WriteJson().ToJsonString(TunnelTreeJson.Indented);
         var read = ApplicationSettings.TryRead(JsonNode.Parse(json) as JsonObject);
+        var legacy = ApplicationSettings.TryRead(JsonNode.Parse("""{"version":2,"storageDirectory":"data","singBox":{}}""") as JsonObject);
         return read.Succeeded && read.Settings?.SingBoxPath == settings.SingBoxPath &&
-            read.Settings.BaseSettings.Tun!.Address.SequenceEqual(addresses);
+            read.Settings.BaseSettings.Tun!.Address.SequenceEqual(addresses) &&
+            read.Settings.Tray.MinimizeToTray == false && read.Settings.Tray.StartMinimized &&
+            legacy.Succeeded && legacy.Settings?.Tray.MinimizeToTray == true && legacy.Settings.Tray.CloseToTray &&
+            !legacy.Settings.Tray.StartMinimized && !legacy.Settings.Tray.StartWithWindows &&
+            legacy.Settings.Language == "system";
+    }
+
+    internal static bool CheckLocalization()
+    {
+        string previous = LocalizationService.StoredLanguage;
+        try
+        {
+            LocalizationService.Apply("en");
+            if (LocalizationService.Get("Common_Save") != "Save") return false;
+            LocalizationService.Apply("ru");
+            if (LocalizationService.Get("Common_Save") != "Сохранить") return false;
+            var saved = new ApplicationSettings(language: "ru-RU");
+            var read = ApplicationSettings.TryRead(saved.WriteJson());
+            return read.Succeeded && read.Settings?.Language == "ru" &&
+                   LocalizationService.Resolve("system", System.Globalization.CultureInfo.GetCultureInfo("de-DE"))
+                       .TwoLetterISOLanguageName == "en";
+        }
+        finally { LocalizationService.Apply(previous); }
     }
 }

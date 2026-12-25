@@ -2,13 +2,14 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TunnelTree.App.Localization;
 
 namespace TunnelTree.App.Views;
 
 public sealed partial class TextPromptWindow : Window
 {
     public TextPromptWindow()
-        : this("Prompt", string.Empty, string.Empty)
+        : this(LocalizationService.Get("Common_Prompt"), string.Empty, string.Empty)
     {
     }
 

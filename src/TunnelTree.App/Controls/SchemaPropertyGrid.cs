@@ -7,6 +7,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using TunnelTree.App.Localization;
 using TunnelTree.App.Models;
 using TunnelTree.App.Services;
 
@@ -114,7 +115,7 @@ public sealed class SchemaPropertyGrid : UserControl
             VerticalAlignment = VerticalAlignment.Top,
             HorizontalAlignment = HorizontalAlignment.Left
         };
-        ToolTip.SetTip(include, field.Required ? "Обязательное свойство" : "Включить свойство в JSON");
+        ToolTip.SetTip(include, LocalizationService.Get(field.Required ? "Schema_Required" : "Schema_Include"));
         row.Children.Add(include);
 
         var name = new StackPanel { Spacing = 1, Margin = new Thickness(0, 4, 10, 0) };
@@ -173,12 +174,12 @@ public sealed class SchemaPropertyGrid : UserControl
                 if (raw)
                 {
                     box.FontFamily = new FontFamily("Consolas");
-                    ToolTip.SetTip(box, "JSON: массив, объект или один из допустимых вариантов; только тестовые данные.");
+                    ToolTip.SetTip(box, LocalizationService.Get("Schema_JsonTip"));
                 }
                 else if (draft.Field.Kind == SchemaEditorKind.String && presentation.Sensitive)
                     box.PasswordChar = '●';
                 else if (draft.Field.Kind == SchemaEditorKind.Number)
-                    ToolTip.SetTip(box, "Число в формате JSON (десятичный разделитель — точка).");
+                    ToolTip.SetTip(box, LocalizationService.Get("Schema_NumberTip"));
                 box.TextChanged += (_, _) => { draft.Text = box.Text ?? ""; Changed(); };
                 return box;
         }
@@ -193,7 +194,7 @@ public sealed class SchemaPropertyGrid : UserControl
         {
             if (!draft.Included)
             {
-                if (draft.Field.Required) errors.Add(draft.Field.Name + ": обязательное поле не задано.");
+                if (draft.Field.Required) errors.Add(LocalizationService.Format("Schema_RequiredMissing", draft.Field.Name));
                 continue;
             }
             if (!_model.TryParse(draft.Field, draft.Text, out var value, out string? error))

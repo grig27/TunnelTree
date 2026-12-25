@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
+using TunnelTree.App.Localization;
 using TunnelTree.Core;
 
 namespace TunnelTree.App.Views;
@@ -24,13 +25,19 @@ public sealed class RoutingListEditorWindow : Window
     private readonly ComboBox _target;
     private readonly TextBox _text;
     private readonly TextBlock _error = new() { Foreground = Brushes.IndianRed, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _help;
+    private readonly TextBlock _exitLabel;
+    private readonly Button _copy;
+    private readonly Button _paste;
+    private readonly Button _ok;
+    private readonly Button _cancel;
     public VpnRouteRule[]? Result { get; private set; }
 
     public RoutingListEditorWindow(IReadOnlyList<Choice> targets, string? selectedTarget, IReadOnlySet<string> nodeIds, int firstPriority)
     {
         _nodeIds = nodeIds;
         _firstPriority = firstPriority;
-        Title = "Add list";
+        Title = LocalizationService.Get("Routing_ListTitle");
         Width = 640; Height = 500; MinWidth = 480; MinHeight = 340;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
@@ -40,43 +47,64 @@ public sealed class RoutingListEditorWindow : Window
             SelectedItem = targets.FirstOrDefault(c => c.Key == selectedTarget) ?? targets.FirstOrDefault(),
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
-        ToolTip.SetTip(_target, "Common outbound node or Direct for every rule created from this list.");
+        ToolTip.SetTip(_target, LocalizationService.Get("Hint_Routing_ListTarget"));
         _text = new TextBox
         {
             AcceptsReturn = true,
             TextWrapping = TextWrapping.NoWrap,
             PlaceholderText = "domain: example.com\ndomainSuffix: example.org\nip: 192.168.1.0/24\nprocessName: chrome.exe\nprocessPath: C:\\Apps\\app.exe"
         };
-        ToolTip.SetTip(_text, "One prefixed value per line, or the extended rule format with kind/priority/enabled/target. Throne aliases such as domainSuffix:, ipCidr:, processName: and processPath: are accepted. Existing rules in the group are not changed.");
+        ToolTip.SetTip(_text, LocalizationService.Get("Hint_Routing_ListText"));
         _text.TextChanged += (_, _) => RefreshError();
         _target.SelectionChanged += (_, _) => RefreshError();
 
         var root = new DockPanel { Margin = new Thickness(12) };
         var header = new StackPanel { Spacing = 6, Margin = new Thickness(0, 0, 0, 8) };
-        header.Children.Add(new TextBlock
-        {
-            Text = "Paste a mixed list, one entry per line. Compatible with Throne: domain:, suffix:/domainSuffix:, ip:/ipCidr:, process:/processName:, path:/processPath:. IPv4/IPv6 without a mask get /32 or /128. A simple list uses the selected exit. Extended blocks with kind, priority, enabled and target keep those fields. Existing rules stay as they are.",
-            TextWrapping = TextWrapping.Wrap
-        });
+        _help = new TextBlock { Text = LocalizationService.Get("Routing_ListHelp"), TextWrapping = TextWrapping.Wrap };
+        header.Children.Add(_help);
         var targetRow = new DockPanel { LastChildFill = true };
-        var label = new TextBlock { Text = "Exit →", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
-        DockPanel.SetDock(label, Dock.Left); targetRow.Children.Add(label); targetRow.Children.Add(_target);
+        _exitLabel = new TextBlock { Text = LocalizationService.Get("Routing_ExitArrow"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+        DockPanel.SetDock(_exitLabel, Dock.Left); targetRow.Children.Add(_exitLabel); targetRow.Children.Add(_target);
         header.Children.Add(targetRow);
         var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
-        tools.Children.Add(ActionButton("Copy", CopyAsync, "Copy the current list."));
-        tools.Children.Add(ActionButton("Paste", PasteAsync, "Replace the editor with clipboard text."));
+        _copy = ActionButton(LocalizationService.Get("Common_Copy"), CopyAsync, LocalizationService.Get("Hint_Routing_ListCopy"));
+        _paste = ActionButton(LocalizationService.Get("Common_Paste"), PasteAsync, LocalizationService.Get("Hint_Routing_ListPaste"));
+        tools.Children.Add(_copy);
+        tools.Children.Add(_paste);
         header.Children.Add(tools);
         DockPanel.SetDock(header, Dock.Top); root.Children.Add(header);
 
         var footer = new StackPanel { Spacing = 6, Margin = new Thickness(0, 8, 0, 0) };
         footer.Children.Add(_error);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, HorizontalAlignment = HorizontalAlignment.Right };
-        buttons.Children.Add(ActionButton("OK", () => { Apply(); return Task.CompletedTask; }, "Validate the list and add the new rules."));
-        buttons.Children.Add(ActionButton("Cancel", () => { Close(null); return Task.CompletedTask; }, "Do not add rules from this list."));
+        _ok = ActionButton(LocalizationService.Get("Common_Ok"), () => { Apply(); return Task.CompletedTask; }, LocalizationService.Get("Hint_Routing_ListOk"));
+        _cancel = ActionButton(LocalizationService.Get("Common_Cancel"), () => { Close(null); return Task.CompletedTask; }, LocalizationService.Get("Hint_Routing_ListCancel"));
+        buttons.Children.Add(_ok);
+        buttons.Children.Add(_cancel);
         footer.Children.Add(buttons);
         DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
         root.Children.Add(_text);
         Content = root;
+        LocalizationService.LanguageChanged += OnLanguageChanged;
+        Closed += (_, _) => LocalizationService.LanguageChanged -= OnLanguageChanged;
+    }
+
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        Title = LocalizationService.Get("Routing_ListTitle");
+        _help.Text = LocalizationService.Get("Routing_ListHelp");
+        _exitLabel.Text = LocalizationService.Get("Routing_ExitArrow");
+        ToolTip.SetTip(_target, LocalizationService.Get("Hint_Routing_ListTarget"));
+        ToolTip.SetTip(_text, LocalizationService.Get("Hint_Routing_ListText"));
+        _copy.Content = LocalizationService.Get("Common_Copy");
+        _paste.Content = LocalizationService.Get("Common_Paste");
+        _ok.Content = LocalizationService.Get("Common_Ok");
+        _cancel.Content = LocalizationService.Get("Common_Cancel");
+        ToolTip.SetTip(_copy, LocalizationService.Get("Hint_Routing_ListCopy"));
+        ToolTip.SetTip(_paste, LocalizationService.Get("Hint_Routing_ListPaste"));
+        ToolTip.SetTip(_ok, LocalizationService.Get("Hint_Routing_ListOk"));
+        ToolTip.SetTip(_cancel, LocalizationService.Get("Hint_Routing_ListCancel"));
+        RefreshError();
     }
 
     public Task<VpnRouteRule[]?> ShowDialogAndGetResult(Window owner) => ShowDialog<VpnRouteRule[]?>(owner);
@@ -110,7 +138,7 @@ public sealed class RoutingListEditorWindow : Window
         string? pasted = await Clipboard.TryGetTextAsync();
         if (string.IsNullOrWhiteSpace(pasted))
         {
-            _error.Text = "Clipboard contains no text.";
+            _error.Text = LocalizationService.Get("Error_ClipboardEmpty");
             return;
         }
         _text.Text = pasted.Replace("\r\n", "\n").Replace('\r', '\n');

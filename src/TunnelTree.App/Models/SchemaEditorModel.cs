@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using TunnelTree.App.Localization;
 
 namespace TunnelTree.App.Models;
 
@@ -146,19 +147,19 @@ public sealed class SchemaEditorModel
             JsonElement node = document.RootElement;
             if (!AllowsKind(field.Schema, node, 0))
             {
-                error = "Тип значения не соответствует схеме.";
+                error = LocalizationService.Get("Error_SchemaType");
                 return false;
             }
             if (field.Kind == SchemaEditorKind.Enumeration &&
                 !GetChoices(field).Any(item => JsonElement.DeepEquals(item, node)))
             {
-                error = "Значение отсутствует в списке enum.";
+                error = LocalizationService.Get("Error_SchemaEnum");
                 return false;
             }
             if (field.Kind == SchemaEditorKind.Constant && Property(field.Schema, "const", out var constant) &&
                 !JsonElement.DeepEquals(constant, node))
             {
-                error = "Значение должно совпадать с const.";
+                error = LocalizationService.Get("Error_SchemaConst");
                 return false;
             }
             if (field.Kind == SchemaEditorKind.Number &&
@@ -166,13 +167,13 @@ public sealed class SchemaEditorModel
             {
                 if (!node.TryGetDecimal(out decimal number))
                 {
-                    error = "Число выходит за поддерживаемый диапазон редактора.";
+                    error = LocalizationService.Get("Error_SchemaNumberRange");
                     return false;
                 }
                 if ((Property(field.Schema, "minimum", out var min) && min.TryGetDecimal(out decimal lower) && number < lower) ||
                     (Property(field.Schema, "maximum", out var max) && max.TryGetDecimal(out decimal upper) && number > upper))
                 {
-                    error = "Число выходит за границы minimum/maximum.";
+                    error = LocalizationService.Get("Error_SchemaMinMax");
                     return false;
                 }
             }
@@ -181,7 +182,7 @@ public sealed class SchemaEditorModel
         }
         catch (JsonException)
         {
-            error = "Введите корректное JSON-значение.";
+            error = LocalizationService.Get("Error_SchemaJson");
             return false;
         }
     }

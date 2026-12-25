@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
+using TunnelTree.App.Localization;
 using TunnelTree.Core;
 
 namespace TunnelTree.App.Views;
@@ -39,7 +40,7 @@ public static class RoutingValueText
         {
             0 => "",
             1 => values[0],
-            _ => values.Length + " values"
+            _ => LocalizationService.Format("Routing_ValuesCount", values.Length)
         };
     }
 
@@ -87,19 +88,19 @@ public static class RoutingValueText
             if (line.Length == 0 || IsComment(line)) continue;
             if (!TryReadEntry(line, out string? kind, out string value, out string detail))
             {
-                error = "Line " + (i + 1) + ": " + detail;
+                error = LocalizationService.Format("Error_Line", i + 1, UiText.Message(detail));
                 return false;
             }
             if (Check(kind, value, nodeIds) is string invalid)
             {
-                error = "Line " + (i + 1) + ": " + value + ": " + invalid;
+                error = LocalizationService.Format("Error_Line", i + 1, value + ": " + UiText.Message(invalid));
                 return false;
             }
             parsed.Add((kind!, value));
         }
         if (parsed.Count == 0)
         {
-            error = "Paste at least one prefixed value.";
+            error = LocalizationService.Get("Error_PastePrefixed");
             return false;
         }
         items = parsed;
@@ -162,7 +163,7 @@ public static class RoutingValueText
         error = "";
         if (!IsValidTarget(defaultTarget, nodeIds))
         {
-            error = "Choose a valid exit (a node or Direct).";
+            error = LocalizationService.Get("Error_ChooseExit");
             return false;
         }
         string[] lines = SplitLines(text);
@@ -235,7 +236,7 @@ public static class RoutingValueText
             if (kind is null) return true;
             if (values.Count == 0)
             {
-                flushError = "Line " + headerLine + ": rule has no values.";
+                flushError = LocalizationService.Format("Error_Line", headerLine, LocalizationService.Get("Error_RuleNoValues"));
                 return false;
             }
             created.Add(new VpnRouteRule(kind, string.Join('\n', values), target, priority, enabled));
@@ -252,7 +253,7 @@ public static class RoutingValueText
                 if (!Flush()) { error = flushError; return false; }
                 if (!TryReadHeader(line, defaultTarget, nodeIds, out kind, out priority, out enabled, out target, out var detail))
                 {
-                    error = "Line " + (i + 1) + ": " + detail;
+                    error = LocalizationService.Format("Error_Line", i + 1, UiText.Message(detail));
                     return false;
                 }
                 headerLine = i + 1;
@@ -261,12 +262,12 @@ public static class RoutingValueText
             if (IsComment(line)) continue;
             if (kind is null)
             {
-                error = "Line " + (i + 1) + ": value appears before a rule header.";
+                error = LocalizationService.Format("Error_Line", i + 1, LocalizationService.Get("Error_ValueBeforeHeader"));
                 return false;
             }
             if (!TryReadRuleValue(line, kind, nodeIds, out string value, out var valueError))
             {
-                error = "Line " + (i + 1) + ": " + valueError;
+                error = LocalizationService.Format("Error_Line", i + 1, UiText.Message(valueError));
                 return false;
             }
             if (!values.Contains(value, StringComparer.Ordinal)) values.Add(value);
@@ -274,7 +275,7 @@ public static class RoutingValueText
         if (!Flush()) { error = flushError; return false; }
         if (created.Count == 0)
         {
-            error = "Paste at least one rule.";
+            error = LocalizationService.Get("Error_PasteRule");
             return false;
         }
         rules = created.ToArray();
@@ -300,7 +301,7 @@ public static class RoutingValueText
             {
                 if (!TryReadRulePiece(piece, selectedKind, out string? pieceKind, out string value, out var detail))
                 {
-                    error = "Line " + (i + 1) + ": " + detail;
+                    error = LocalizationService.Format("Error_Line", i + 1, UiText.Message(detail));
                     return false;
                 }
                 if (pieceKind is not null)
@@ -308,13 +309,13 @@ public static class RoutingValueText
                     if (detected is null) detected = pieceKind;
                     else if (!detected.Equals(pieceKind, StringComparison.Ordinal))
                     {
-                        error = "Line " + (i + 1) + ": a rule can contain only one type. Use the group text editor for mixed lists.";
+                        error = LocalizationService.Format("Error_Line", i + 1, LocalizationService.Get("Error_OneTypeOnly"));
                         return false;
                     }
                 }
                 if (Check(pieceKind ?? selectedKind, value, nodeIds) is string invalid)
                 {
-                    error = "Line " + (i + 1) + ": " + value + ": " + invalid;
+                    error = LocalizationService.Format("Error_Line", i + 1, value + ": " + UiText.Message(invalid));
                     return false;
                 }
                 if (!parsed.Contains(value, StringComparer.Ordinal)) parsed.Add(value);
@@ -322,7 +323,7 @@ public static class RoutingValueText
         }
         if (!anyContent || parsed.Count == 0)
         {
-            error = "Enter at least one value.";
+            error = LocalizationService.Get("Error_EnterValue");
             return false;
         }
         if (detected is not null)
@@ -330,14 +331,14 @@ public static class RoutingValueText
             if (!allowKindSwitch && selectedKind is not null &&
                 !detected.Equals(selectedKind, StringComparison.Ordinal))
             {
-                error = "Prefix type does not match the selected rule type.";
+                error = LocalizationService.Get("Error_PrefixTypeMismatch");
                 return false;
             }
             kind = detected;
         }
         else if (string.IsNullOrWhiteSpace(selectedKind) || !VpnRoutingPlan.Kinds.Contains(selectedKind))
         {
-            error = "Choose a rule type or use a prefix such as domain:, suffix:, ip:, process: or path:.";
+            error = LocalizationService.Get("Error_ChooseRuleType");
             return false;
         }
         else kind = selectedKind;
@@ -371,13 +372,13 @@ public static class RoutingValueText
                 value = piece;
                 return true;
             }
-            error = "use a prefix or choose the rule type first.";
+            error = LocalizationService.Get("Error_UsePrefixOrType");
             return false;
         }
         value = piece.Trim();
         if (value.Length == 0)
         {
-            error = "value is required.";
+            error = LocalizationService.Get("Error_ValueRequired");
             return false;
         }
         if (selectedKind == "ip_cidr") value = NormalizeIpCidr(value);
@@ -395,7 +396,7 @@ public static class RoutingValueText
             if (!TryReadEntry(line, out kind, out value, out error)) return false;
             if (!headerKind.Equals(kind, StringComparison.Ordinal))
             {
-                error = "value type does not match the rule header.";
+                error = LocalizationService.Get("Error_ValueTypeHeader");
                 return false;
             }
         }
@@ -426,7 +427,7 @@ public static class RoutingValueText
             body = body[4..].Trim();
         if (body.Length == 0)
         {
-            error = "rule header is empty.";
+            error = LocalizationService.Get("Error_RuleHeaderEmpty");
             return false;
         }
         foreach (var token in body.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
@@ -434,7 +435,7 @@ public static class RoutingValueText
             int eq = token.IndexOf('=');
             if (eq <= 0 || eq == token.Length - 1)
             {
-                error = "expected key=value in the rule header.";
+                error = LocalizationService.Get("Error_RuleHeaderKeyValue");
                 return false;
             }
             string key = token[..eq].Trim();
@@ -444,7 +445,7 @@ public static class RoutingValueText
                 kind = KindOf(raw) ?? (VpnRoutingPlan.Kinds.Contains(raw) ? raw : null);
                 if (kind is null)
                 {
-                    error = "unknown kind '" + raw + "'.";
+                    error = LocalizationService.Format("Error_UnknownKind", raw);
                     return false;
                 }
             }
@@ -452,7 +453,7 @@ public static class RoutingValueText
             {
                 if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out priority) || priority < 0)
                 {
-                    error = "priority must be a non-negative integer.";
+                    error = LocalizationService.Get("Error_PriorityInteger");
                     return false;
                 }
             }
@@ -460,7 +461,7 @@ public static class RoutingValueText
             {
                 if (!TryParseEnabled(raw, out enabled))
                 {
-                    error = "enabled must be true or false.";
+                    error = LocalizationService.Get("Error_EnabledBool");
                     return false;
                 }
             }
@@ -468,19 +469,19 @@ public static class RoutingValueText
             {
                 if (!TryParseTarget(raw, nodeIds, out target))
                 {
-                    error = "unknown target '" + raw + "'.";
+                    error = LocalizationService.Format("Error_UnknownTarget", raw);
                     return false;
                 }
             }
             else
             {
-                error = "unknown header field '" + key + "'.";
+                error = LocalizationService.Format("Error_UnknownHeaderField", key);
                 return false;
             }
         }
         if (kind is null)
         {
-            error = "rule header requires kind=.";
+            error = LocalizationService.Get("Error_RuleHeaderKind");
             return false;
         }
         return true;
@@ -548,7 +549,7 @@ public static class RoutingValueText
         int colon = line.IndexOf(':');
         if (colon <= 0)
         {
-            error = "use domain:, suffix:, ip:, process: or path: (Throne aliases such as processName: are accepted).";
+            error = LocalizationService.Get("Error_UseKnownPrefix");
             return false;
         }
         string prefix = line[..colon].Trim();
@@ -556,12 +557,12 @@ public static class RoutingValueText
         kind = KindOf(prefix);
         if (kind is null)
         {
-            error = "unknown prefix '" + prefix + "'.";
+            error = LocalizationService.Format("Error_UnknownPrefix", prefix);
             return false;
         }
         if (value.Length == 0)
         {
-            error = "value is required after '" + prefix + ":'.";
+            error = LocalizationService.Format("Error_ValueAfterPrefix", prefix);
             return false;
         }
         if (kind == "ip_cidr") value = NormalizeIpCidr(value);

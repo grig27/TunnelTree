@@ -66,7 +66,7 @@
 - [ ] Проверить генерацию форм на реальных схемах WireGuard и OpenConnect, затем остальных доступных типов.
 - [ ] Включение отдельных узлов, ветвей и целых профилей.
 - [ ] Отображение состояния, доступности и диагностических сообщений.
-- [ ] Трей, системные уведомления и single instance.
+- [x] Трей, single instance и автозапуск Windows (R033). Системные уведомления не входят в R033.
 
 ## 4. Интеграция sing-box и каскадирование
 
@@ -133,6 +133,8 @@
 | 2026-12-25 | R031: вкладка Connections по уже собираемому снимку Clash `/connections`. Debug/Release — 0 ошибок/предупреждений; 359 консольных и 46 GUI PASS. Native AOT publish не выполнялся. |
 | 2026-12-25 | R030: текстовое редактирование правил и групп, простой и расширенный формат, round-trip без потери выходов/приоритетов/Enabled. Debug/Release — 0 ошибок/предупреждений; 372 консольных и 53 GUI PASS. Native AOT publish не выполнялся. |
 | 2026-12-25 | R032: DNS Strategy профиля. Default не пишет `dns.strategy`; остальные значения попадают в TUN DNS. Старые профили читаются как Default. Debug/Release — 0 ошибок/предупреждений; 404 консольных и 56 GUI PASS. Native AOT publish в отдельный каталог и `--native-aot-check` успешны. Реальный TUN не запускался. |
+| 2026-12-25 | R033: системный трей Windows, скрытие окна без остановки ядра, single instance и автозапуск текущего пользователя. Debug/Release — 0 ошибок/предупреждений; 434 консольных и 62 GUI PASS. Native AOT publish в `win-x64-r033` и `--native-aot-check` успешны. Живой трей Windows не проверялся. |
+| 2026-12-25 | R034: локализация интерфейса через `.resx` (`en`/`ru`, по умолчанию язык системы). Debug/Release — 0 ошибок/предупреждений; 456 консольных и 65 GUI PASS. Native AOT publish в `win-x64-r034`, спутник `ru/TunnelTree.App.resources.dll`, `--native-aot-check` код 0. Живой интерфейс обоих языков и трей Windows не проверялись. |
 
 ## 7. Коррекция после ревизии (R016–R019, 23.12.2026)
 
@@ -259,3 +261,21 @@
 - [x] Сохранить совместимость NativeAOT: JSON через `JsonNode`, round-trip `dnsStrategy` в `--native-aot-check`.
 - [x] Windows Debug/Release: 0 ошибок/предупреждений; консольные тесты 404 PASS; headless GUI 56 PASS. Native AOT publish в `artifacts/publish/native-aot/win-x64-r032` и `--native-aot-check` завершились кодом 0. Стандартный каталог `win-x64` был занят уже запущенным `TunnelTree.App.exe`.
 - [ ] Проверить на пользовательском TUN, что IPv4 only устраняет Connection reset у ChatGPT и Яндекса при наличии AAAA-записей.
+
+## R033 — режим работы в системном трее (25.12.2026)
+
+- [x] Settings → General → System Tray: Minimize to tray, Close to tray, Start minimized, Start with Windows. Значения по умолчанию true/true/false/false. Старые settings.json без секции `tray` читаются с этими значениями.
+- [x] Avalonia TrayIcon, NativeMenu и NativeMenuItem: Open, Profiles со Start/Stop/Restart, Stop all, Connections, Logs, Diagnostics, Settings, Exit. Доступность команд берётся из существующих ограничений менеджера.
+- [x] Иконка состояния: серый/зелёный/жёлтый/красный поверх существующего значка. Tooltip использует уже собираемую статистику, без новых запросов Clash API.
+- [x] Скрытие окна не останавливает sing-box и сбор статистики. Exit, завершение сеанса и выключение Windows останавливают собственные процессы. Повторный запуск активирует существующий экземпляр.
+- [x] Автозапуск через HKCU Run без прав администратора; путь к текущему EXE; профили сами не стартуют; TUN по-прежнему требует elevation.
+- [x] Windows Debug/Release: 0 ошибок/предупреждений; консольные тесты 434 PASS; headless GUI 62 PASS. Native AOT publish в `artifacts/publish/native-aot/win-x64-r033` и `--native-aot-check` завершились кодом 0.
+- [ ] Вручную проверить на Windows: сворачивание/закрытие в трей, восстановление окна, TUN при скрытом окне, управление профилями из трея, повторный запуск, автозапуск, полное завершение через Exit.
+
+## R034 — локализация интерфейса (25.12.2026)
+
+- [x] Стандартные `.resx`, `ResourceManager` и MSBuild-класс `Strings`. Языки: system, en, ru. Резерв — английский.
+- [x] Settings → General → Language. Старые `en-US`/`ru-RU` и файлы без языка читаются. Язык применяется до главного окна и переключается без перезапуска VPN.
+- [x] Главное окно, настройки, редакторы, маршрутизация, активные соединения, диагностика, инспектор схемы и трей используют ресурсы. JSON sing-box и INI не зависят от культуры.
+- [x] Windows Debug/Release: 0 ошибок/предупреждений; консольные тесты 456 PASS; headless GUI 65 PASS. Native AOT publish в `artifacts/publish/native-aot/win-x64-r034`, `--native-aot-check` код 0. Каталог `win-x64` не перезаписывался: его EXE был занят процессом.
+- [ ] Вручную проверить английский и русский интерфейс в обычной и нативной сборке: главное окно, редакторы, диагностика и системный трей. Проверить, что в портативный комплект входит `ru/TunnelTree.App.resources.dll`.

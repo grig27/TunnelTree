@@ -5,6 +5,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using Avalonia.Controls;
 using TunnelTree.App.Controls;
+using TunnelTree.App.Localization;
 using TunnelTree.App.Models;
 using TunnelTree.App.Services;
 
@@ -40,12 +41,12 @@ public partial class SchemaInspectorWindow : Window
         {
             using JsonDocument document = SingBoxSchemaProvider.LoadBundled();
             _model = new SchemaEditorModel(document.RootElement);
-            _catalog = SchemaPresentationCatalog.LoadBundled("ru-RU");
-            _sections.ItemsSource = new[] { new SectionChoice("endpoints", "VPN endpoints"), new SectionChoice("inbounds", "Inbounds"), new SectionChoice("outbounds", "Outbounds") };
+            _catalog = SchemaPresentationCatalog.LoadBundled(LocalizationService.SchemaLanguage);
+            _sections.ItemsSource = new[] { new SectionChoice("endpoints", LocalizationService.Get("Inspector_Endpoints")), new SectionChoice("inbounds", LocalizationService.Get("Inspector_Inbounds")), new SectionChoice("outbounds", LocalizationService.Get("Inspector_Outbounds")) };
             _languages.ItemsSource = new[] { "ru-RU", "en-US" };
             _changing = true;
             _sections.SelectedIndex = 0;
-            _languages.SelectedIndex = 0;
+            _languages.SelectedItem = LocalizationService.SchemaLanguage;
             _changing = false;
             RefreshProtocols(preferredProtocol: "wireguard");
             _sections.SelectionChanged += (_, _) => { if (!_changing) RefreshProtocols(); };
@@ -55,10 +56,12 @@ public partial class SchemaInspectorWindow : Window
             reset.Click += (_, _) => _grid.Reset();
             _grid.ValueChanged += (_, _) => UpdatePreview();
             UpdatePreview();
+            LocalizationService.LanguageChanged += OnUiLanguageChanged;
+            Closed += (_, _) => LocalizationService.LanguageChanged -= OnUiLanguageChanged;
         }
         catch (Exception ex)
         {
-            _status.Text = "Не удалось загрузить инспектор: " + ex.Message;
+            _status.Text = LocalizationService.Format("Inspector_LoadFailed", UiText.Exception(ex));
             _sections.IsEnabled = _protocols.IsEnabled = _languages.IsEnabled = reset.IsEnabled = false;
         }
     }
@@ -106,8 +109,19 @@ public partial class SchemaInspectorWindow : Window
         var (preview, errors) = _grid.BuildPreview();
         _preview.Text = preview.ToJsonString(PreviewOptions);
         _status.Text = errors.Count == 0
-            ? $"Полей в предпросмотре: {preview.Count}. Проверена только базовая структура значений, не полный конфиг."
-            : $"Ошибок ввода: {errors.Count}. Некорректные поля не показаны. " + string.Join("  ", errors.Take(3));
+            ? LocalizationService.Format("Inspector_PreviewOk", preview.Count)
+            : LocalizationService.Format("Inspector_PreviewErrors", errors.Count, string.Join("  ", errors.Take(3)));
+    }
+
+    private void OnUiLanguageChanged(object? sender, EventArgs e)
+    {
+        string? section = (_sections.SelectedItem as SectionChoice)?.Key;
+        string? protocol = (_protocols.SelectedItem as VariantChoice)?.Variant.Id;
+        _sections.ItemsSource = new[] { new SectionChoice("endpoints", LocalizationService.Get("Inspector_Endpoints")), new SectionChoice("inbounds", LocalizationService.Get("Inspector_Inbounds")), new SectionChoice("outbounds", LocalizationService.Get("Inspector_Outbounds")) };
+        _changing = true;
+        _sections.SelectedItem = (_sections.ItemsSource as SectionChoice[])?.FirstOrDefault(s => s.Key == section) ?? (_sections.ItemsSource as SectionChoice[])?[0];
+        _changing = false;
+        RefreshProtocols(preferredId: protocol);
     }
 
     private sealed record SectionChoice(string Key, string Caption)

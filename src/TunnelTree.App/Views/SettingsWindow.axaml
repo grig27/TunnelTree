@@ -1,83 +1,103 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TunnelTree.App.ViewModels"
+        xmlns:l="using:TunnelTree.App.Localization"
         x:Class="TunnelTree.App.Views.SettingsWindow" x:DataType="vm:SettingsWindowViewModel"
-        Title="Settings" Width="680" Height="550" MinWidth="480" MinHeight="400"
+        Title="{Binding [Settings_Title], Source={x:Static l:Loc.Current}}" Width="680" Height="640" MinWidth="480" MinHeight="400"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <Grid RowDefinitions="*,Auto,Auto" Margin="12">
         <TabControl Grid.Row="0">
-            <TabItem Header="General">
+            <TabItem Header="{Binding [Settings_General], Source={x:Static l:Loc.Current}}">
+                <ScrollViewer>
                 <StackPanel Margin="10" Spacing="8">
-                    <TextBlock Text="Property editor language"/>
-                    <ComboBox ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding Language}" ToolTip.Tip="Language of schema/property labels, not the entire application interface." ToolTip.ShowOnDisabled="True"/>
-                    <TextBlock Text="Theme"/>
-                    <ComboBox ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding Theme}" ToolTip.Tip="Choose light, dark or the operating system theme." ToolTip.ShowOnDisabled="True"/>
-                    <TextBlock Text="Data directory"/>
+                    <TextBlock Text="{Binding [Settings_Language], Source={x:Static l:Loc.Current}}"/>
+                    <ComboBox ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding SelectedLanguage}" ToolTip.Tip="{Binding [Hint_Settings_Language], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LanguageOption">
+                                <TextBlock Text="{Binding DisplayName}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Text="{Binding [Settings_Theme], Source={x:Static l:Loc.Current}}"/>
+                    <ComboBox ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding SelectedTheme}" ToolTip.Tip="{Binding [Hint_Settings_Theme], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ThemeOption">
+                                <TextBlock Text="{Binding DisplayName}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Text="{Binding [Settings_DataDirectory], Source={x:Static l:Loc.Current}}"/>
                     <Grid ColumnDefinitions="*,Auto">
-                        <TextBox Text="{Binding StorageDirectory}" ToolTip.Tip="Location of the portable catalog and profile data; existing destination catalogs are not overwritten." ToolTip.ShowOnDisabled="True"/>
-                        <Button Grid.Column="1" Content="Browse..." Command="{Binding BrowseDataCommand}" Margin="8,0,0,0" ToolTip.Tip="Choose a directory for TunnelTree data." ToolTip.ShowOnDisabled="True"/>
+                        <TextBox Text="{Binding StorageDirectory}" ToolTip.Tip="{Binding [Hint_Settings_DataDirectory], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                        <Button Grid.Column="1" Content="{Binding [Common_Browse], Source={x:Static l:Loc.Current}}" Command="{Binding BrowseDataCommand}" Margin="8,0,0,0" ToolTip.Tip="{Binding [Hint_Settings_BrowseData], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
                     </Grid>
-                    <TextBlock Text="Changing the directory copies the catalog; an existing destination catalog is never overwritten." TextWrapping="Wrap" Opacity=".7"/>
+                    <TextBlock Text="{Binding [Settings_DataDirectoryNote], Source={x:Static l:Loc.Current}}" TextWrapping="Wrap" Opacity=".7"/>
+                    <TextBlock Text="{Binding [Settings_SystemTray], Source={x:Static l:Loc.Current}}" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                    <CheckBox Content="{Binding [Settings_MinimizeToTray], Source={x:Static l:Loc.Current}}" IsChecked="{Binding MinimizeToTray}" ToolTip.Tip="{Binding [Hint_Settings_MinimizeToTray], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                    <CheckBox Content="{Binding [Settings_CloseToTray], Source={x:Static l:Loc.Current}}" IsChecked="{Binding CloseToTray}" ToolTip.Tip="{Binding [Hint_Settings_CloseToTray], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                    <CheckBox Content="{Binding [Settings_StartMinimized], Source={x:Static l:Loc.Current}}" IsChecked="{Binding StartMinimized}" ToolTip.Tip="{Binding [Hint_Settings_StartMinimized], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                    <CheckBox Content="{Binding [Settings_StartWithWindows], Source={x:Static l:Loc.Current}}" IsChecked="{Binding StartWithWindows}" ToolTip.Tip="{Binding [Hint_Settings_StartWithWindows], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
                 </StackPanel>
+                </ScrollViewer>
             </TabItem>
-            <TabItem Header="Engine">
+            <TabItem Header="{Binding [Settings_Engine], Source={x:Static l:Loc.Current}}">
                 <StackPanel Margin="10" Spacing="8">
-                    <TextBlock Text="sing-box executable (empty = auto-detect)"/>
+                    <TextBlock Text="{Binding [Settings_SingBoxPath], Source={x:Static l:Loc.Current}}"/>
                     <Grid ColumnDefinitions="*,Auto">
-                        <TextBox Text="{Binding SingBoxPath}" ToolTip.Tip="Path to the sing-box executable; leave empty for auto-detection." ToolTip.ShowOnDisabled="True"/>
-                        <Button Grid.Column="1" Content="Browse..." Command="{Binding BrowseSingBoxCommand}" Margin="8,0,0,0" ToolTip.Tip="Select the sing-box executable." ToolTip.ShowOnDisabled="True"/>
+                        <TextBox Text="{Binding SingBoxPath}" ToolTip.Tip="{Binding [Hint_Settings_SingBoxPath], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                        <Button Grid.Column="1" Content="{Binding [Common_Browse], Source={x:Static l:Loc.Current}}" Command="{Binding BrowseSingBoxCommand}" Margin="8,0,0,0" ToolTip.Tip="{Binding [Hint_Settings_BrowseEngine], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
                     </Grid>
-                    <Button Content="Detect version" Command="{Binding DetectVersionCommand}" ToolTip.Tip="Run sing-box version without starting a tunnel." ToolTip.ShowOnDisabled="True"/>
+                    <Button Content="{Binding [Settings_DetectVersion], Source={x:Static l:Loc.Current}}" Command="{Binding DetectVersionCommand}" ToolTip.Tip="{Binding [Hint_Settings_DetectVersion], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
                     <ScrollViewer MaxHeight="240"><TextBlock Text="{Binding SingBoxVersion}" TextWrapping="Wrap" FontFamily="Consolas"/></ScrollViewer>
                 </StackPanel>
             </TabItem>
-            <TabItem Header="Proxy">
+            <TabItem Header="{Binding [Settings_Proxy], Source={x:Static l:Loc.Current}}">
                 <StackPanel Margin="10" Spacing="8">
-                    <TextBlock Text="Type"/>
-                    <ComboBox ItemsSource="{Binding ProxyTypeOptions}" SelectedItem="{Binding ProxyType}" ToolTip.Tip="Mixed supports SOCKS and HTTP on the same local listener." ToolTip.ShowOnDisabled="True"/>
-                    <TextBlock Text="Loopback address"/>
-                    <TextBox Text="{Binding ProxyListenAddress}" ToolTip.Tip="Loopback only: 127.0.0.1 or ::1." ToolTip.ShowOnDisabled="True"/>
-                    <TextBlock Text="Starting port"/>
-                    <NumericUpDown Minimum="1" Maximum="65535" Value="{Binding ProxyListenPort}" Increment="1" ToolTip.Tip="First candidate port. Each simultaneous proxy profile receives its own available port." ToolTip.ShowOnDisabled="True"/>
-                    <TextBlock Text="Each proxy profile gets a separate loopback port. TUN also provides a local proxy; Windows system proxy is not modified." TextWrapping="Wrap" Opacity=".7"/>
+                    <TextBlock Text="{Binding [Settings_ProxyType], Source={x:Static l:Loc.Current}}"/>
+                    <ComboBox ItemsSource="{Binding ProxyTypeOptions}" SelectedItem="{Binding ProxyType}" ToolTip.Tip="{Binding [Hint_Settings_ProxyType], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                    <TextBlock Text="{Binding [Settings_LoopbackAddress], Source={x:Static l:Loc.Current}}"/>
+                    <TextBox Text="{Binding ProxyListenAddress}" ToolTip.Tip="{Binding [Hint_Settings_Loopback], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                    <TextBlock Text="{Binding [Settings_StartingPort], Source={x:Static l:Loc.Current}}"/>
+                    <NumericUpDown Minimum="1" Maximum="65535" Value="{Binding ProxyListenPort}" Increment="1" ToolTip.Tip="{Binding [Hint_Settings_Port], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                    <TextBlock Text="{Binding [Settings_ProxyNote], Source={x:Static l:Loc.Current}}" TextWrapping="Wrap" Opacity=".7"/>
                 </StackPanel>
             </TabItem>
-            <TabItem Header="TUN">
+            <TabItem Header="{Binding [Settings_Tun], Source={x:Static l:Loc.Current}}">
                 <ScrollViewer>
                     <StackPanel Margin="10" Spacing="8">
-                        <CheckBox Content="Use TUN by default" IsChecked="{Binding TunDefault}" ToolTip.Tip="Select TUN as the default connection mode on startup." ToolTip.ShowOnDisabled="True"/>
-                        <TextBlock Text="Interface name"/>
-                        <TextBox Text="{Binding TunName}" ToolTip.Tip="Name of the virtual network interface." ToolTip.ShowOnDisabled="True"/>
-                        <TextBlock Text="Tunnel addresses (CIDR, comma-separated)"/>
-                        <TextBox Text="{Binding TunAddresses}" ToolTip.Tip="IPv4 and/or IPv6 interface addresses with CIDR prefixes, separated by commas." ToolTip.ShowOnDisabled="True"/>
-                        <TextBlock Text="MTU"/>
-                        <NumericUpDown Minimum="1280" Maximum="1500" Value="{Binding TunMtu}" Increment="10" ToolTip.Tip="Maximum packet size for the virtual TUN interface, in bytes." ToolTip.ShowOnDisabled="True"/>
-                        <CheckBox Content="Strict routing" IsChecked="{Binding TunStrictRoute}" ToolTip.Tip="Enable strict routing in sing-box. Verify routing and DNS with your system configuration." ToolTip.ShowOnDisabled="True"/>
-                        <TextBlock Text="DNS through default exit (IP)"/>
-                        <TextBox Text="{Binding TunDns}" ToolTip.Tip="DNS resolver IP reached through the default outbound, or directly when the default exit is Direct." ToolTip.ShowOnDisabled="True"/>
-                        <TextBlock Text="Direct bootstrap DNS (IP; used to resolve endpoint names)"/>
-                        <TextBox Text="{Binding TunBootstrapDns}" ToolTip.Tip="Direct resolver for VPN endpoint names before the tunnel is established." ToolTip.ShowOnDisabled="True"/>
-                        <TextBlock Text="TUN changes Windows routes and DNS; run TunnelTree as administrator. Only one TUN profile may run at a time; stop proxy profiles first. Auto route is always enabled. Direct bootstrap DNS is not sent through the VPN. Verify routes after stopping." TextWrapping="Wrap" Opacity=".75"/>
+                        <CheckBox Content="{Binding [Settings_TunDefault], Source={x:Static l:Loc.Current}}" IsChecked="{Binding TunDefault}" ToolTip.Tip="{Binding [Hint_Settings_TunDefault], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                        <TextBlock Text="{Binding [Settings_InterfaceName], Source={x:Static l:Loc.Current}}"/>
+                        <TextBox Text="{Binding TunName}" ToolTip.Tip="{Binding [Hint_Settings_InterfaceName], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                        <TextBlock Text="{Binding [Settings_TunAddresses], Source={x:Static l:Loc.Current}}"/>
+                        <TextBox Text="{Binding TunAddresses}" ToolTip.Tip="{Binding [Hint_Settings_TunAddresses], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                        <TextBlock Text="{Binding [Settings_Mtu], Source={x:Static l:Loc.Current}}"/>
+                        <NumericUpDown Minimum="1280" Maximum="1500" Value="{Binding TunMtu}" Increment="10" ToolTip.Tip="{Binding [Hint_Settings_Mtu], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                        <CheckBox Content="{Binding [Settings_StrictRoute], Source={x:Static l:Loc.Current}}" IsChecked="{Binding TunStrictRoute}" ToolTip.Tip="{Binding [Hint_Settings_StrictRoute], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                        <TextBlock Text="{Binding [Settings_TunDns], Source={x:Static l:Loc.Current}}"/>
+                        <TextBox Text="{Binding TunDns}" ToolTip.Tip="{Binding [Hint_Settings_TunDns], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                        <TextBlock Text="{Binding [Settings_BootstrapDns], Source={x:Static l:Loc.Current}}"/>
+                        <TextBox Text="{Binding TunBootstrapDns}" ToolTip.Tip="{Binding [Hint_Settings_BootstrapDns], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                        <TextBlock Text="{Binding [Settings_TunNote], Source={x:Static l:Loc.Current}}" TextWrapping="Wrap" Opacity=".75"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
-            <TabItem Header="Logging">
+            <TabItem Header="{Binding [Settings_Logging], Source={x:Static l:Loc.Current}}">
                 <StackPanel Margin="10" Spacing="8">
-                    <CheckBox Content="Enable sing-box log" IsChecked="{Binding LoggingEnabled}" ToolTip.Tip="Collect sing-box log output for each profile." ToolTip.ShowOnDisabled="True"/>
-                    <TextBlock Text="Level"/>
-                    <ComboBox ItemsSource="{Binding LoggingLevelOptions}" SelectedItem="{Binding LoggingLevel}" ToolTip.Tip="Select verbosity; debug and trace generate more messages." ToolTip.ShowOnDisabled="True"/>
-                    <CheckBox Content="Include sing-box timestamp" IsChecked="{Binding LoggingTimestamp}" ToolTip.Tip="Include timestamps in engine log messages." ToolTip.ShowOnDisabled="True"/>
-                    <TextBlock Text="Logs are displayed in the main window, separately for each profile. Select debug or trace before connecting." TextWrapping="Wrap"/>
+                    <CheckBox Content="{Binding [Settings_EnableLog], Source={x:Static l:Loc.Current}}" IsChecked="{Binding LoggingEnabled}" ToolTip.Tip="{Binding [Hint_Settings_EnableLog], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                    <TextBlock Text="{Binding [Settings_LogLevel], Source={x:Static l:Loc.Current}}"/>
+                    <ComboBox ItemsSource="{Binding LoggingLevelOptions}" SelectedItem="{Binding LoggingLevel}" ToolTip.Tip="{Binding [Hint_Settings_LogLevel], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                    <CheckBox Content="{Binding [Settings_LogTimestamp], Source={x:Static l:Loc.Current}}" IsChecked="{Binding LoggingTimestamp}" ToolTip.Tip="{Binding [Hint_Settings_LogTimestamp], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                    <TextBlock Text="{Binding [Settings_LogNote], Source={x:Static l:Loc.Current}}" TextWrapping="Wrap"/>
                 </StackPanel>
             </TabItem>
-            <TabItem Header="Preview">
-                <TextBox Margin="10" Text="{Binding GeneratedConfigPreview}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="Wrap" ToolTip.Tip="Generated base configuration preview, without profile-specific nodes." ToolTip.ShowOnDisabled="True"/>
+            <TabItem Header="{Binding [Settings_Preview], Source={x:Static l:Loc.Current}}">
+                <TextBox Margin="10" Text="{Binding GeneratedConfigPreview}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="Wrap" ToolTip.Tip="{Binding [Hint_Settings_Preview], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
             </TabItem>
         </TabControl>
         <TextBlock Grid.Row="1" Text="{Binding Error}" Foreground="Red" TextWrapping="Wrap"/>
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,10,0,0">
-            <Button Content="OK" Command="{Binding OkCommand}" IsDefault="True" MinWidth="80" ToolTip.Tip="Validate and save settings." ToolTip.ShowOnDisabled="True"/>
-            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" MinWidth="80" ToolTip.Tip="Discard unsaved changes." ToolTip.ShowOnDisabled="True"/>
+            <Button Content="{Binding [Common_Ok], Source={x:Static l:Loc.Current}}" Command="{Binding OkCommand}" IsDefault="True" MinWidth="80" ToolTip.Tip="{Binding [Hint_Settings_Ok], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+            <Button Content="{Binding [Common_Cancel], Source={x:Static l:Loc.Current}}" Command="{Binding CancelCommand}" IsCancel="True" MinWidth="80" ToolTip.Tip="{Binding [Hint_Settings_Cancel], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
         </StackPanel>
     </Grid>
 </Window>

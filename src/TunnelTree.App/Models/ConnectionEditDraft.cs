@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using TunnelTree.App.Localization;
 
 namespace TunnelTree.App.Models;
 
@@ -38,13 +39,13 @@ public sealed class ConnectionEditDraft
         {
             using var document = JsonDocument.Parse(text ?? "");
             if (document.RootElement.ValueKind != JsonValueKind.Object)
-            { error = "Settings JSON must be an object."; return false; }
+            { error = LocalizationService.Get("Error_JsonObject"); return false; }
             // Prevent ambiguous/double fields and avoid printing imported secrets in syntax errors.
             if (HasDuplicateProperties(document.RootElement))
-            { error = "Duplicate JSON property."; return false; }
+            { error = LocalizationService.Get("Error_JsonDuplicate"); return false; }
             return TryApplyValues(JsonNode.Parse(document.RootElement.GetRawText())!.AsObject(), requireComplete, out error);
         }
-        catch (JsonException ex) { error = $"Invalid JSON (line {ex.LineNumber + 1}, position {ex.BytePositionInLine + 1})."; return false; }
+        catch (JsonException ex) { error = LocalizationService.Format("Error_InvalidJson") + $" (line {ex.LineNumber + 1}, position {ex.BytePositionInLine + 1})."; return false; }
     }
 
     private static bool HasDuplicateProperties(JsonElement element)
@@ -75,23 +76,23 @@ public sealed class ConnectionEditDraft
     {
         error = "";
         if (values.ContainsKey("tag") || values.ContainsKey("detour"))
-        { error = "tag and detour are generated from the connection tree; remove them from settings."; return false; }
+        { error = LocalizationService.Get("Error_TagDetourGenerated"); return false; }
         if (values["type"] is not JsonValue type || !type.TryGetValue<string>(out string? protocol) || protocol != Variant.Protocol)
-        { error = "Use the protocol selector to change type; JSON type must match the selected protocol."; return false; }
+        { error = LocalizationService.Get("Error_JsonTypeMismatch"); return false; }
         if (Variant.Version is not null && values["version"]?.ToJsonString(TunnelTree.Core.TunnelTreeJson.Compact) != Variant.Version)
-        { error = "JSON version must match the selected protocol variant."; return false; }
+        { error = LocalizationService.Get("Error_JsonVersionMismatch"); return false; }
         foreach (var field in _fields)
         {
             if (!values.TryGetPropertyValue(field.Name, out var value))
             {
-                if (field.Required && requireComplete) { error = "Required field: " + field.Name; return false; }
+                if (field.Required && requireComplete) { error = LocalizationService.Format("Error_RequiredField", field.Name); return false; }
                 continue;
             }
             string text;
             if (field.Kind == SchemaEditorKind.String)
             {
                 if (value is not JsonValue scalar || !scalar.TryGetValue<string>(out string? str))
-                { error = field.Name + ": expected a string."; return false; }
+                { error = field.Name + ": " + LocalizationService.Get("Error_ExpectedString"); return false; }
                 text = str ?? "";
             }
             else text = value?.ToJsonString(TunnelTree.Core.TunnelTreeJson.Compact) ?? "null";

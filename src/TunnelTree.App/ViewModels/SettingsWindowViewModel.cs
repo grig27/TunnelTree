@@ -11,9 +11,20 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TunnelTree.App.Views;
 using TunnelTree.App.Diagnostics;
+using TunnelTree.App.Localization;
 using TunnelTree.Core;
 
 namespace TunnelTree.App.ViewModels;
+
+public sealed record LanguageOption(string Id, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
+
+public sealed record ThemeOption(string Id, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
 
 public sealed partial class SettingsWindowViewModel : ViewModelBase
 {
@@ -21,13 +32,25 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
     private readonly MainViewModel _main;
     private readonly SingBoxBaseSettings _original;
     private bool _initializing = true;
-    public string[] LanguageOptions { get; } = ["en-US", "ru-RU"];
-    public string[] ThemeOptions { get; } = ["System", "Light", "Dark"];
+    public LanguageOption[] LanguageOptions { get; } =
+    [
+        new(LocalizationService.System, LocalizationService.Get("Language_System")),
+        new(LocalizationService.English, LocalizationService.Get("Language_English")),
+        new(LocalizationService.Russian, LocalizationService.Get("Language_Russian"))
+    ];
+    public ThemeOption[] ThemeOptions { get; } =
+    [
+        new("System", LocalizationService.Get("Theme_System")),
+        new("Light", LocalizationService.Get("Theme_Light")),
+        new("Dark", LocalizationService.Get("Theme_Dark"))
+    ];
     public string[] ProxyTypeOptions { get; } = ["mixed", "socks", "http"];
     public string[] LoggingLevelOptions { get; } = ["trace", "debug", "info", "warn", "error", "fatal", "panic"];
 
-    [ObservableProperty] private string _language = "ru-RU";
-    [ObservableProperty] private string _theme = "System";
+    [ObservableProperty] private LanguageOption? _selectedLanguage;
+    [ObservableProperty] private ThemeOption? _selectedTheme;
+    public string Language => SelectedLanguage?.Id ?? LocalizationService.System;
+    public string Theme => SelectedTheme?.Id ?? "System";
     [ObservableProperty] private string _storageDirectory = "data";
     [ObservableProperty] private string _singBoxPath = "";
     [ObservableProperty] private string _singBoxVersion = "";
@@ -44,6 +67,10 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
     [ObservableProperty] private bool _tunStrictRoute = true;
     [ObservableProperty] private string _tunDns = "1.1.1.1";
     [ObservableProperty] private string _tunBootstrapDns = "1.1.1.1";
+    [ObservableProperty] private bool _minimizeToTray = true;
+    [ObservableProperty] private bool _closeToTray = true;
+    [ObservableProperty] private bool _startMinimized;
+    [ObservableProperty] private bool _startWithWindows;
     [ObservableProperty] private string _error = "";
     [ObservableProperty] private string _generatedConfigPreview = "";
 
@@ -53,8 +80,8 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
         _main = main;
         var settings = main.Settings;
         _original = settings.BaseSettings;
-        Language = settings.Language;
-        Theme = settings.Theme;
+        SelectedLanguage = LanguageOptions.FirstOrDefault(o => o.Id == ApplicationSettings.NormalizeLanguage(settings.Language)) ?? LanguageOptions[0];
+        SelectedTheme = ThemeOptions.FirstOrDefault(o => o.Id == settings.Theme) ?? ThemeOptions[0];
         StorageDirectory = settings.StorageDirectory;
         SingBoxPath = settings.SingBoxPath;
         ProxyType = _original.LocalProxy?.Type.ToString().ToLowerInvariant() ?? "mixed";
@@ -71,6 +98,10 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
         TunStrictRoute = tun.Address.Count == 0 || tun.StrictRoute;
         TunDns = tun.DnsServer;
         TunBootstrapDns = tun.BootstrapDnsServer;
+        MinimizeToTray = settings.Tray.MinimizeToTray;
+        CloseToTray = settings.Tray.CloseToTray;
+        StartMinimized = settings.Tray.StartMinimized;
+        StartWithWindows = settings.Tray.StartWithWindows;
         _initializing = false;
         UpdatePreview();
     }
@@ -92,10 +123,10 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
 
     private SingBoxBaseSettings BuildSettings()
     {
-        if (!SingBoxRuntimePolicy.IsLoopbackListenAddress(ProxyListenAddress)) throw new InvalidOperationException("Listen address must be loopback (127.0.0.1 or ::1).");
-        if (!Enum.TryParse<LocalProxyType>(ProxyType, true, out var type) || !Enum.IsDefined(type)) throw new InvalidOperationException("Select proxy type.");
+        if (!SingBoxRuntimePolicy.IsLoopbackListenAddress(ProxyListenAddress)) throw new InvalidOperationException(LocalizationService.Get("Error_ListenLoopback"));
+        if (!Enum.TryParse<LocalProxyType>(ProxyType, true, out var type) || !Enum.IsDefined(type)) throw new InvalidOperationException(LocalizationService.Get("Error_SelectProxyType"));
         if (string.IsNullOrWhiteSpace(TunName) || string.IsNullOrWhiteSpace(TunAddresses))
-            throw new InvalidOperationException("TUN interface name and addresses are required.");
+            throw new InvalidOperationException(LocalizationService.Get("Error_TunNameAddresses"));
         var tun = new TunSettings(TunDefault, TunName.Trim(),
             TunAddresses.Split(new[] { ',', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
             TunMtu, true, TunStrictRoute, TunDns.Trim(), TunBootstrapDns.Trim());
@@ -113,7 +144,7 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
             var json = SingBoxConfigBuilder.BuildBase(TunDefault ? SingBoxRuntimePolicy.CreateTunSettings(settings) : SingBoxRuntimePolicy.CreateLoopbackOnlySettings(settings));
             GeneratedConfigPreview = json.ToJsonString(TunnelTree.Core.TunnelTreeJson.Indented);
         }
-        catch (Exception ex) { GeneratedConfigPreview = ex.Message; }
+            catch (Exception ex) { GeneratedConfigPreview = UiText.Exception(ex); }
     }
 
     [RelayCommand]
@@ -121,8 +152,8 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
     {
         var items = await _window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Select sing-box.exe", AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType("Executable") { Patterns = ["*.exe"] }]
+            Title = LocalizationService.Get("Dialog_SelectSingBox"), AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType(LocalizationService.Get("FileType_Executable")) { Patterns = ["*.exe"] }]
         });
         if (items.FirstOrDefault() is { } file)
         {
@@ -134,7 +165,7 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
     [RelayCommand]
     private async Task BrowseDataAsync()
     {
-        var items = await _window.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Select data directory", AllowMultiple = false });
+        var items = await _window.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = LocalizationService.Get("Dialog_SelectDataDirectory"), AllowMultiple = false });
         if (items.FirstOrDefault() is { } folder) StorageDirectory = folder.Path.LocalPath;
     }
 
@@ -146,22 +177,22 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
             var location = SingBoxEngineLocator.Locate(new ApplicationSettings(StorageDirectory, singBoxPath: SingBoxPath));
             ApplicationJournal.Current.Engine("Detect version", location);
             var path = location.Path;
-            if (path is null || !File.Exists(path)) { SingBoxVersion = "sing-box not found"; return; }
+            if (path is null || !File.Exists(path)) { SingBoxVersion = LocalizationService.Get("Error_SingBoxNotFound"); return; }
             var info = new ProcessStartInfo { FileName = path, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
             info.ArgumentList.Add("version");
-            using var process = Process.Start(info) ?? throw new InvalidOperationException("Could not start sing-box.");
+            using var process = Process.Start(info) ?? throw new InvalidOperationException(LocalizationService.Get("Error_SingBoxStart"));
             var output = process.StandardOutput.ReadToEndAsync();
             var error = process.StandardError.ReadToEndAsync();
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             try { await process.WaitForExitAsync(timeout.Token); await Task.WhenAll(output, error).WaitAsync(timeout.Token); }
-            catch (OperationCanceledException) { if (!process.HasExited) process.Kill(entireProcessTree: true); throw new TimeoutException("Version detection timed out."); }
+            catch (OperationCanceledException) { if (!process.HasExited) process.Kill(entireProcessTree: true); throw new TimeoutException(LocalizationService.Get("Error_VersionTimeout")); }
             SingBoxVersion = process.ExitCode == 0 ? (await output).Trim() : (await error).Trim();
             var firstLine = SingBoxVersion.Split('\n', 2)[0].Trim();
             // The known version header is sufficient; do not persist arbitrary command output.
             ApplicationJournal.Current.Write("engine", $"Version command exit={process.ExitCode}" +
                 (process.ExitCode == 0 && firstLine.StartsWith("sing-box version ", StringComparison.Ordinal) ? $"; {firstLine}" : ""));
         }
-        catch (Exception ex) { SingBoxVersion = ex.Message; ApplicationJournal.Current.Failure("Detect engine version", ex); }
+        catch (Exception ex) { SingBoxVersion = UiText.Exception(ex); ApplicationJournal.Current.Failure("Detect engine version", ex); }
     }
 
     [RelayCommand]
@@ -169,15 +200,16 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
     {
         try
         {
-            var settings = new ApplicationSettings(SettingsIntegration.PortablePath(StorageDirectory.Trim()), Language, Theme, SettingsIntegration.PortablePath(SingBoxPath.Trim()), BuildSettings());
+            var settings = new ApplicationSettings(SettingsIntegration.PortablePath(StorageDirectory.Trim()), Language, Theme, SettingsIntegration.PortablePath(SingBoxPath.Trim()), BuildSettings(),
+                tray: new TraySettings(MinimizeToTray, CloseToTray, StartMinimized, StartWithWindows));
             SingBoxConfigBuilder.BuildBase(SingBoxRuntimePolicy.CreateLoopbackOnlySettings(settings.BaseSettings));
             SingBoxConfigBuilder.BuildBase(SingBoxRuntimePolicy.CreateTunSettings(settings.BaseSettings));
             if (!string.IsNullOrWhiteSpace(settings.SingBoxPath) && !File.Exists(SettingsIntegration.ResolvePath(settings.SingBoxPath)))
-                throw new InvalidOperationException("Configured engine path does not exist.");
+                throw new InvalidOperationException(LocalizationService.Get("Error_EnginePathMissing"));
             if (!_main.ApplySettings(settings, out string error)) { Error = error; return; }
             _window.Close(true);
         }
-        catch (Exception ex) { Error = ex.Message; }
+        catch (Exception ex) { Error = UiText.Exception(ex); }
     }
 
     [RelayCommand] private void Cancel() => _window.Close(false);

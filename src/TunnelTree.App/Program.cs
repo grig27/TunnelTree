@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
 using TunnelTree.App.Diagnostics;
+using TunnelTree.App.Services;
 
 namespace TunnelTree.App;
 
@@ -18,6 +19,13 @@ sealed class Program
         long entered = Stopwatch.GetTimestamp();
         if (args.Length == 1 && args[0] == "--native-aot-check")
             return Diagnostics.NativeAotCheck.Run();
+        using var instance = SingleInstanceGuard.TryAcquire();
+        if (!instance.IsPrimary)
+        {
+            SingleInstanceGuard.SignalExisting();
+            return 0;
+        }
+        App.InstanceGuard = instance;
         StartupTrace.Begin(entered, DateTimeOffset.UtcNow);
         ApplicationJournal.Start(Path.Combine(AppContext.BaseDirectory, "data", "logs"));
         try
@@ -32,6 +40,8 @@ sealed class Program
         }
         finally
         {
+            if (Application.Current is App app) App.StopActivationListener(app);
+            App.InstanceGuard = null;
             ApplicationJournal.Current.Write("app", "Application exiting.");
             // The UI lifetime has ended. Give the background file writer a bounded drain time.
             try { ApplicationJournal.Current.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3)); }

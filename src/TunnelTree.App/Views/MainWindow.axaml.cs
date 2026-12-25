@@ -6,6 +6,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Threading;
 using TunnelTree.App.ViewModels;
 using TunnelTree.App.Diagnostics;
+using TunnelTree.App.Localization;
 using TunnelTree.App.Models;
 
 namespace TunnelTree.App.Views;
@@ -16,6 +17,9 @@ public partial class MainWindow : Window
     private DiagnosticsWindow? _diagnostics;
     private bool _allowClose;
     private bool _closing;
+    private bool _exitRequested;
+    private bool _hiddenToTray;
+    private bool _restoreMaximized;
     private readonly DispatcherTimer _logTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
     private string? _logProfile;
     private long _logRevision = -1;
@@ -26,6 +30,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = new MainViewModel();
         Closing += OnClosing;
+        PropertyChanged += OnWindowPropertyChanged;
         _logTimer.Tick += (_, _) => RefreshVisibleLog();
         Opened += (_, _) => { RefreshLog(true); _logTimer.Start(); };
         Closed += (_, _) => _logTimer.Stop();
@@ -49,6 +54,66 @@ public partial class MainWindow : Window
         ApplicationLogBox.AddHandler(InputElement.PointerPressedEvent, (_, _) => PauseApplicationLog(), RoutingStrategies.Tunnel, handledEventsToo: true);
         ApplicationLogBox.AddHandler(InputElement.PointerWheelChangedEvent, (_, _) => PauseApplicationLog(), RoutingStrategies.Tunnel, handledEventsToo: true);
         ApplicationLogBox.AddHandler(InputElement.KeyDownEvent, (_, _) => PauseApplicationLog(), RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    internal bool HiddenToTray => _hiddenToTray;
+    internal bool ExitRequested => _exitRequested;
+    internal bool AllowClose => _allowClose;
+
+    internal void HideToTray()
+    {
+        if (_exitRequested || _allowClose) return;
+        _restoreMaximized = WindowState == WindowState.Maximized || _restoreMaximized && WindowState == WindowState.Minimized;
+        _hiddenToTray = true;
+        ShowInTaskbar = false;
+        Hide();
+    }
+
+    internal void RestoreFromTray()
+    {
+        _hiddenToTray = false;
+        ShowInTaskbar = true;
+        Show();
+        WindowState = _restoreMaximized ? WindowState.Maximized : WindowState.Normal;
+        Activate();
+    }
+
+    internal void RequestExit()
+    {
+        _exitRequested = true;
+        Close();
+    }
+
+    internal void ShowConnectionsFromTray()
+    {
+        RestoreFromTray();
+        MainTabs.SelectedItem = ConnectionsTab;
+    }
+
+    internal void ShowLogsFromTray()
+    {
+        RestoreFromTray();
+        MainTabs.SelectedIndex = 0;
+        BottomTabs.SelectedItem = LogTab;
+    }
+
+    internal void ShowDiagnosticsFromTray()
+    {
+        RestoreFromTray();
+        OnDiagnosticsClick(this, new RoutedEventArgs());
+    }
+
+    internal void ShowSettingsFromTray()
+    {
+        RestoreFromTray();
+        OnSettingsClick(this, new RoutedEventArgs());
+    }
+
+    private void OnWindowPropertyChanged(object? sender, Avalonia.AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != WindowStateProperty || DataContext is not MainViewModel vm) return;
+        if (WindowState == WindowState.Minimized && WindowClosePolicy.ShouldHideOnMinimize(vm.Settings.Tray.MinimizeToTray, _exitRequested))
+            HideToTray();
     }
 
     private void RefreshVisibleLog()
@@ -134,22 +199,34 @@ public partial class MainWindow : Window
         string text = vm.ConnectionsMonitor.CopyText();
         if (string.IsNullOrEmpty(text)) return;
         try { await Clipboard.SetTextAsync(text); }
-        catch { vm.Status = "Could not copy connection details."; }
+        catch { vm.Status = LocalizationService.Get("Error_CopyConnection"); }
     }
 
     private async void OnCopyLog(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not MainViewModel vm || vm.SelectedProfileId is not string id || Clipboard is null) return;
         try { await Clipboard.SetTextAsync(vm.DiagnosticLog(id)); }
-        catch { vm.Status = "Could not copy log."; }
+        catch { vm.Status = LocalizationService.Get("Error_CopyLog"); }
     }
 
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
         if (_allowClose) return;
+        var tray = DataContext is MainViewModel vmSettings ? vmSettings.Settings.Tray.CloseToTray : false;
+        var action = WindowClosePolicy.Decide(tray, _exitRequested,
+            e.CloseReason == WindowCloseReason.OSShutdown,
+            e.CloseReason == WindowCloseReason.ApplicationShutdown);
+        if (action == WindowCloseAction.HideToTray)
+        {
+            e.Cancel = true;
+            HideToTray();
+            return;
+        }
+
         e.Cancel = true;
         if (_closing) return;
         _closing = true;
+        _exitRequested = true;
         try
         {
             if (DataContext is MainViewModel vm) await vm.StopOwnedProcessesAsync();
@@ -158,8 +235,9 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            if (DataContext is MainViewModel vm) vm.Status = "Stop failed: " + ex.Message;
+            if (DataContext is MainViewModel vm) vm.Status = LocalizationService.Format("Status_StopFailed", UiText.Exception(ex));
             _closing = false;
+            _exitRequested = false;
         }
     }
 

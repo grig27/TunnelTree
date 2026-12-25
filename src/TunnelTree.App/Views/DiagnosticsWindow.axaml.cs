@@ -12,6 +12,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using TunnelTree.App.Localization;
 using TunnelTree.App.ViewModels;
 using TunnelTree.Core;
 
@@ -39,7 +40,7 @@ public partial class DiagnosticsWindow : Window
         {
             if (_updatingProfiles || !ReferenceEquals(e.Source, ProfilePicker)) return;
             ClearProfile();
-            StateLabel.Text = "Reading profile diagnostics…";
+            StateLabel.Text = LocalizationService.Get("Diag_Reading");
             if (_refreshing) _refreshPending = true;
             else await RefreshAsync();
         };
@@ -69,7 +70,8 @@ public partial class DiagnosticsWindow : Window
             _timer.Start();
             await RefreshAsync();
         };
-        Closed += (_, _) => { _closed = true; _timer.Stop(); _lifetime.Cancel(); };
+        LocalizationService.LanguageChanged += OnLanguageChanged;
+        Closed += (_, _) => { _closed = true; _timer.Stop(); _lifetime.Cancel(); LocalizationService.LanguageChanged -= OnLanguageChanged; };
     }
 
     private void UpdateProfiles(string? preferredId = null)
@@ -110,7 +112,7 @@ public partial class DiagnosticsWindow : Window
             UpdateProfiles();
             if (ProfilePicker.SelectedItem is not VpnProfile profile)
             {
-                StateLabel.Text = "No profile selected.";
+                StateLabel.Text = LocalizationService.Get("Diag_NoProfile");
                 ClearProfile();
                 return;
             }
@@ -121,33 +123,33 @@ public partial class DiagnosticsWindow : Window
             if (_closed || epoch != _refreshEpoch || (ProfilePicker.SelectedItem as VpnProfile)?.Id != profile.Id || !ReferenceEquals(Pages.SelectedItem, page)) return;
             var info = snapshot.Info;
             var apiOk = snapshot.Api.Any(e => e.Succeeded);
-            StateLabel.Text = $"{profile.Name} | {info.State} | {info.Mode} | PID {info.ProcessId?.ToString() ?? "—"} | API {(apiOk ? "available" : snapshot.ApiPort is not null && endpoints.Length == 0 ? "not queried on this tab" : "unavailable")}";
+            StateLabel.Text = $"{profile.Name} | {TrayPresentationState(info)} | {info.Mode} | PID {info.ProcessId?.ToString() ?? "—"} | API {(apiOk ? LocalizationService.Get("Diag_ApiAvailable") : snapshot.ApiPort is not null && endpoints.Length == 0 ? LocalizationService.Get("Diag_ApiNotQueried") : LocalizationService.Get("Diag_ApiUnavailable"))}";
             var overview = new StringBuilder()
-                .AppendLine($"Snapshot: {snapshot.CapturedAtUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss}")
-                .AppendLine($"Profile ID: {profile.Id}")
-                .AppendLine($"Engine: {snapshot.EnginePath ?? _main.DiagnosticEnginePath}")
-                .AppendLine($"OS: {Environment.OSVersion}")
-                .AppendLine($"Windows administrator: {SingBoxRuntimePolicy.HasTunPrivileges()}")
-                .AppendLine($"Mode: {info.Mode}")
-                .AppendLine($"State: {info.State}")
-                .AppendLine($"PID: {info.ProcessId?.ToString() ?? "—"}")
-                .AppendLine($"Start: {info.StartedAtUtc?.ToLocalTime().ToString("G") ?? "—"}")
-                .AppendLine($"Uptime: {(info.StartedAtUtc is { } start && info.ProcessId is not null ? (snapshot.CapturedAtUtc - start).ToString(@"d\.hh\:mm\:ss") : "—")}")
-                .AppendLine($"Exit code: {info.ExitCode?.ToString() ?? "—"}")
-                .AppendLine($"Last error: {info.LastError ?? "—"}")
-                .AppendLine($"Local proxy: {_main.DiagnosticProxy(profile.Id)}")
-                .AppendLine($"Clash API: {(snapshot.ApiPort is int port ? $"127.0.0.1:{port} (authenticated)" : "not running")}")
-                .AppendLine("Process running / API available do not imply VPN connectivity.");
+                .AppendLine(LocalizationService.Format("Diag_Snapshot", snapshot.CapturedAtUtc.ToLocalTime().ToString("G", CultureInfo.CurrentCulture)))
+                .AppendLine(LocalizationService.Format("Diag_ProfileId", profile.Id))
+                .AppendLine(LocalizationService.Format("Diag_Engine", snapshot.EnginePath ?? _main.DiagnosticEnginePath))
+                .AppendLine(LocalizationService.Format("Diag_Os", Environment.OSVersion))
+                .AppendLine(LocalizationService.Format("Diag_Admin", SingBoxRuntimePolicy.HasTunPrivileges()))
+                .AppendLine(LocalizationService.Format("Diag_Mode", info.Mode))
+                .AppendLine(LocalizationService.Format("Diag_State", TrayPresentationState(info)))
+                .AppendLine(LocalizationService.Format("Diag_Pid", info.ProcessId?.ToString() ?? "—"))
+                .AppendLine(LocalizationService.Format("Diag_Start", info.StartedAtUtc?.ToLocalTime().ToString("G", CultureInfo.CurrentCulture) ?? "—"))
+                .AppendLine(LocalizationService.Format("Diag_Uptime", info.StartedAtUtc is { } start && info.ProcessId is not null ? (snapshot.CapturedAtUtc - start).ToString(@"d\.hh\:mm\:ss") : "—"))
+                .AppendLine(LocalizationService.Format("Diag_ExitCode", info.ExitCode?.ToString() ?? "—"))
+                .AppendLine(LocalizationService.Format("Diag_LastError", info.LastError ?? "—"))
+                .AppendLine(LocalizationService.Format("Diag_LocalProxy", _main.DiagnosticProxy(profile.Id)))
+                .AppendLine(LocalizationService.Format("Diag_ClashApi", snapshot.ApiPort is int port ? LocalizationService.Format("Diag_ApiAuthenticated", port) : LocalizationService.Get("Diag_ApiNotRunning")))
+                .AppendLine(LocalizationService.Get("Diag_RunningNote"));
             if (snapshot.Metrics is { } metrics)
-                overview.AppendLine($"Working set: {metrics.WorkingSetBytes / 1048576.0:F1} MiB")
-                    .AppendLine($"Private memory: {metrics.PrivateMemoryBytes / 1048576.0:F1} MiB")
-                    .AppendLine($"CPU time: {metrics.CpuTime}").AppendLine($"Threads: {metrics.Threads}");
+                overview.AppendLine(LocalizationService.Format("Diag_WorkingSet", (metrics.WorkingSetBytes / 1048576.0).ToString("F1", CultureInfo.CurrentCulture)))
+                    .AppendLine(LocalizationService.Format("Diag_PrivateMemory", (metrics.PrivateMemoryBytes / 1048576.0).ToString("F1", CultureInfo.CurrentCulture)))
+                    .AppendLine(LocalizationService.Format("Diag_CpuTime", metrics.CpuTime)).AppendLine(LocalizationService.Format("Diag_Threads", metrics.Threads));
             _snapshot = snapshot;
             _overview = overview.ToString();
             RenderSelectedPage();
         }
         catch (OperationCanceledException) when (_closed) { }
-        catch (Exception ex) { if (!_closed) StateLabel.Text = "Diagnostic refresh failed: " + ex.GetType().Name; }
+        catch (Exception ex) { if (!_closed) StateLabel.Text = LocalizationService.Format("Diag_RefreshFailed", ex.GetType().Name); }
         finally
         {
             _refreshing = false;
@@ -169,11 +171,11 @@ public partial class DiagnosticsWindow : Window
     }
 
     private static string ApiText(SingBoxDiagnosticSnapshot snapshot, params string[] endpoints) =>
-        snapshot.Api.Count == 0 ? (snapshot.ApiPort is null ? "API data is available only for a running session." : "Reading selected API endpoints…") :
+        snapshot.Api.Count == 0 ? (snapshot.ApiPort is null ? LocalizationService.Get("Diag_ApiOnlyRunning") : LocalizationService.Get("Diag_ReadingApi")) :
         string.Join("\n\n", endpoints.Select(endpoint =>
         {
             var value = snapshot.Api.FirstOrDefault(x => x.Endpoint == endpoint);
-            return "/" + endpoint + (value?.Succeeded == true ? " — OK" : value is null ? " — not sampled yet" : " — unavailable") + "\n" + (value?.Text ?? "Refresh to read this endpoint.");
+            return "/" + endpoint + (value?.Succeeded == true ? " — OK" : value is null ? " — " + LocalizationService.Get("Diag_NotSampled") : " — " + LocalizationService.Get("Diag_ApiUnavailable")) + "\n" + (value?.Text ?? LocalizationService.Get("Diag_RefreshToRead"));
         }));
 
     private void ClearProfile()
@@ -193,7 +195,7 @@ public partial class DiagnosticsWindow : Window
         if (box == ConnectionsBox) return ApiText(snapshot, "connections");
         if (box == OutboundsBox) return ApiText(snapshot, "proxies", "rules");
         if (box == ConfigBox) return string.IsNullOrEmpty(snapshot.RuntimeJson) ? _main.DiagnosticPreview(id) : snapshot.RuntimeJson;
-        if (box == CheckBoxText) return "Start preflight:\n" + snapshot.Preflight + "\nManual check:\n" + _main.DiagnosticCheck(id);
+        if (box == CheckBoxText) return LocalizationService.Get("Diag_StartPreflight") + "\n" + snapshot.Preflight + "\n" + LocalizationService.Get("Diag_ManualCheck") + "\n" + _main.DiagnosticCheck(id);
         if (box == LogTextBox) return _main.DiagnosticLog(id);
         return "";
     }
@@ -212,7 +214,7 @@ public partial class DiagnosticsWindow : Window
     {
         if (text.Length > MaxPreviewChars)
         {
-            const string notice = "[Preview limited. Use Copy tab for the full captured response.]";
+            string notice = LocalizationService.Get("Diag_PreviewLimited");
             text = tail ? notice + "\n" + text[^MaxPreviewChars..] : text[..MaxPreviewChars] + "\n" + notice;
         }
         if (box.Text == text) return;
@@ -228,9 +230,9 @@ public partial class DiagnosticsWindow : Window
         try
         {
             await Clipboard.SetTextAsync(FullText(box));
-            Footer.Text = "Copied. Review diagnostic addresses and domains before sharing.";
+            Footer.Text = LocalizationService.Get("Diag_Copied");
         }
-        catch { Footer.Text = "Could not copy diagnostics."; }
+        catch { Footer.Text = LocalizationService.Get("Diag_CopyFailed"); }
     }
 
     private async void OnNetwork(object? sender, RoutedEventArgs e)
@@ -239,19 +241,19 @@ public partial class DiagnosticsWindow : Window
         _networkBusy = true;
         try
         {
-            _network = "Reading interfaces and routes…";
+            _network = LocalizationService.Get("Diag_ReadingNetwork");
             NetworkBox.Text = _network;
             var result = await Task.Run(() => CollectNetworkAsync(_lifetime.Token), _lifetime.Token);
             if (!_closed) { _network = result; SetText(NetworkBox, result); }
         }
         catch (OperationCanceledException) when (_closed) { }
-        catch (Exception ex) { if (!_closed) { _network = "Network diagnostic failed: " + ex.GetType().Name; SetText(NetworkBox, _network); } }
+        catch (Exception ex) { if (!_closed) { _network = LocalizationService.Format("Diag_NetworkFailed", ex.GetType().Name); SetText(NetworkBox, _network); } }
         finally { _networkBusy = false; }
     }
 
     private static async Task<string> CollectNetworkAsync(CancellationToken token)
     {
-        var text = new StringBuilder().AppendLine($"Snapshot: {DateTime.Now:G}").AppendLine("Network interfaces");
+        var text = new StringBuilder().AppendLine(LocalizationService.Format("Diag_Snapshot", DateTime.Now.ToString("G", CultureInfo.CurrentCulture))).AppendLine(LocalizationService.Get("Diag_NetworkInterfaces"));
         foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces())
         {
             token.ThrowIfCancellationRequested();
@@ -259,17 +261,17 @@ public partial class DiagnosticsWindow : Window
             try
             {
                 var ip = adapter.GetIPProperties();
-                text.AppendLine("  Addresses: " + string.Join(", ", ip.UnicastAddresses.Select(a => a.Address + "/" + a.PrefixLength)));
-                text.AppendLine("  Gateways: " + string.Join(", ", ip.GatewayAddresses.Select(a => a.Address)));
-                text.AppendLine("  DNS: " + string.Join(", ", ip.DnsAddresses));
+                text.AppendLine(LocalizationService.Format("Diag_Addresses", string.Join(", ", ip.UnicastAddresses.Select(a => a.Address + "/" + a.PrefixLength))));
+                text.AppendLine(LocalizationService.Format("Diag_Gateways", string.Join(", ", ip.GatewayAddresses.Select(a => a.Address))));
+                text.AppendLine(LocalizationService.Format("Diag_Dns", string.Join(", ", ip.DnsAddresses)));
                 var stats = adapter.GetIPStatistics();
-                text.AppendLine($"  RX: {stats.BytesReceived} bytes; TX: {stats.BytesSent} bytes");
+                text.AppendLine(LocalizationService.Format("Diag_RxTx", stats.BytesReceived, stats.BytesSent));
             }
-            catch (Exception ex) when (ex is NetworkInformationException or PlatformNotSupportedException) { text.AppendLine("  Details unavailable."); }
+            catch (Exception ex) when (ex is NetworkInformationException or PlatformNotSupportedException) { text.AppendLine(LocalizationService.Get("Diag_DetailsUnavailable")); }
         }
         if (!OperatingSystem.IsWindows()) return text.ToString();
         // This is a read-only OS command. No route changes or external probes.
-        text.AppendLine().AppendLine("Windows routing table (route print)");
+        text.AppendLine().AppendLine(LocalizationService.Get("Diag_RoutePrint"));
         string exe = Path.Combine(Environment.SystemDirectory, "route.exe");
         var info = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
         info.ArgumentList.Add("print");
@@ -277,7 +279,7 @@ public partial class DiagnosticsWindow : Window
         try { info.StandardOutputEncoding = Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.OEMCodePage); }
         catch (ArgumentException) { }
         using var process = Process.Start(info);
-        if (process is null) return text.AppendLine("route.exe did not start.").ToString();
+        if (process is null) return text.AppendLine(LocalizationService.Get("Diag_RouteFailed")).ToString();
         var output = process.StandardOutput.ReadToEndAsync(token);
         var error = process.StandardError.ReadToEndAsync(token);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -292,8 +294,19 @@ public partial class DiagnosticsWindow : Window
         {
             if (!process.HasExited) process.Kill(entireProcessTree: true);
             token.ThrowIfCancellationRequested();
-            text.AppendLine("route.exe timed out.");
+            text.AppendLine(LocalizationService.Get("Diag_RouteTimeout"));
         }
         return text.ToString();
     }
+
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        if (_closed) return;
+        if (_snapshot is not null) RenderSelectedPage();
+        else if (string.IsNullOrEmpty(StateLabel.Text) || StateLabel.Text == "No profile selected." || StateLabel.Text == LocalizationService.Get("Diag_NoProfile"))
+            StateLabel.Text = LocalizationService.Get("Diag_NoProfile");
+    }
+
+    private static string TrayPresentationState(SingBoxProcessInfo info) =>
+        TunnelTree.App.Models.TrayPresentation.ProcessStateText(info.State);
 }
