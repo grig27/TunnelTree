@@ -68,9 +68,11 @@ public sealed class RoutingEditorWindow : Window
                 _groups.Add(new Group { Name = g.Name, Priority = g.Priority, Enabled = g.Enabled,
                     Rules = g.Rules.OrderBy(r => r.Priority).Select(r => new Rule
                     { Kind = r.Kind, Values = r.Values, Target = r.Target, Priority = r.Priority, Enabled = r.Enabled }).ToList() });
+        ToolTip.SetTip(_custom, "Enable explicit routes and a default exit for multiple branches.");
         _custom.IsChecked = profile.Routing is not null || _targets.Count > 2;
         var leaves = Leaves(profile.RootNodes).ToArray();
         _final = TargetBox(profile.Routing?.FinalTarget ?? (leaves.Length == 1 ? VpnRoutingPlan.NodeTarget(leaves[0].Id) : null));
+        ToolTip.SetTip(_final, "Default exit for traffic not matched by any enabled rule; also used by shared TUN DNS.");
 
         var root = new DockPanel { Margin = new Thickness(12) };
         var header = new StackPanel { Spacing = 6, Margin = new Thickness(0,0,0,8) };
@@ -117,6 +119,21 @@ public sealed class RoutingEditorWindow : Window
     private static Button Button(string title, Action action, bool enabled = true)
     {
         var b = new Button { Content = title, IsEnabled = enabled };
+        ToolTip.SetShowOnDisabled(b, true);
+        ToolTip.SetTip(b, title switch
+        {
+            "+ Group" => "Create a group of ordered routing rules.",
+            "Sort by priority" => "Reorder groups and rules by their numeric priorities.",
+            "+ Rule for selected node" => "Create a group and rule targeting the selected tree node.",
+            "+ Rule" => "Add a rule to this group.",
+            "↑" => enabled ? "Move up and renumber this list." : "Already first.",
+            "↓" => enabled ? "Move down and renumber this list." : "Already last.",
+            "Remove" => "Remove this group and all its rules from the draft.",
+            "×" => "Remove this rule from the draft.",
+            "Save" => "Validate and save the routing draft.",
+            "Cancel" => "Discard the routing draft.",
+            _ => title
+        });
         b.Click += (_, _) => action(); return b;
     }
     private static TextBox Text(string value, Action<string> changed, double width = double.NaN)
@@ -142,6 +159,7 @@ public sealed class RoutingEditorWindow : Window
     {
         var box = new ComboBox { ItemsSource = _targets, SelectedItem = _targets.FirstOrDefault(c => c.Key == value),
             HorizontalAlignment = HorizontalAlignment.Stretch, MinWidth = 150 };
+        ToolTip.SetTip(box, "Choose the outbound node or direct connection for this rule.");
         box.SelectionChanged += (_, _) => changed?.Invoke((box.SelectedItem as Choice)?.Key ?? "");
         return box;
     }
@@ -184,11 +202,13 @@ public sealed class RoutingEditorWindow : Window
                 Add(DragHandle(rule),0); Add(Enabled(rule.Enabled, v => rule.Enabled = v),1);
                 Add(Priority(rule.Priority, v => rule.Priority = v),2);
                 var kind = new ComboBox { ItemsSource = Kinds, SelectedItem = Kinds.FirstOrDefault(k => k.Key == rule.Kind) };
+                ToolTip.SetTip(kind, "Match destination address, domain, process name or executable path.");
                 kind.SelectionChanged += (_,_) => rule.Kind = (kind.SelectedItem as KindChoice)?.Key ?? "";
                 Add(kind,3);
                 var text = Text(rule.Values, v => rule.Values = v);
                 text.AcceptsReturn = true; text.TextWrapping = TextWrapping.Wrap; text.MinHeight=36; text.MaxHeight=90;
                 text.PlaceholderText = "Values (lines / commas)";
+                ToolTip.SetTip(text, "Any matching value triggers the rule. Separate values with newlines or commas.");
                 Add(text,4); Add(TargetBox(rule.Target, v => rule.Target = v),5);
                 var actions = Horizontal();
                 actions.Children.Add(Button("↑", () => Move(group.Rules, rule, -1,(r,n)=>r.Priority=n), group.Rules.IndexOf(rule)>0));

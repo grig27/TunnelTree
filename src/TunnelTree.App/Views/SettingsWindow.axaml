@@ -9,13 +9,13 @@
             <TabItem Header="General">
                 <StackPanel Margin="10" Spacing="8">
                     <TextBlock Text="Property editor language"/>
-                    <ComboBox ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding Language}"/>
+                    <ComboBox ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding Language}" ToolTip.Tip="Language of schema/property labels, not the entire application interface." ToolTip.ShowOnDisabled="True"/>
                     <TextBlock Text="Theme"/>
-                    <ComboBox ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding Theme}"/>
+                    <ComboBox ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding Theme}" ToolTip.Tip="Choose light, dark or the operating system theme." ToolTip.ShowOnDisabled="True"/>
                     <TextBlock Text="Data directory"/>
                     <Grid ColumnDefinitions="*,Auto">
-                        <TextBox Text="{Binding StorageDirectory}"/>
-                        <Button Grid.Column="1" Content="Browse..." Command="{Binding BrowseDataCommand}" Margin="8,0,0,0"/>
+                        <TextBox Text="{Binding StorageDirectory}" ToolTip.Tip="Location of the portable catalog and profile data; existing destination catalogs are not overwritten." ToolTip.ShowOnDisabled="True"/>
+                        <Button Grid.Column="1" Content="Browse..." Command="{Binding BrowseDataCommand}" Margin="8,0,0,0" ToolTip.Tip="Choose a directory for TunnelTree data." ToolTip.ShowOnDisabled="True"/>
                     </Grid>
                     <TextBlock Text="Changing the directory copies the catalog; an existing destination catalog is never overwritten." TextWrapping="Wrap" Opacity=".7"/>
                 </StackPanel>
@@ -24,60 +24,60 @@
                 <StackPanel Margin="10" Spacing="8">
                     <TextBlock Text="sing-box executable (empty = auto-detect)"/>
                     <Grid ColumnDefinitions="*,Auto">
-                        <TextBox Text="{Binding SingBoxPath}"/>
-                        <Button Grid.Column="1" Content="Browse..." Command="{Binding BrowseSingBoxCommand}" Margin="8,0,0,0"/>
+                        <TextBox Text="{Binding SingBoxPath}" ToolTip.Tip="Path to the sing-box executable; leave empty for auto-detection." ToolTip.ShowOnDisabled="True"/>
+                        <Button Grid.Column="1" Content="Browse..." Command="{Binding BrowseSingBoxCommand}" Margin="8,0,0,0" ToolTip.Tip="Select the sing-box executable." ToolTip.ShowOnDisabled="True"/>
                     </Grid>
-                    <Button Content="Detect version" Command="{Binding DetectVersionCommand}"/>
+                    <Button Content="Detect version" Command="{Binding DetectVersionCommand}" ToolTip.Tip="Run sing-box version without starting a tunnel." ToolTip.ShowOnDisabled="True"/>
                     <ScrollViewer MaxHeight="240"><TextBlock Text="{Binding SingBoxVersion}" TextWrapping="Wrap" FontFamily="Consolas"/></ScrollViewer>
                 </StackPanel>
             </TabItem>
             <TabItem Header="Proxy">
                 <StackPanel Margin="10" Spacing="8">
                     <TextBlock Text="Type"/>
-                    <ComboBox ItemsSource="{Binding ProxyTypeOptions}" SelectedItem="{Binding ProxyType}"/>
+                    <ComboBox ItemsSource="{Binding ProxyTypeOptions}" SelectedItem="{Binding ProxyType}" ToolTip.Tip="Mixed supports SOCKS and HTTP on the same local listener." ToolTip.ShowOnDisabled="True"/>
                     <TextBlock Text="Loopback address"/>
-                    <TextBox Text="{Binding ProxyListenAddress}"/>
+                    <TextBox Text="{Binding ProxyListenAddress}" ToolTip.Tip="Loopback only: 127.0.0.1 or ::1." ToolTip.ShowOnDisabled="True"/>
                     <TextBlock Text="Starting port"/>
-                    <NumericUpDown Minimum="1" Maximum="65535" Value="{Binding ProxyListenPort}" Increment="1"/>
+                    <NumericUpDown Minimum="1" Maximum="65535" Value="{Binding ProxyListenPort}" Increment="1" ToolTip.Tip="First candidate port. Each simultaneous proxy profile receives its own available port." ToolTip.ShowOnDisabled="True"/>
                     <TextBlock Text="Each proxy profile gets a separate loopback port. TUN also provides a local proxy; Windows system proxy is not modified." TextWrapping="Wrap" Opacity=".7"/>
                 </StackPanel>
             </TabItem>
             <TabItem Header="TUN">
                 <ScrollViewer>
                     <StackPanel Margin="10" Spacing="8">
-                        <CheckBox Content="Use TUN by default" IsChecked="{Binding TunDefault}"/>
+                        <CheckBox Content="Use TUN by default" IsChecked="{Binding TunDefault}" ToolTip.Tip="Select TUN as the default connection mode on startup." ToolTip.ShowOnDisabled="True"/>
                         <TextBlock Text="Interface name"/>
-                        <TextBox Text="{Binding TunName}"/>
+                        <TextBox Text="{Binding TunName}" ToolTip.Tip="Name of the virtual network interface." ToolTip.ShowOnDisabled="True"/>
                         <TextBlock Text="Tunnel addresses (CIDR, comma-separated)"/>
-                        <TextBox Text="{Binding TunAddresses}"/>
+                        <TextBox Text="{Binding TunAddresses}" ToolTip.Tip="IPv4 and/or IPv6 interface addresses with CIDR prefixes, separated by commas." ToolTip.ShowOnDisabled="True"/>
                         <TextBlock Text="MTU"/>
-                        <NumericUpDown Minimum="1280" Maximum="1500" Value="{Binding TunMtu}" Increment="10"/>
-                        <CheckBox Content="Strict routing" IsChecked="{Binding TunStrictRoute}"/>
+                        <NumericUpDown Minimum="1280" Maximum="1500" Value="{Binding TunMtu}" Increment="10" ToolTip.Tip="Maximum packet size for the virtual TUN interface, in bytes." ToolTip.ShowOnDisabled="True"/>
+                        <CheckBox Content="Strict routing" IsChecked="{Binding TunStrictRoute}" ToolTip.Tip="Enable strict routing in sing-box. Verify routing and DNS with your system configuration." ToolTip.ShowOnDisabled="True"/>
                         <TextBlock Text="DNS through final tunnel (IP)"/>
-                        <TextBox Text="{Binding TunDns}"/>
+                        <TextBox Text="{Binding TunDns}" ToolTip.Tip="IP address of DNS resolver reached through the default outbound." ToolTip.ShowOnDisabled="True"/>
                         <TextBlock Text="Direct bootstrap DNS (IP; used to resolve endpoint names)"/>
-                        <TextBox Text="{Binding TunBootstrapDns}"/>
+                        <TextBox Text="{Binding TunBootstrapDns}" ToolTip.Tip="Direct resolver for VPN endpoint names before the tunnel is established." ToolTip.ShowOnDisabled="True"/>
                         <TextBlock Text="TUN changes Windows routes and DNS; run TunnelTree as administrator. Only one TUN profile may run at a time; stop proxy profiles first. Auto route is always enabled. Direct bootstrap DNS is not sent through the VPN. Verify routes after stopping." TextWrapping="Wrap" Opacity=".75"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
             <TabItem Header="Logging">
                 <StackPanel Margin="10" Spacing="8">
-                    <CheckBox Content="Enable sing-box log" IsChecked="{Binding LoggingEnabled}"/>
+                    <CheckBox Content="Enable sing-box log" IsChecked="{Binding LoggingEnabled}" ToolTip.Tip="Collect sing-box log output for each profile." ToolTip.ShowOnDisabled="True"/>
                     <TextBlock Text="Level"/>
-                    <ComboBox ItemsSource="{Binding LoggingLevelOptions}" SelectedItem="{Binding LoggingLevel}"/>
-                    <CheckBox Content="Include sing-box timestamp" IsChecked="{Binding LoggingTimestamp}"/>
+                    <ComboBox ItemsSource="{Binding LoggingLevelOptions}" SelectedItem="{Binding LoggingLevel}" ToolTip.Tip="Select verbosity; debug and trace generate more messages." ToolTip.ShowOnDisabled="True"/>
+                    <CheckBox Content="Include sing-box timestamp" IsChecked="{Binding LoggingTimestamp}" ToolTip.Tip="Include timestamps in engine log messages." ToolTip.ShowOnDisabled="True"/>
                     <TextBlock Text="Logs are displayed in the main window, separately for each profile. Select debug or trace before connecting." TextWrapping="Wrap"/>
                 </StackPanel>
             </TabItem>
             <TabItem Header="Preview">
-                <TextBox Margin="10" Text="{Binding GeneratedConfigPreview}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="Wrap"/>
+                <TextBox Margin="10" Text="{Binding GeneratedConfigPreview}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="Wrap" ToolTip.Tip="Generated base configuration preview, without profile-specific nodes." ToolTip.ShowOnDisabled="True"/>
             </TabItem>
         </TabControl>
         <TextBlock Grid.Row="1" Text="{Binding Error}" Foreground="Red" TextWrapping="Wrap"/>
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,10,0,0">
-            <Button Content="OK" Command="{Binding OkCommand}" IsDefault="True" MinWidth="80"/>
-            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" MinWidth="80"/>
+            <Button Content="OK" Command="{Binding OkCommand}" IsDefault="True" MinWidth="80" ToolTip.Tip="Validate and save settings." ToolTip.ShowOnDisabled="True"/>
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" MinWidth="80" ToolTip.Tip="Discard unsaved changes." ToolTip.ShowOnDisabled="True"/>
         </StackPanel>
     </Grid>
 </Window>

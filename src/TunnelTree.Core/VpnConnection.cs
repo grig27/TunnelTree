@@ -10,6 +10,8 @@ public sealed class VpnConnection
     public string Name { get; }
     public string Section { get; }
     private readonly JsonObject? _settings;
+    // Read a scalar without cloning the entire defensive JSON snapshot.
+    public string Protocol => _settings?["type"]?.ToString() ?? Section;
     public JsonObject? Settings => _settings?.DeepClone() as JsonObject;
 
     public VpnConnection(string id, string name, string section, JsonObject? settings)

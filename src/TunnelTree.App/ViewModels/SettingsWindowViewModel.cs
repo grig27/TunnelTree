@@ -19,6 +19,7 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
     private readonly SettingsWindow _window;
     private readonly MainViewModel _main;
     private readonly SingBoxBaseSettings _original;
+    private bool _initializing = true;
     public string[] LanguageOptions { get; } = ["en-US", "ru-RU"];
     public string[] ThemeOptions { get; } = ["System", "Light", "Dark"];
     public string[] ProxyTypeOptions { get; } = ["mixed", "socks", "http"];
@@ -69,6 +70,7 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
         TunStrictRoute = tun.Address.Count == 0 || tun.StrictRoute;
         TunDns = tun.DnsServer;
         TunBootstrapDns = tun.BootstrapDnsServer;
+        _initializing = false;
         UpdatePreview();
     }
 
@@ -103,6 +105,7 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
 
     private void UpdatePreview()
     {
+        if (_initializing) return;
         try
         {
             var settings = BuildSettings();

@@ -37,6 +37,7 @@ public sealed class ProfileTreeItem : ObservableObject
     public string TrafficRate { get => _trafficRate; set => SetProperty(ref _trafficRate, value); }
     public string TrafficStatus { get => _trafficStatus; set => SetProperty(ref _trafficStatus, value); }
     public IReadOnlyList<ProfileTreeItem> Children { get; }
+    internal string? TrafficTag { get; }
 
     public ProfileTreeItem(VpnProfile profile, VpnNode? node, IReadOnlyDictionary<string, VpnConnection> catalog)
     {
@@ -44,7 +45,7 @@ public sealed class ProfileTreeItem : ObservableObject
         Node = node;
         if (node is null) { Name = profile.Name; Detail = "Profile"; }
         else if (node.ConnectionId is string id && catalog.TryGetValue(id, out var connection))
-        { Name = connection.Name; Detail = connection.Settings?["type"]?.ToString() ?? connection.Section; }
+        { Name = connection.Name; Detail = connection.Protocol; TrafficTag = SingBoxConfigBuilder.GetNodeTag(node.Id, id); }
         else { Name = "Missing connection"; Detail = node.ConnectionId ?? ""; }
         Children = (node?.Children ?? profile.RootNodes).Select(n => new ProfileTreeItem(profile, n, catalog)).ToArray();
     }
@@ -56,6 +57,11 @@ public sealed partial class MainViewModel : ViewModelBase
     private ApplicationSettings _settings = new();
     private TunnelTreeConfiguration _configuration = new(TunnelTreeConfiguration.FormatVersion);
     private readonly SingBoxProcessManager _processManager = new();
+    private ConfigurationIndex _index = new(new(TunnelTreeConfiguration.FormatVersion));
+    private readonly Dictionary<string, ProfileTreeItem> _profileItems = new(StringComparer.Ordinal);
+    private readonly bool _hasTunPrivileges = SingBoxRuntimePolicy.HasTunPrivileges();
+    private VpnConnection? _previewConnection;
+    private bool _previewShowsSecrets;
     private readonly Dictionary<string, int> _ports = new(StringComparer.Ordinal);
     private readonly ProfileLogBuffer _logs = new();
     private readonly Dictionary<string, SingBoxTrafficSnapshot> _traffic = new(StringComparer.Ordinal);
@@ -73,17 +79,18 @@ public sealed partial class MainViewModel : ViewModelBase
     public ObservableCollection<ProfileTreeItem> Profiles { get; } = new();
     public ObservableCollection<VpnConnection> Connections { get; } = new();
     public ApplicationSettings Settings => _settings;
-    public bool CanChangeSettings => _loaded && !_closing && !AnyActive;
+    public MainCommandState Actions { get; private set; } = null!;
+    public bool CanChangeSettings => Actions?.Settings.Enabled == true;
     public SingBoxRuntimeMode[] ModeOptions { get; } = [SingBoxRuntimeMode.Proxy, SingBoxRuntimeMode.Tun];
     [ObservableProperty] private SingBoxRuntimeMode _selectedMode = SingBoxRuntimeMode.Proxy;
     [ObservableProperty] private string _nodeSettingsJson = "";
     [ObservableProperty] private string _nodeSettingsTitle = "";
     [ObservableProperty] private bool _showNodeSecrets;
     public string ModeHint => SelectedMode == SingBoxRuntimeMode.Tun
-        ? (SingBoxRuntimePolicy.HasTunPrivileges() ? "TUN: one session, multiple routed branches." : "TUN: run TunnelTree as administrator.")
+        ? (_hasTunPrivileges ? "TUN: one session, multiple routed branches." : "TUN: run TunnelTree as administrator.")
         : "Proxy: per-profile loopback listener.";
     private VpnConnection? SelectedNodeConnection => SelectedTreeItem?.Node?.ConnectionId is string id
-        ? _configuration.Connections.FirstOrDefault(c => c.Id == id) : null;
+        ? _index.Connections.GetValueOrDefault(id) : null;
     private VpnConnection? InspectedConnection => SelectedTreeItem?.Node is not null ? SelectedNodeConnection : SelectedConnection;
 
     [ObservableProperty] private ProfileTreeItem? _selectedTreeItem;
@@ -116,21 +123,18 @@ public sealed partial class MainViewModel : ViewModelBase
         ? $"{_settings.BaseSettings.LocalProxy?.Type.ToString() ?? "Mixed"} {_settings.BaseSettings.LocalProxy?.ListenAddress ?? "127.0.0.1"}:{port}" : "Assigned on connect";
     private VpnProfile? SelectedProfile => SelectedTreeItem?.Profile;
     private bool AnyActive => _processManager.GetAllStates().Any(Active);
-    private static bool Active(SingBoxProcessInfo info) => info.ProcessId is not null || info.State is SingBoxProcessState.Starting or SingBoxProcessState.Running or SingBoxProcessState.Stopping;
-    private bool IsActive(string id) => Active(_processManager.GetState(id));
+    private static bool Active(SingBoxProcessInfo info) => MainCommandState.IsActive(info);
     private bool CanEdit => _loaded && !_closing;
-    private bool CanEditProfile => CanEdit && SelectedProfile is { } p && !IsActive(p.Id);
-    private bool CanEditInspectedConnection => CanEdit && InspectedConnection is { } c && !_configuration.Profiles.Any(p => IsActive(p.Id) && References(p, c.Id));
-    private bool CanEditConnection => CanEdit && SelectedConnection is { } c && !_configuration.Profiles.Any(p => IsActive(p.Id) && References(p, c.Id));
-    private bool CanAddRoot => CanEditProfile && SelectedConnection is not null;
-    private bool CanEditNode => CanEditProfile && SelectedTreeItem?.Node is not null;
-    private bool CanAddChild => CanEditNode && SelectedConnection is not null;
-    private bool CanGenerate => CanEdit && SelectedProfile is { RootNodes.Count: > 0 };
-    private bool CanConnect => CanGenerate && !IsActive(SelectedProfile!.Id) &&
-        !_processManager.GetAllStates().Any(info => Active(info) &&
-            (SelectedMode == SingBoxRuntimeMode.Tun || info.Mode == SingBoxRuntimeMode.Tun));
-    private bool CanDisconnect => !_closing && SelectedProfile is { } p && IsActive(p.Id);
-    private static bool References(VpnProfile p, string id) => Walk(p.RootNodes).Any(n => n.ConnectionId == id);
+    private bool CanEditProfile => Actions?.RenameProfile.Enabled == true;
+    private bool CanEditInspectedConnection => Actions?.EditInspectedConnection.Enabled == true;
+    private bool CanEditConnection => Actions?.EditConnection.Enabled == true;
+    private bool CanDeleteConnection => Actions?.DeleteConnection.Enabled == true;
+    private bool CanAddRoot => Actions?.AddRoot.Enabled == true;
+    private bool CanEditNode => Actions?.DeleteNode.Enabled == true;
+    private bool CanAddChild => Actions?.AddChild.Enabled == true;
+    private bool CanGenerate => Actions?.Generate.Enabled == true;
+    private bool CanConnect => Actions?.Connect.Enabled == true;
+    private bool CanDisconnect => Actions?.Disconnect.Enabled == true;
 
     public MainViewModel()
     {
@@ -142,10 +146,11 @@ public sealed partial class MainViewModel : ViewModelBase
                 (current.State == SingBoxProcessState.Starting || current.StartedAtUtc != previous.StartedAtUtc))
                 _traffic.Remove(info.ProfileId);
             _trafficErrors.Remove(info.ProfileId);
-            RefreshState();
+            RefreshProfileRuntime(info.ProfileId, current);
         });
         // The pipe reader writes directly to a bounded, thread-safe buffer; no per-line UI work.
         _processManager.LogReceived += (_, e) => AppendLog(e.ProfileId, e.Stream, e.Line);
+        _rebuilding = true;
         try
         {
             _settings = SettingsIntegration.Load(_settingsPath, out var warning);
@@ -184,7 +189,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public bool ApplySettings(ApplicationSettings settings, out string error)
     {
         error = "";
-        if (!CanChangeSettings) { error = "Stop all profiles before changing settings."; return false; }
+        if (!CanEdit || AnyActive) { error = "Configuration unavailable or profiles still active. Stop all profiles before changing settings."; return false; }
         try
         {
             var oldPath = SettingsIntegration.ConfigurationPath(_settings);
@@ -196,7 +201,9 @@ public sealed partial class MainViewModel : ViewModelBase
             }
             ApplicationSettingsStorage.Save(settings, _settingsPath);
             _settings = settings;
-            SelectedMode = settings.BaseSettings.Tun?.Enabled == true ? SingBoxRuntimeMode.Tun : SingBoxRuntimeMode.Proxy;
+            _rebuilding = true;
+            try { SelectedMode = settings.BaseSettings.Tun?.Enabled == true ? SingBoxRuntimeMode.Tun : SingBoxRuntimeMode.Proxy; }
+            finally { _rebuilding = false; }
             _ports.Clear(); _previews.Clear(); _checks.Clear();
             ApplyTheme();
             Status = $"Settings saved. Data: {newPath}";
@@ -232,14 +239,22 @@ public sealed partial class MainViewModel : ViewModelBase
         _rebuilding = true;
         try
         {
-            var catalog = _configuration.Connections.ToDictionary(c => c.Id, StringComparer.Ordinal);
+            _index = new ConfigurationIndex(_configuration);
+            var catalog = _index.Connections;
             Connections.Clear();
-            foreach (var c in catalog.Values) Connections.Add(c);
+            foreach (var c in _configuration.Connections) Connections.Add(c);
             Profiles.Clear();
-            foreach (var profile in _configuration.Profiles) Profiles.Add(new(profile, null, catalog));
+            _profileItems.Clear();
+            foreach (var profile in _configuration.Profiles)
+            {
+                var item = new ProfileTreeItem(profile, null, catalog);
+                Profiles.Add(item);
+                _profileItems.Add(profile.Id, item);
+            }
             var root = Profiles.FirstOrDefault(p => p.Profile.Id == profileId) ?? Profiles.FirstOrDefault();
             SelectedTreeItem = root is null ? null : FindItem(root, nodeId) ?? root;
-            SelectedConnection = Connections.FirstOrDefault(c => c.Id == connectionId) ?? Connections.FirstOrDefault();
+            SelectedConnection = (connectionId is not null ? catalog.GetValueOrDefault(connectionId) : null) ?? Connections.FirstOrDefault();
+            ShowNodeSecrets = false;
         }
         finally { _rebuilding = false; }
         RefreshState();
@@ -252,34 +267,91 @@ public sealed partial class MainViewModel : ViewModelBase
         return null;
     }
 
-    partial void OnSelectedTreeItemChanged(ProfileTreeItem? value) { ShowNodeSecrets = false; if (!_rebuilding) RefreshState(); }
-    partial void OnSelectedConnectionChanged(VpnConnection? value) { ShowNodeSecrets = false; if (!_rebuilding) RefreshState(); }
-    partial void OnSelectedModeChanged(SingBoxRuntimeMode value) { OnPropertyChanged(nameof(ModeHint)); if (!_rebuilding) RefreshState(); }
-    partial void OnShowNodeSecretsChanged(bool value) => RefreshNodeSettings();
+    partial void OnSelectedTreeItemChanged(ProfileTreeItem? value)
+    {
+        if (_rebuilding) return;
+        ResetSecretsAndRefreshPreview();
+        NotifySelection();
+        RefreshSelectedRuntime();
+        RefreshActions();
+    }
+
+    partial void OnSelectedConnectionChanged(VpnConnection? value)
+    {
+        if (_rebuilding) return;
+        ResetSecretsAndRefreshPreview();
+        RefreshActions();
+    }
+
+    partial void OnSelectedModeChanged(SingBoxRuntimeMode value)
+    {
+        if (_rebuilding) return;
+        OnPropertyChanged(nameof(ModeHint));
+        RefreshActions();
+    }
+
+    partial void OnShowNodeSecretsChanged(bool value) { if (!_rebuilding) RefreshNodeSettings(); }
+
+    private void ResetSecretsAndRefreshPreview()
+    {
+        if (ShowNodeSecrets) ShowNodeSecrets = false; // the property callback refreshes once
+        else RefreshNodeSettings();
+    }
 
     private void RefreshNodeSettings()
     {
         var connection = InspectedConnection;
         NodeSettingsTitle = connection is null ? "Select a node or catalog connection." :
             (SelectedTreeItem?.Node is not null ? "Node connection: " : "Catalog connection: ") + connection.Name;
+        // Immutable connection instances change on save; process events and repeated selections cannot change their JSON.
+        if (ReferenceEquals(_previewConnection, connection) && _previewShowsSecrets == ShowNodeSecrets) return;
         var settings = connection?.Settings;
         NodeSettingsJson = settings is null ? "" : (ShowNodeSecrets ? settings : SingBoxDiagnostics.Redact(settings))!.ToJsonString(PreviewOptions);
+        _previewConnection = connection;
+        _previewShowsSecrets = ShowNodeSecrets;
     }
 
     [RelayCommand(CanExecute = nameof(CanEditInspectedConnection))]
     private Task EditInspectedConnectionAsync() => EditConnectionCoreAsync(InspectedConnection);
 
+    private void NotifySelection()
+    {
+        OnPropertyChanged(nameof(SelectedProfileName));
+        OnPropertyChanged(nameof(SelectedNodeName));
+        OnPropertyChanged(nameof(SelectedRoutingSummary));
+    }
 
+    // Full tree refresh only on load/save/settings/close, never on a selection or config preview.
     private void RefreshState()
     {
-        foreach (var item in Profiles)
-        {
-            var state = _processManager.GetState(item.Profile.Id);
-            item.Detail = state.State.ToString() + (Active(state) ? " " + state.Mode : "") + (_ports.TryGetValue(item.Profile.Id, out int port) ? $" :{port}" : "");
-            UpdateTrafficTree(item, state);
-        }
+        foreach (var item in Profiles) UpdateProfileRuntime(item, _processManager.GetState(item.Profile.Id));
+        RefreshSelectedRuntime();
+        RefreshNodeSettings();
+        NotifySelection();
+        OnPropertyChanged(nameof(ModeHint));
+        RefreshActions();
+    }
+
+    private void UpdateProfileRuntime(ProfileTreeItem item, SingBoxProcessInfo state)
+    {
+        item.Detail = state.State.ToString() + (Active(state) ? " " + state.Mode : "") +
+            (_ports.TryGetValue(item.Profile.Id, out int port) ? $" :{port}" : "");
+        UpdateTrafficTree(item, state);
+    }
+
+    private void RefreshProfileRuntime(string id, SingBoxProcessInfo? state = null)
+    {
+        state ??= _processManager.GetState(id);
+        if (!Active(state)) _ports.Remove(id);
+        if (_profileItems.TryGetValue(id, out var item)) UpdateProfileRuntime(item, state);
+        if (SelectedProfile?.Id == id) RefreshSelectedRuntime(state);
+        RefreshActions();
+    }
+
+    private void RefreshSelectedRuntime(SingBoxProcessInfo? info = null)
+    {
         var p = SelectedProfile;
-        var info = p is null ? null : _processManager.GetState(p.Id);
+        info ??= p is null ? null : _processManager.GetState(p.Id);
         if (p is not null && info is not null && !Active(info)) _ports.Remove(p.Id);
         ProcessStateText = info is null ? "Stopped" : $"{info.State}" + (Active(info) ? " | " + info.Mode : "") +
             (info.ProcessId is int pid ? $" | PID {pid}" : "") +
@@ -287,13 +359,50 @@ public sealed partial class MainViewModel : ViewModelBase
             (info.LastError is null ? "" : " | " + info.LastError);
         GeneratedConfigPreview = p is not null && _previews.TryGetValue(p.Id, out var preview) ? preview : "";
         CheckConfigResult = p is not null && _checks.TryGetValue(p.Id, out var check) ? check : "";
-        RefreshNodeSettings();
-        OnPropertyChanged(nameof(ModeHint)); OnPropertyChanged(nameof(SelectedProfileName)); OnPropertyChanged(nameof(SelectedNodeName)); OnPropertyChanged(nameof(SelectedRoutingSummary)); OnPropertyChanged(nameof(ProxyAddress)); OnPropertyChanged(nameof(CanChangeSettings));
-        EditRoutingCommand.NotifyCanExecuteChanged(); AddProfileCommand.NotifyCanExecuteChanged(); RenameProfileCommand.NotifyCanExecuteChanged(); DeleteProfileCommand.NotifyCanExecuteChanged();
-        EditInspectedConnectionCommand.NotifyCanExecuteChanged();
-        AddConnectionCommand.NotifyCanExecuteChanged(); EditConnectionCommand.NotifyCanExecuteChanged(); DeleteConnectionCommand.NotifyCanExecuteChanged();
-        AddRootNodeCommand.NotifyCanExecuteChanged(); AddChildNodeCommand.NotifyCanExecuteChanged(); DeleteNodeCommand.NotifyCanExecuteChanged();
-        GenerateConfigCommand.NotifyCanExecuteChanged(); CheckConfigCommand.NotifyCanExecuteChanged(); ConnectCommand.NotifyCanExecuteChanged(); DisconnectCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ProxyAddress));
+    }
+
+    private void RefreshActions()
+    {
+        var previous = Actions;
+        var next = MainCommandState.Evaluate(_index, _processManager.GetAllStates(), _loaded, _closing,
+            SelectedProfile, SelectedTreeItem?.Node, SelectedConnection, InspectedConnection, SelectedMode, _hasTunPrivileges);
+        if (next == previous) return;
+        Actions = next;
+        OnPropertyChanged(nameof(Actions));
+        // A changed tooltip is not necessarily a change in CanExecute.
+        if (previous?.Settings.Enabled != next.Settings.Enabled) OnPropertyChanged(nameof(CanChangeSettings));
+        if (previous?.AddProfile.Enabled != next.AddProfile.Enabled) AddProfileCommand.NotifyCanExecuteChanged();
+        if (previous?.RenameProfile.Enabled != next.RenameProfile.Enabled) RenameProfileCommand.NotifyCanExecuteChanged();
+        if (previous?.DeleteProfile.Enabled != next.DeleteProfile.Enabled) DeleteProfileCommand.NotifyCanExecuteChanged();
+        if (previous?.AddConnection.Enabled != next.AddConnection.Enabled) AddConnectionCommand.NotifyCanExecuteChanged();
+        if (previous?.EditConnection.Enabled != next.EditConnection.Enabled) EditConnectionCommand.NotifyCanExecuteChanged();
+        if (previous?.DeleteConnection.Enabled != next.DeleteConnection.Enabled) DeleteConnectionCommand.NotifyCanExecuteChanged();
+        if (previous?.EditInspectedConnection.Enabled != next.EditInspectedConnection.Enabled) EditInspectedConnectionCommand.NotifyCanExecuteChanged();
+        if (previous?.AddRoot.Enabled != next.AddRoot.Enabled) AddRootNodeCommand.NotifyCanExecuteChanged();
+        if (previous?.AddChild.Enabled != next.AddChild.Enabled) AddChildNodeCommand.NotifyCanExecuteChanged();
+        if (previous?.DeleteNode.Enabled != next.DeleteNode.Enabled) DeleteNodeCommand.NotifyCanExecuteChanged();
+        if (previous?.EditRouting.Enabled != next.EditRouting.Enabled) EditRoutingCommand.NotifyCanExecuteChanged();
+        if (previous?.Generate.Enabled != next.Generate.Enabled) GenerateConfigCommand.NotifyCanExecuteChanged();
+        if (previous?.Check.Enabled != next.Check.Enabled) CheckConfigCommand.NotifyCanExecuteChanged();
+        if (previous?.Connect.Enabled != next.Connect.Enabled) ConnectCommand.NotifyCanExecuteChanged();
+        if (previous?.Disconnect.Enabled != next.Disconnect.Enabled) DisconnectCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanMutateProfileNow(string id)
+    {
+        if (CanEdit && !Active(_processManager.GetState(id))) return true;
+        Status = "Stop the selected profile before editing it.";
+        RefreshActions();
+        return false;
+    }
+
+    private bool CanMutateConnectionNow(string id)
+    {
+        if (CanEdit && !_index.References(id).Any(p => Active(_processManager.GetState(p.Id)))) return true;
+        Status = "Stop all active profiles using this connection before editing it.";
+        RefreshActions();
+        return false;
     }
 
     private static Window? Owner => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
@@ -322,6 +431,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (SelectedProfile is not { } p || Owner is not { } owner) return;
         if (await new ConfirmWindow("Delete profile", $"Delete '{p.Name}'?").ShowDialogAndGetResult(owner) != true) return;
+        if (!CanMutateProfileNow(p.Id)) return;
         Commit(new(TunnelTreeConfiguration.FormatVersion, _configuration.Connections, _configuration.Profiles.Where(x => x.Id != p.Id).ToArray()));
     }
 
@@ -349,7 +459,7 @@ public sealed partial class MainViewModel : ViewModelBase
             {
                 var editor = new ConnectionEditorWindow(original, new SchemaEditorModel(doc.RootElement), _settings.Language, source);
                 var result = await editor.ShowDialog<VpnConnection?>(owner);
-                if (result is null) return;
+                if (result is null || (original is not null && !CanMutateConnectionNow(original.Id))) return;
                 var catalog = original is null ? _configuration.Connections.Append(result) : _configuration.Connections.Select(c => c.Id == result.Id ? result : c);
                 Commit(new(TunnelTreeConfiguration.FormatVersion, catalog.ToArray(), _configuration.Profiles), connectionId: result.Id);
             }
@@ -357,13 +467,14 @@ public sealed partial class MainViewModel : ViewModelBase
         catch (Exception ex) { Status = "Connection editor: " + ex.Message; }
     }
 
-    [RelayCommand(CanExecute = nameof(CanEditConnection))]
+    [RelayCommand(CanExecute = nameof(CanDeleteConnection))]
     private async Task DeleteConnectionAsync()
     {
         if (SelectedConnection is not { } c || Owner is not { } owner) return;
-        var references = _configuration.Profiles.Where(p => References(p, c.Id)).Select(p => p.Name).ToArray();
-        if (references.Length > 0) { Status = "Connection is used by: " + string.Join(", ", references); return; }
+        var references = _index.References(c.Id);
+        if (references.Count > 0) { Status = "Connection is used by: " + string.Join(", ", references.Select(p => p.Name)); return; }
         if (await new ConfirmWindow("Delete connection", $"Delete '{c.Name}'?").ShowDialogAndGetResult(owner) != true) return;
+        if (_index.References(c.Id).Count != 0) { RefreshActions(); return; }
         Commit(new(TunnelTreeConfiguration.FormatVersion, _configuration.Connections.Where(x => x.Id != c.Id).ToArray(), _configuration.Profiles));
     }
 
@@ -395,22 +506,19 @@ public sealed partial class MainViewModel : ViewModelBase
     private async Task EditRoutingAsync()
     {
         if (SelectedProfile is not { } p || Owner is not { } owner) return;
-        var dialog = new RoutingEditorWindow(p, _configuration.Connections.ToDictionary(c => c.Id), SelectedTreeItem?.Node?.Id);
+        var dialog = new RoutingEditorWindow(p, _index.Connections, SelectedTreeItem?.Node?.Id);
         var result = await dialog.ShowDialog<VpnProfile?>(owner);
         if (dialog.Accepted && result is not null) ReplaceProfile(result, SelectedTreeItem?.Node?.Id);
     }
 
-    private void ReplaceProfile(VpnProfile p, string? nodeId = null) =>
+    private void ReplaceProfile(VpnProfile p, string? nodeId = null)
+    {
+        if (!CanMutateProfileNow(p.Id)) return;
         Commit(new(TunnelTreeConfiguration.FormatVersion, _configuration.Connections, _configuration.Profiles.Select(x => x.Id == p.Id ? p : x).ToArray()), p.Id, nodeId);
+    }
 
     private static IReadOnlyList<VpnNode> Rewrite(IEnumerable<VpnNode> nodes, string target, Func<VpnNode, VpnNode?> replace) =>
         nodes.Select(n => n.Id == target ? replace(n) : new VpnNode(n.Id, n.ConnectionId, Rewrite(n.Children, target, replace))).OfType<VpnNode>().ToArray();
-
-    private static IEnumerable<VpnNode> Walk(IEnumerable<VpnNode> roots)
-    {
-        var stack = new Stack<VpnNode>(roots);
-        while (stack.TryPop(out var n)) { yield return n; foreach (var child in n.Children) stack.Push(child); }
-    }
 
     private int GetPort(string id)
     {
@@ -433,7 +541,7 @@ public sealed partial class MainViewModel : ViewModelBase
     }
 
     private JsonObject Build(VpnProfile profile, int port, SingBoxRuntimeMode mode) =>
-        SingBoxRuntimePolicy.BuildRuntime(profile, _configuration.Connections.ToDictionary(c => c.Id), _settings.BaseSettings, port, mode);
+        SingBoxRuntimePolicy.BuildRuntime(profile, _index.Connections, _settings.BaseSettings, port, mode);
 
     [RelayCommand(CanExecute = nameof(CanGenerate))]
     private void GenerateConfig()
@@ -441,7 +549,7 @@ public sealed partial class MainViewModel : ViewModelBase
         if (SelectedProfile is not { } p) return;
         try { _previews[p.Id] = SingBoxDiagnostics.Redact(Build(p, GetPort(p.Id), ModeFor(p)))!.ToJsonString(PreviewOptions); }
         catch (Exception e) { _previews[p.Id] = "Error: " + e.Message; }
-        RefreshState();
+        RefreshSelectedRuntime();
     }
 
     [RelayCommand(CanExecute = nameof(CanGenerate))]
@@ -458,7 +566,7 @@ public sealed partial class MainViewModel : ViewModelBase
             AppendLog(p.Id, "check", _checks[p.Id]);
         }
         catch (Exception ex) { _checks[p.Id] = "Check failed: " + ex.Message; AppendLog(p.Id, "check", _checks[p.Id]); }
-        RefreshState();
+        RefreshSelectedRuntime();
     }
 
     [RelayCommand(CanExecute = nameof(CanConnect), AllowConcurrentExecutions = true)]
@@ -487,7 +595,7 @@ public sealed partial class MainViewModel : ViewModelBase
             await _processManager.StartAsync(p.Id, engine, config.ToJsonString(TunnelTree.Core.TunnelTreeJson.Compact), mode: mode, enableDiagnostics: true);
         }
         catch (Exception ex) { Status = "Connect: " + ex.Message; AppendLog(p.Id, "manager", Status); }
-        RefreshState();
+        RefreshProfileRuntime(p.Id);
     }
 
     [RelayCommand(CanExecute = nameof(CanDisconnect), AllowConcurrentExecutions = true)]
@@ -496,7 +604,7 @@ public sealed partial class MainViewModel : ViewModelBase
         if (SelectedProfile is not { } p) return;
         try { await _processManager.StopAsync(p.Id); }
         catch (Exception ex) { AppendLog(p.Id, "manager", "Stop failed: " + ex.Message); }
-        RefreshState();
+        RefreshProfileRuntime(p.Id);
     }
 
     private void AppendLog(string id, string stream, string line) => _logs.Append(id, stream, line);
@@ -523,8 +631,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 if (state.State != SingBoxProcessState.Running || state.StartedAtUtc != sample.StartedAtUtc) continue;
                 if (sample.Succeeded) { _traffic[sample.ProfileId] = sample; _trafficErrors.Remove(sample.ProfileId); }
                 else _trafficErrors[sample.ProfileId] = sample.Error ?? "Traffic data unavailable.";
-                var item = Profiles.FirstOrDefault(p => p.Profile.Id == sample.ProfileId);
-                if (item is not null) UpdateTrafficTree(item, state);
+                if (_profileItems.TryGetValue(sample.ProfileId, out var item)) UpdateTrafficTree(item, state);
             }
         }
         catch (OperationCanceledException) when (_trafficLifetime.IsCancellationRequested) { }
@@ -535,8 +642,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 foreach (var state in active)
                 {
                     _trafficErrors[state.ProfileId] = "Traffic refresh failed.";
-                    var item = Profiles.FirstOrDefault(p => p.Profile.Id == state.ProfileId);
-                    if (item is not null) UpdateTrafficTree(item, _processManager.GetState(state.ProfileId));
+                    if (_profileItems.TryGetValue(state.ProfileId, out var item)) UpdateTrafficTree(item, _processManager.GetState(state.ProfileId));
                 }
         }
         finally { _trafficRefreshing = false; }
@@ -544,17 +650,21 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private void UpdateTrafficTree(ProfileTreeItem item, SingBoxProcessInfo state)
     {
-        bool running = state.State == SingBoxProcessState.Running;
         _traffic.TryGetValue(item.Profile.Id, out var snapshot);
         if (snapshot?.StartedAtUtc != state.StartedAtUtc) snapshot = null;
         _trafficErrors.TryGetValue(item.Profile.Id, out string? error);
+        ProjectTraffic(item, state.State == SingBoxProcessState.Running, snapshot, error);
+    }
+
+    private static void ProjectTraffic(ProfileTreeItem item, bool running, SingBoxTrafficSnapshot? snapshot, string? error)
+    {
         TrafficCounters? counters = snapshot?.Profile;
         bool node = item.Node is not null;
         if (node)
         {
             counters = null;
-            if (item.Node?.ConnectionId is string connectionId && snapshot is not null)
-                snapshot.Nodes.TryGetValue(SingBoxConfigBuilder.GetNodeTag(item.Node.Id, connectionId), out counters);
+            if (item.TrafficTag is string tag && snapshot is not null)
+                snapshot.Nodes.TryGetValue(tag, out counters);
         }
         string approx = node ? "≈ " : "";
         item.TrafficTotal = counters is null ? "Total —" :
@@ -570,15 +680,15 @@ public sealed partial class MainViewModel : ViewModelBase
             (error is not null ? " " + error : "") +
             (running && counters is null ? " Waiting for first sample." :
              !running && counters is not null ? " Last session (sampled before stop)." : "");
-        foreach (var child in item.Children) UpdateTrafficTree(child, state);
+        foreach (var child in item.Children) ProjectTraffic(child, running, snapshot, error);
     }
 
+    private static readonly string[] ByteUnits = ["B", "KiB", "MiB", "GiB", "TiB"];
     private static string FormatBytes(double value)
     {
-        string[] units = ["B", "KiB", "MiB", "GiB", "TiB"];
         int unit = 0;
-        while (value >= 1024 && unit < units.Length - 1) { value /= 1024; unit++; }
-        return value.ToString(unit == 0 ? "0" : "0.##") + " " + units[unit];
+        while (value >= 1024 && unit < ByteUnits.Length - 1) { value /= 1024; unit++; }
+        return value.ToString(unit == 0 ? "0" : "0.##") + " " + ByteUnits[unit];
     }
 
     public IReadOnlyList<VpnProfile> DiagnosticProfiles => _configuration.Profiles;

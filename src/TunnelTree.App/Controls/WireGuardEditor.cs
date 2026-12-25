@@ -10,6 +10,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using TunnelTree.Core;
 
 namespace TunnelTree.App.Controls;
@@ -32,6 +33,7 @@ public sealed class WireGuardEditor : UserControl
     private WireGuardIniDocument _document;
     private bool _iniActive;
     private bool _changing;
+    private readonly DispatcherTimer _validationTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
 
     private bool _dirty;
     public bool IsDirty => _dirty;
@@ -43,9 +45,9 @@ public sealed class WireGuardEditor : UserControl
         _document = WireGuardIni.FromSettings(_original);
 
         var actions = new WrapPanel { Orientation = Orientation.Horizontal };
-        AddAction(L("Из файла…", "Load file…"), LoadFileAsync);
-        AddAction(L("Вставить текст", "Paste text"), PasteAsync);
-        AddAction(L("Копировать INI", "Copy INI"), CopyAsync);
+        AddAction(L("Из файла…", "Load file…"), L("Загрузить конфигурацию WireGuard из файла.", "Load a WireGuard INI configuration from a file."), LoadFileAsync);
+        AddAction(L("Вставить текст", "Paste text"), L("Вставить весь INI из буфера обмена.", "Paste a complete INI from the clipboard."), PasteAsync);
+        AddAction(L("Копировать INI", "Copy INI"), L("Скопировать INI вместе с приватным ключом. Не передавайте его третьим лицам.", "Copy INI including the private key. Do not share it."), CopyAsync);
         _tabs.Items.Add(new TabItem { Header = L("Параметры", "Parameters"), Content = new ScrollViewer { Content = _form } });
         _tabs.Items.Add(new TabItem { Header = "INI", Content = _ini });
         _tabs.SelectedIndex = 0;
@@ -62,6 +64,9 @@ public sealed class WireGuardEditor : UserControl
         layout.Children.Add(statusScroll);
         Content = layout;
 
+        ToolTip.SetTip(_ini, L("Текст INI содержит секретные ключи.", "INI text contains secret keys."));
+        _validationTimer.Tick += (_, _) => { _validationTimer.Stop(); ShowDiagnostics(Validate()); };
+        DetachedFromVisualTree += (_, _) => _validationTimer.Stop();
         RenderForm();
         _tabs.SelectionChanged += (_, _) => SwitchTab();
         // Direct typing, paste and file import all use this exact same draft.
@@ -70,13 +75,14 @@ public sealed class WireGuardEditor : UserControl
             if (!_changing && _iniActive)
             {
                 _dirty = true;
-                ShowDiagnostics(Validate());
+                ScheduleValidation();
             }
         };
 
-        void AddAction(string caption, Func<Task> action)
+        void AddAction(string caption, string hint, Func<Task> action)
         {
             var button = new Button { Content = caption, Margin = new Thickness(0, 0, 6, 4) };
+            ToolTip.SetTip(button, hint);
             button.Click += async (_, _) =>
             {
                 button.IsEnabled = false;
@@ -97,6 +103,7 @@ public sealed class WireGuardEditor : UserControl
     private void SwitchTab()
     {
         if (_changing) return;
+        _validationTimer.Stop();
         _changing = true;
         try
         {
@@ -140,6 +147,7 @@ public sealed class WireGuardEditor : UserControl
             var peer = _document.Peers[i];
             var header = new DockPanel { LastChildFill = true };
             var remove = new Button { Content = L("Удалить", "Remove"), HorizontalAlignment = HorizontalAlignment.Right };
+            ToolTip.SetTip(remove, L("Удалить этот Peer из черновика.", "Remove this peer from the draft."));
             DockPanel.SetDock(remove, Dock.Right);
             remove.Click += (_, _) =>
             {
@@ -154,6 +162,7 @@ public sealed class WireGuardEditor : UserControl
             foreach (string field in WireGuardIni.PeerFields) AddField(peer, field);
         }
         var add = new Button { Content = L("Добавить Peer", "Add peer") };
+        ToolTip.SetTip(add, L("Добавить ещё один удалённый Peer.", "Add another remote peer."));
         add.Click += (_, _) =>
         {
             _document.AddPeer();
@@ -177,19 +186,39 @@ public sealed class WireGuardEditor : UserControl
         if (field is "Address" or "AllowedIPs")
             editor.PlaceholderText = L("IP/CIDR через запятую", "Comma-separated IP/CIDR");
         if (field == "Endpoint") editor.PlaceholderText = "host:port / [IPv6]:port";
+        ToolTip.SetTip(editor, field switch
+        {
+            "PrivateKey" => L("Приватный ключ интерфейса. Храните в секрете.", "Interface private key. Keep it secret."),
+            "PublicKey" => L("Открытый ключ удалённого Peer.", "Remote peer public key."),
+            "PresharedKey" => L("Необязательный общий секрет Peer.", "Optional peer shared secret."),
+            "Address" => L("Локальные IP-адреса туннеля с префиксом CIDR.", "Local tunnel IP addresses with CIDR prefixes."),
+            "AllowedIPs" => L("IP-сети, допустимые для этого Peer.", "IP networks allowed for this peer."),
+            "Endpoint" => L("Адрес и UDP-порт удалённого Peer.", "Remote peer address and UDP port."),
+            "PersistentKeepalive" => L("Интервал keepalive в секундах; 0 отключает.", "Keepalive interval in seconds; 0 disables it."),
+            "DNS" => L("DNS из INI не применяется автоматически к endpoint.", "INI DNS is not applied automatically to the endpoint."),
+            "MTU" => L("Максимальный размер пакета в байтах.", "Maximum packet size in bytes."),
+            _ => field
+        });
         Grid.SetColumn(editor, 1);
         row.Children.Add(editor);
         editor.TextChanged += (_, _) =>
         {
             target[field] = editor.Text ?? "";
             _dirty = true;
-            ShowDiagnostics(Validate());
+            ScheduleValidation();
         };
         _form.Children.Add(row);
     }
 
+    private void ScheduleValidation()
+    {
+        _validationTimer.Stop();
+        _validationTimer.Start();
+    }
+
     public WireGuardIniResult Validate(bool requireComplete = true)
     {
+        _validationTimer.Stop();
         if (!_iniActive) return WireGuardIni.Build(_document, _original, requireComplete);
         if (!WireGuardIni.TryParse(_ini.Text, out var document, out var errors))
             return new WireGuardIniResult(null, errors, Array.Empty<string>());

@@ -62,8 +62,8 @@ public partial class DiagnosticsWindow : Window
         if (_main is null) return;
         var profiles = _main.DiagnosticProfiles;
         string? selected = preferredId ?? (ProfilePicker.SelectedItem as VpnProfile)?.Id;
-        if (ProfilePicker.ItemsSource is System.Collections.Generic.IEnumerable<VpnProfile> current &&
-            current.SequenceEqual(profiles)) return;
+        if (ReferenceEquals(ProfilePicker.ItemsSource, profiles) ||
+            (ProfilePicker.ItemsSource is System.Collections.Generic.IEnumerable<VpnProfile> current && current.SequenceEqual(profiles))) return;
         _updatingProfiles = true;
         try
         {

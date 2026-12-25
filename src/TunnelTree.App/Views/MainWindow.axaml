@@ -6,9 +6,9 @@
         Icon="/Assets/avalonia-logo.ico" Title="TunnelTree" Width="1100" Height="720" MinWidth="760" MinHeight="520">
     <DockPanel>
         <Menu DockPanel.Dock="Top">
-            <MenuItem Header="_File"><MenuItem Header="_Exit" Command="{Binding ExitCommand}"/></MenuItem>
-            <MenuItem Header="_Edit"><MenuItem Header="_Settings" Click="OnSettingsClick" IsEnabled="{Binding CanChangeSettings}"/></MenuItem>
-            <MenuItem Header="_Tools"><MenuItem Header="_Schema Inspector" Click="OnSchemaInspectorClick"/><MenuItem Header="sing-box _Diagnostics" Click="OnDiagnosticsClick"/></MenuItem>
+            <MenuItem Header="_File"><MenuItem Header="_Exit" Command="{Binding ExitCommand}" ToolTip.Tip="Stop owned sing-box sessions and close TunnelTree." ToolTip.ShowOnDisabled="True"/></MenuItem>
+            <MenuItem Header="_Edit"><MenuItem Header="_Settings" Click="OnSettingsClick" IsEnabled="{Binding CanChangeSettings}" ToolTip.Tip="{Binding Actions.Settings.Hint}" ToolTip.ShowOnDisabled="True"/></MenuItem>
+            <MenuItem Header="_Tools"><MenuItem Header="_Schema Inspector" Click="OnSchemaInspectorClick" ToolTip.Tip="Inspect available sing-box schema fields without starting a VPN." ToolTip.ShowOnDisabled="True"/><MenuItem Header="sing-box _Diagnostics" Click="OnDiagnosticsClick" ToolTip.Tip="Inspect process status, Clash API, traffic, configuration and logs." ToolTip.ShowOnDisabled="True"/></MenuItem>
         </Menu>
         <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="Gray" Padding="8,5">
             <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
@@ -19,9 +19,9 @@
                     <StackPanel DockPanel.Dock="Top" Spacing="6">
                         <TextBlock Text="Profiles and connection tree" FontWeight="SemiBold"/>
                         <StackPanel Orientation="Horizontal" Spacing="4">
-                            <Button Content="New" Command="{Binding AddProfileCommand}"/>
-                            <Button Content="Rename" Command="{Binding RenameProfileCommand}"/>
-                            <Button Content="Delete" Command="{Binding DeleteProfileCommand}"/>
+                            <Button Content="New" Command="{Binding AddProfileCommand}" ToolTip.Tip="{Binding Actions.AddProfile.Hint}" ToolTip.ShowOnDisabled="True"/>
+                            <Button Content="Rename" Command="{Binding RenameProfileCommand}" ToolTip.Tip="{Binding Actions.RenameProfile.Hint}" ToolTip.ShowOnDisabled="True"/>
+                            <Button Content="Delete" Command="{Binding DeleteProfileCommand}" ToolTip.Tip="{Binding Actions.DeleteProfile.Hint}" ToolTip.ShowOnDisabled="True"/>
                         </StackPanel>
                     </StackPanel>
                     <TreeView ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedTreeItem}" Margin="0,8,0,0">
@@ -44,9 +44,9 @@
                     <StackPanel DockPanel.Dock="Top" Spacing="6">
                         <TextBlock Text="Connection catalog" FontWeight="SemiBold"/>
                         <StackPanel Orientation="Horizontal" Spacing="4">
-                            <Button Content="Add" Command="{Binding AddConnectionCommand}"/>
-                            <Button Content="Edit" Command="{Binding EditConnectionCommand}"/>
-                            <Button Content="Delete" Command="{Binding DeleteConnectionCommand}"/>
+                            <Button Content="Add" Command="{Binding AddConnectionCommand}" ToolTip.Tip="{Binding Actions.AddConnection.Hint}" ToolTip.ShowOnDisabled="True"/>
+                            <Button Content="Edit" Command="{Binding EditConnectionCommand}" ToolTip.Tip="{Binding Actions.EditConnection.Hint}" ToolTip.ShowOnDisabled="True"/>
+                            <Button Content="Delete" Command="{Binding DeleteConnectionCommand}" ToolTip.Tip="{Binding Actions.DeleteConnection.Hint}" ToolTip.ShowOnDisabled="True"/>
                         </StackPanel>
                     </StackPanel>
                     <ListBox ItemsSource="{Binding Connections}" SelectedItem="{Binding SelectedConnection}" Margin="0,8,0,0">
@@ -61,19 +61,19 @@
                         <TextBlock Text="{Binding SelectedProfileName}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding SelectedNodeName}" TextWrapping="Wrap"/>
                         <WrapPanel>
-                            <Button Content="Add root" Command="{Binding AddRootNodeCommand}" Margin="0,0,4,4"/>
-                            <Button Content="Add child" Command="{Binding AddChildNodeCommand}" Margin="0,0,4,4"/>
-                            <Button Content="Delete branch" Command="{Binding DeleteNodeCommand}" Margin="0,0,4,4"/>
+                            <Button Content="Add root" Command="{Binding AddRootNodeCommand}" Margin="0,0,4,4" ToolTip.Tip="{Binding Actions.AddRoot.Hint}" ToolTip.ShowOnDisabled="True"/>
+                            <Button Content="Add child" Command="{Binding AddChildNodeCommand}" Margin="0,0,4,4" ToolTip.Tip="{Binding Actions.AddChild.Hint}" ToolTip.ShowOnDisabled="True"/>
+                            <Button Content="Delete branch" Command="{Binding DeleteNodeCommand}" Margin="0,0,4,4" ToolTip.Tip="{Binding Actions.DeleteNode.Hint}" ToolTip.ShowOnDisabled="True"/>
                         </WrapPanel>
                         <TextBlock Text="{Binding SelectedRoutingSummary}" TextWrapping="Wrap" MaxHeight="110" TextTrimming="CharacterEllipsis" Opacity=".8"/>
-                        <Button Content="Routing / priorities…" Command="{Binding EditRoutingCommand}" HorizontalAlignment="Stretch"/>
+                        <Button Content="Routing / priorities…" Command="{Binding EditRoutingCommand}" HorizontalAlignment="Stretch" ToolTip.Tip="{Binding Actions.EditRouting.Hint}" ToolTip.ShowOnDisabled="True"/>
                         <Separator/>
                         <TextBlock Text="Connection mode"/>
-                        <ComboBox ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+                        <ComboBox ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="Proxy: per-profile loopback listener. TUN: exclusive system routing and DNS session." ToolTip.ShowOnDisabled="True"/>
                         <TextBlock Text="{Binding ModeHint}" TextWrapping="Wrap" Opacity=".75"/>
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Button Content="Connect" Command="{Binding ConnectCommand}"/>
-                            <Button Content="Disconnect" Command="{Binding DisconnectCommand}"/>
+                            <Button Content="Connect" Command="{Binding ConnectCommand}" ToolTip.Tip="{Binding Actions.Connect.Hint}" ToolTip.ShowOnDisabled="True"/>
+                            <Button Content="Disconnect" Command="{Binding DisconnectCommand}" ToolTip.Tip="{Binding Actions.Disconnect.Hint}" ToolTip.ShowOnDisabled="True"/>
                         </StackPanel>
                         <TextBlock Text="{Binding ProcessStateText}" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding SelectedTreeItem.TrafficTotal}" TextWrapping="Wrap"/>
@@ -81,9 +81,9 @@
                         <TextBlock Text="≈ Node values are sampled logical traffic, not per-interface counters." FontSize="11" Opacity=".65" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding ProxyAddress}" FontFamily="Consolas" TextWrapping="Wrap"/>
                         <WrapPanel>
-                            <Button Content="Generate config" Command="{Binding GenerateConfigCommand}" Margin="0,0,4,4"/>
-                            <Button Content="Check config" Command="{Binding CheckConfigCommand}" Margin="0,0,4,4"/>
-                            <Button Content="Diagnostics…" Click="OnDiagnosticsClick" Margin="0,0,4,4"/>
+                            <Button Content="Generate config" Command="{Binding GenerateConfigCommand}" Margin="0,0,4,4" ToolTip.Tip="{Binding Actions.Generate.Hint}" ToolTip.ShowOnDisabled="True"/>
+                            <Button Content="Check config" Command="{Binding CheckConfigCommand}" Margin="0,0,4,4" ToolTip.Tip="{Binding Actions.Check.Hint}" ToolTip.ShowOnDisabled="True"/>
+                            <Button Content="Diagnostics…" Click="OnDiagnosticsClick" Margin="0,0,4,4" ToolTip.Tip="Inspect process status, Clash API, traffic, configuration and logs." ToolTip.ShowOnDisabled="True"/>
                         </WrapPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -93,8 +93,8 @@
                 <TabItem Header="sing-box log" x:Name="LogTab">
                     <Grid RowDefinitions="Auto,*">
                         <DockPanel Margin="0,4,0,4">
-                            <Button DockPanel.Dock="Right" Content="Clear" Click="OnClearLog"/>
-                            <Button DockPanel.Dock="Right" Content="Copy log" Click="OnCopyLog" Margin="4,0"/>
+                            <Button DockPanel.Dock="Right" Content="Clear" Click="OnClearLog" ToolTip.Tip="Clear buffered messages for the selected profile only." ToolTip.ShowOnDisabled="True"/>
+                            <Button DockPanel.Dock="Right" Content="Copy log" Click="OnCopyLog" Margin="4,0" ToolTip.Tip="Copy buffered log for the selected profile." ToolTip.ShowOnDisabled="True"/>
                             <CheckBox x:Name="FollowLog" DockPanel.Dock="Right" Content="Live / follow" IsChecked="True" Margin="8,0" ToolTip.Tip="Uncheck to pause the view. Recent logs continue to be buffered (up to 1000 rows or 100 KB per profile)."/>
                             <TextBlock Text="{Binding SelectedProfileName}" VerticalAlignment="Center"/>
                         </DockPanel>
@@ -108,18 +108,18 @@
                 <TabItem Header="Node settings">
                     <Grid RowDefinitions="Auto,*">
                         <DockPanel Margin="0,4,0,4">
-                            <Button DockPanel.Dock="Right" Content="Edit connection" Command="{Binding EditInspectedConnectionCommand}"/>
-                            <CheckBox DockPanel.Dock="Right" Content="Show secrets" IsChecked="{Binding ShowNodeSecrets, Mode=TwoWay}" Margin="8,0"/>
+                            <Button DockPanel.Dock="Right" Content="Edit connection" Command="{Binding EditInspectedConnectionCommand}" ToolTip.Tip="{Binding Actions.EditInspectedConnection.Hint}" ToolTip.ShowOnDisabled="True"/>
+                            <CheckBox DockPanel.Dock="Right" Content="Show secrets" IsChecked="{Binding ShowNodeSecrets, Mode=TwoWay}" Margin="8,0" ToolTip.Tip="Reveal keys and passwords in the node JSON until the selection changes. Do not share the text." ToolTip.ShowOnDisabled="True"/>
                             <TextBlock Text="{Binding NodeSettingsTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </DockPanel>
-                        <TextBox Grid.Row="1" Text="{Binding NodeSettingsJson, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/>
+                        <TextBox Grid.Row="1" Text="{Binding NodeSettingsJson, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap" ToolTip.Tip="Read-only JSON of the selected connection. Use Edit connection to change it." ToolTip.ShowOnDisabled="True"/>
                     </Grid>
                 </TabItem>
                 <TabItem Header="Generated JSON">
-                    <TextBox Text="{Binding GeneratedConfigPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/>
+                    <TextBox Text="{Binding GeneratedConfigPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap" ToolTip.Tip="Masked configuration from the most recent Generate or Connect for this profile." ToolTip.ShowOnDisabled="True"/>
                 </TabItem>
                 <TabItem Header="Check result">
-                    <TextBox Text="{Binding CheckConfigResult, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="Wrap"/>
+                    <TextBox Text="{Binding CheckConfigResult, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="Wrap" ToolTip.Tip="Result of the last manual sing-box check for this profile." ToolTip.ShowOnDisabled="True"/>
                 </TabItem>
             </TabControl>
         </Grid>

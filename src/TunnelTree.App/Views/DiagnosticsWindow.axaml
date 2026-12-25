@@ -6,25 +6,25 @@
         WindowStartupLocation="CenterOwner">
     <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="12" RowSpacing="8">
         <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
-            <ComboBox x:Name="ProfilePicker" HorizontalAlignment="Stretch">
+            <ComboBox x:Name="ProfilePicker" HorizontalAlignment="Stretch" ToolTip.Tip="Select the profile whose owned sing-box process is inspected." ToolTip.ShowOnDisabled="True">
                 <ComboBox.ItemTemplate><DataTemplate x:DataType="core:VpnProfile"><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate>
             </ComboBox>
-            <CheckBox Grid.Column="1" x:Name="AutoRefresh" Content="Auto refresh" IsChecked="True"/>
-            <Button Grid.Column="2" Content="Refresh" Click="OnRefresh"/>
-            <Button Grid.Column="3" Content="Copy tab" Click="OnCopy"/>
+            <CheckBox Grid.Column="1" x:Name="AutoRefresh" Content="Auto refresh" IsChecked="True" ToolTip.Tip="Periodically refresh the selected tab without opening a new VPN." ToolTip.ShowOnDisabled="True"/>
+            <Button Grid.Column="2" Content="Refresh" Click="OnRefresh" ToolTip.Tip="Read a fresh diagnostic snapshot." ToolTip.ShowOnDisabled="True"/>
+            <Button Grid.Column="3" Content="Copy tab" Click="OnCopy" ToolTip.Tip="Copy the full content of the current tab, not just its on-screen preview." ToolTip.ShowOnDisabled="True"/>
         </Grid>
         <TextBlock Grid.Row="1" x:Name="StateLabel" FontWeight="SemiBold" TextWrapping="Wrap"/>
         <TabControl Grid.Row="2" x:Name="Pages">
             <TabItem Header="Overview"><TextBox x:Name="OverviewBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="Wrap"/></TabItem>
-            <TabItem Header="Traffic"><TextBox x:Name="TrafficBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/></TabItem>
-            <TabItem Header="Connections"><TextBox x:Name="ConnectionsBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/></TabItem>
+            <TabItem Header="Traffic" ToolTip.Tip="Current sing-box API traffic and memory data." ToolTip.ShowOnDisabled="True"><TextBox x:Name="TrafficBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/></TabItem>
+            <TabItem Header="Connections" ToolTip.Tip="Active connections reported by the authenticated loopback API." ToolTip.ShowOnDisabled="True"><TextBox x:Name="ConnectionsBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/></TabItem>
             <TabItem Header="Outbounds / rules"><TextBox x:Name="OutboundsBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/></TabItem>
-            <TabItem Header="Runtime JSON"><TextBox x:Name="ConfigBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/></TabItem>
+            <TabItem Header="Runtime JSON" ToolTip.Tip="Masked runtime configuration of the selected profile." ToolTip.ShowOnDisabled="True"><TextBox x:Name="ConfigBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/></TabItem>
             <TabItem Header="Check"><TextBox x:Name="CheckBoxText" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="Wrap"/></TabItem>
             <TabItem Header="Log"><TextBox x:Name="LogTextBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/></TabItem>
             <TabItem Header="Network">
                 <Grid RowDefinitions="Auto,*" RowSpacing="6">
-                    <Button Content="Read interfaces and routing table" Click="OnNetwork"/>
+                    <Button Content="Read interfaces and routing table" Click="OnNetwork" ToolTip.Tip="Read local interfaces and routing table without modifying them." ToolTip.ShowOnDisabled="True"/>
                     <TextBox Grid.Row="1" x:Name="NetworkBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/>
                 </Grid>
             </TabItem>

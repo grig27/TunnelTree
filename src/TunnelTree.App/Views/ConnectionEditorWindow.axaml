@@ -7,11 +7,11 @@
     <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="12">
         <StackPanel Spacing="6">
             <TextBlock x:Name="SourceText" TextWrapping="Wrap" Opacity=".7"/>
-            <TextBox x:Name="NameBox" PlaceholderText="Connection name"/>
+            <TextBox x:Name="NameBox" PlaceholderText="Connection name" ToolTip.Tip="Display name of this reusable catalog connection." ToolTip.ShowOnDisabled="True"/>
             <Grid ColumnDefinitions="*,2*,2*">
-                <ComboBox x:Name="SectionBox" HorizontalAlignment="Stretch"/>
-                <ComboBox Grid.Column="1" x:Name="ProtocolBox" HorizontalAlignment="Stretch"/>
-                <TextBox Grid.Column="2" x:Name="FilterBox" PlaceholderText="Find parameter"/>
+                <ComboBox x:Name="SectionBox" HorizontalAlignment="Stretch" ToolTip.Tip="Choose sing-box endpoints or outbounds." ToolTip.ShowOnDisabled="True"/>
+                <ComboBox Grid.Column="1" x:Name="ProtocolBox" HorizontalAlignment="Stretch" ToolTip.Tip="Choose a protocol available in the selected schema." ToolTip.ShowOnDisabled="True"/>
+                <TextBox Grid.Column="2" x:Name="FilterBox" PlaceholderText="Find parameter" ToolTip.Tip="Filter schema fields by title or JSON key." ToolTip.ShowOnDisabled="True"/>
             </Grid>
         </StackPanel>
         <TabControl Grid.Row="1" Margin="0,10,0,10" x:Name="ModeTabs">
@@ -24,14 +24,14 @@
             <TabItem x:Name="JsonTab" Header="JSON">
                 <Grid RowDefinitions="Auto,*" Margin="4">
                     <TextBlock Text="Editable settings JSON. Contains actual credentials; don't share it. tag/detour are generated." TextWrapping="Wrap" Opacity=".7"/>
-                    <TextBox Grid.Row="1" x:Name="JsonBox" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/>
+                    <TextBox Grid.Row="1" x:Name="JsonBox" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap" ToolTip.Tip="Edit the canonical connection JSON; valid edits are transferred between editor tabs." ToolTip.ShowOnDisabled="True"/>
                 </Grid>
             </TabItem>
         </TabControl>
         <TextBlock Grid.Row="2" x:Name="ErrorText" Foreground="Red" TextWrapping="Wrap"/>
         <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
-            <Button Content="OK" x:Name="OkButton" Click="OnOkClick" IsDefault="True"/>
-            <Button Content="Cancel" Click="OnCancelClick" IsCancel="True"/>
+            <Button Content="OK" x:Name="OkButton" Click="OnOkClick" IsDefault="True" ToolTip.Tip="Validate the current draft and save the connection." ToolTip.ShowOnDisabled="True"/>
+            <Button Content="Cancel" Click="OnCancelClick" IsCancel="True" ToolTip.Tip="Discard all unsaved edits." ToolTip.ShowOnDisabled="True"/>
         </StackPanel>
     </Grid>
 </Window>
