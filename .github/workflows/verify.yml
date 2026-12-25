@@ -20,6 +20,8 @@ jobs:
         run: ./scripts/Setup-SingBox.ps1
       - run: dotnet run --project tests/TunnelTree.Schema.Tests -c Debug --no-build
       - run: dotnet run --project tests/TunnelTree.Schema.Tests -c Release --no-build
+      - run: dotnet run --project tests/TunnelTree.Gui.Tests -c Debug --no-build
+      - run: dotnet run --project tests/TunnelTree.Gui.Tests -c Release --no-build
   native-aot:
     runs-on: windows-latest
     timeout-minutes: 25

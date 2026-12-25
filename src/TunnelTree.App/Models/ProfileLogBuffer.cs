@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 
 namespace TunnelTree.App.Models;
 
@@ -67,4 +68,39 @@ public sealed class ProfileLogBuffer
 
     public void Clear(string id) { lock (_gate) _histories.Remove(id); }
     public string Text(string id) => string.Join(Environment.NewLine, Read(id)!.Lines);
+}
+
+/// <summary>Bounded text view for selection; the full history remains available to Copy log.</summary>
+public static class ProfileLogPreview
+{
+    public const int MaxChars = 24_000;
+    private const string Notice = "[Live preview limited. Copy log for the full buffered history.]";
+    public static string Format(IReadOnlyList<string> lines)
+    {
+        int start = lines.Count;
+        int length = 0;
+        int separator = Environment.NewLine.Length;
+        while (start > 0)
+        {
+            int add = lines[start - 1].Length + (start == lines.Count ? 0 : separator);
+            if (add > MaxChars - length) break;
+            length += add;
+            start--;
+        }
+        if (start == 0) return string.Join(Environment.NewLine, lines);
+        // Keep only whole entries, including the notice, within the layout budget.
+        while (start < lines.Count && length > MaxChars - Notice.Length - separator)
+        {
+            length -= lines[start++].Length;
+            if (start < lines.Count) length -= separator;
+        }
+        var preview = new StringBuilder(length + Notice.Length + separator);
+        preview.AppendLine(Notice);
+        for (int i = start; i < lines.Count; i++)
+        {
+            if (i > start) preview.AppendLine();
+            preview.Append(lines[i]);
+        }
+        return preview.ToString();
+    }
 }

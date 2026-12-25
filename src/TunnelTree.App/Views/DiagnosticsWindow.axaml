@@ -9,7 +9,7 @@
             <ComboBox x:Name="ProfilePicker" HorizontalAlignment="Stretch" ToolTip.Tip="Select the profile whose owned sing-box process is inspected." ToolTip.ShowOnDisabled="True">
                 <ComboBox.ItemTemplate><DataTemplate x:DataType="core:VpnProfile"><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate>
             </ComboBox>
-            <CheckBox Grid.Column="1" x:Name="AutoRefresh" Content="Auto refresh" IsChecked="True" ToolTip.Tip="Periodically refresh the selected tab without opening a new VPN." ToolTip.ShowOnDisabled="True"/>
+            <CheckBox Grid.Column="1" x:Name="AutoRefresh" Content="Auto refresh" IsChecked="True" ToolTip.Tip="Periodically refresh the selected tab. Clicking, scrolling or selecting data pauses refresh to keep the selection stable." ToolTip.ShowOnDisabled="True"/>
             <Button Grid.Column="2" Content="Refresh" Click="OnRefresh" ToolTip.Tip="Read a fresh diagnostic snapshot." ToolTip.ShowOnDisabled="True"/>
             <Button Grid.Column="3" Content="Copy tab" Click="OnCopy" ToolTip.Tip="Copy the full content of the current tab, not just its on-screen preview." ToolTip.ShowOnDisabled="True"/>
         </Grid>

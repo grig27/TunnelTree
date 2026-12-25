@@ -12,6 +12,12 @@ using TunnelTree.App.Services;
 int passed = 0;
 Check(!JsonSerializer.IsReflectionEnabledByDefault, "Runtime JSON reflection disabled (NativeAOT regression guard)");
 Check(TunnelTree.App.Diagnostics.NativeAotCheck.CheckSettingsRoundTrip(), "NativeAOT self-check: settings JSON round-trip");
+if (args.Contains("--r026", StringComparer.Ordinal))
+{
+    TunnelTree.Schema.Tests.R026Tests.Run(Check);
+    Console.WriteLine($"PASS: {passed} R026 assertions");
+    return;
+}
 if (args.Contains("--r025", StringComparer.Ordinal))
 {
     TunnelTree.Schema.Tests.R025Tests.Run(Check);
@@ -100,6 +106,7 @@ TunnelTree.Schema.Tests.R021Tests.Run(Check, model);
 TunnelTree.Schema.Tests.R022Tests.Run(Check);
 TunnelTree.Schema.Tests.R023Tests.Run(Check);
 TunnelTree.Schema.Tests.R025Tests.Run(Check);
+TunnelTree.Schema.Tests.R026Tests.Run(Check);
 Console.WriteLine($"PASS: {passed} schema and presentation assertions");
 
 void Check(bool condition, string name)

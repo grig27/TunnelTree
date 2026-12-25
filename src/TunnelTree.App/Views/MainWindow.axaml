@@ -94,15 +94,13 @@
                     <Grid RowDefinitions="Auto,*">
                         <DockPanel Margin="0,4,0,4">
                             <Button DockPanel.Dock="Right" Content="Clear" Click="OnClearLog" ToolTip.Tip="Clear buffered messages for the selected profile only." ToolTip.ShowOnDisabled="True"/>
-                            <Button DockPanel.Dock="Right" Content="Copy log" Click="OnCopyLog" Margin="4,0" ToolTip.Tip="Copy buffered log for the selected profile." ToolTip.ShowOnDisabled="True"/>
-                            <CheckBox x:Name="FollowLog" DockPanel.Dock="Right" Content="Live / follow" IsChecked="True" Margin="8,0" ToolTip.Tip="Uncheck to pause the view. Recent logs continue to be buffered (up to 1000 rows or 100 KB per profile)."/>
+                            <Button DockPanel.Dock="Right" Content="Copy log" Click="OnCopyLog" Margin="4,0" ToolTip.Tip="Copy the full buffered log (up to 1000 entries or 100 KB per profile), including entries outside the preview." ToolTip.ShowOnDisabled="True"/>
+                            <CheckBox x:Name="FollowLog" DockPanel.Dock="Right" Content="Live / follow" IsChecked="True" Margin="8,0" ToolTip.Tip="Click or scroll the log to pause updates and select text. Ctrl+C copies the selection. Check again to resume. Copy log copies the full buffered history."/>
                             <TextBlock Text="{Binding SelectedProfileName}" VerticalAlignment="Center"/>
                         </DockPanel>
-                        <ListBox Grid.Row="1" x:Name="LogBox" FontFamily="Consolas" FontSize="12"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Auto">
-                            <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
-                            <ListBox.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" TextWrapping="NoWrap"/></DataTemplate></ListBox.ItemTemplate>
-                        </ListBox>
+                        <TextBox Grid.Row="1" x:Name="LogBox" FontFamily="Consolas" FontSize="12"
+                                 IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
                     </Grid>
                 </TabItem>
                 <TabItem Header="Node settings">

@@ -1,9 +1,11 @@
 using System;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Threading;
 using TunnelTree.App.ViewModels;
+using TunnelTree.App.Models;
 
 namespace TunnelTree.App.Views;
 
@@ -25,22 +27,47 @@ public partial class MainWindow : Window
         _logTimer.Tick += (_, _) => RefreshLog();
         Opened += (_, _) => { RefreshLog(true); _logTimer.Start(); };
         Closed += (_, _) => _logTimer.Stop();
-        BottomTabs.SelectionChanged += (_, _) => { if (BottomTabs.SelectedItem == LogTab) RefreshLog(true); };
+        // SelectionChanged bubbles from nested selectors. Only a genuine tab switch may refresh this view.
+        BottomTabs.SelectionChanged += (_, e) =>
+        {
+            if (ReferenceEquals(e.Source, BottomTabs) && BottomTabs.SelectedItem == LogTab) RefreshLog();
+        };
         FollowLog.IsCheckedChanged += (_, _) => { if (FollowLog.IsChecked == true) RefreshLog(true); };
+        // Freeze the text BEFORE the TextBox processes mouse selection, keyboard selection or scrolling.
+        LogBox.AddHandler(InputElement.PointerPressedEvent, (_, _) => PauseLog(), RoutingStrategies.Tunnel, handledEventsToo: true);
+        LogBox.AddHandler(InputElement.PointerWheelChangedEvent, (_, _) => PauseLog(), RoutingStrategies.Tunnel, handledEventsToo: true);
+        LogBox.AddHandler(InputElement.KeyDownEvent, (_, _) => PauseLog(), RoutingStrategies.Tunnel, handledEventsToo: true);
     }
+
+    private void PauseLog() => FollowLog.IsChecked = false;
 
     private void RefreshLog(bool force = false)
     {
         if (DataContext is not MainViewModel vm || BottomTabs.SelectedItem != LogTab) return;
         string? profile = vm.SelectedProfileId;
-        if (profile != _logProfile) { _logProfile = profile; _logRevision = -1; force = true; }
+        bool profileChanged = profile != _logProfile;
+        if (profileChanged) { _logProfile = profile; _logRevision = -1; force = true; }
+
+        // Also protect a selection made via accessibility or a control's context menu.
+        if (!force && LogBox.SelectionStart != LogBox.SelectionEnd) PauseLog();
         if (!force && FollowLog.IsChecked != true) return;
-        var snapshot = vm.ReadLog(profile, force ? -1 : _logRevision);
-        if (snapshot is null) return;
-        _logRevision = snapshot.Revision;
-        LogBox.ItemsSource = snapshot.Lines;
-        if (FollowLog.IsChecked == true && snapshot.Lines.Count > 0)
-            LogBox.ScrollIntoView(snapshot.Lines.Count - 1);
+
+        var snapshot = vm.ReadLog(profile, _logRevision);
+        if (snapshot is not null)
+        {
+            _logRevision = snapshot.Revision;
+            string text = ProfileLogPreview.Format(snapshot.Lines);
+            if (LogBox.Text != text) LogBox.Text = text;
+        }
+        // A deliberate profile change must not carry a selection into a different profile.
+        if (profileChanged && FollowLog.IsChecked != true)
+            LogBox.SelectionStart = LogBox.SelectionEnd = LogBox.CaretIndex = 0;
+        // Only follow the tail while live. Pausing never replaces the visible text or touches selection.
+        if (FollowLog.IsChecked == true && (force || snapshot is not null))
+        {
+            int end = LogBox.Text?.Length ?? 0;
+            LogBox.SelectionStart = LogBox.SelectionEnd = LogBox.CaretIndex = end;
+        }
     }
 
     private void OnClearLog(object? sender, RoutedEventArgs e)

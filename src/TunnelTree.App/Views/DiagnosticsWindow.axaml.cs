@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -23,6 +24,7 @@ public partial class DiagnosticsWindow : Window
     private readonly CancellationTokenSource _lifetime = new();
     private bool _refreshing, _refreshPending, _updatingProfiles, _networkBusy, _closed;
     private string? _lastId;
+    private long _refreshEpoch;
     private SingBoxDiagnosticSnapshot? _snapshot;
     private string _overview = "", _network = "";
     private const int MaxPreviewChars = 24_000;
@@ -33,21 +35,34 @@ public partial class DiagnosticsWindow : Window
     {
         _main = main;
         UpdateProfiles(main.SelectedProfileId);
-        ProfilePicker.SelectionChanged += async (_, _) =>
+        ProfilePicker.SelectionChanged += async (_, e) =>
         {
-            if (_updatingProfiles) return;
+            if (_updatingProfiles || !ReferenceEquals(e.Source, ProfilePicker)) return;
             ClearProfile();
             StateLabel.Text = "Reading profile diagnostics…";
             if (_refreshing) _refreshPending = true;
             else await RefreshAsync();
         };
-        Pages.SelectionChanged += async (_, _) =>
+        Pages.SelectionChanged += async (_, e) =>
         {
-            if (_closed) return;
+            if (_closed || !ReferenceEquals(e.Source, Pages)) return;
             RenderSelectedPage();
             if (_refreshing) _refreshPending = true;
             else await RefreshAsync();
         };
+        AutoRefresh.IsCheckedChanged += (_, _) =>
+        {
+            if (AutoRefresh.IsChecked == true) return;
+            _refreshEpoch++;
+            _refreshPending = false;
+        };
+        // A text selection must remain stable, even if a diagnostic request is already in flight.
+        foreach (var box in new[] { OverviewBox, TrafficBox, ConnectionsBox, OutboundsBox, ConfigBox, CheckBoxText, LogTextBox })
+        {
+            box.AddHandler(InputElement.PointerPressedEvent, (_, _) => PauseAutoRefresh(), RoutingStrategies.Tunnel, handledEventsToo: true);
+            box.AddHandler(InputElement.PointerWheelChangedEvent, (_, _) => PauseAutoRefresh(), RoutingStrategies.Tunnel, handledEventsToo: true);
+            box.AddHandler(InputElement.KeyDownEvent, (_, _) => PauseAutoRefresh(), RoutingStrategies.Tunnel, handledEventsToo: true);
+        }
         _timer.Tick += async (_, _) => { if (AutoRefresh.IsChecked == true && WindowState != WindowState.Minimized) await RefreshAsync(); };
         Opened += async (_, _) =>
         {
@@ -73,12 +88,23 @@ public partial class DiagnosticsWindow : Window
         finally { _updatingProfiles = false; }
     }
 
-    private async void OnRefresh(object? sender, RoutedEventArgs e) => await RefreshAsync();
+    private void PauseAutoRefresh()
+    {
+        if (AutoRefresh.IsChecked == true) AutoRefresh.IsChecked = false;
+        else { _refreshEpoch++; _refreshPending = false; }
+    }
+
+    private async void OnRefresh(object? sender, RoutedEventArgs e)
+    {
+        if (_refreshing) _refreshPending = true;
+        else await RefreshAsync();
+    }
 
     private async Task RefreshAsync()
     {
         if (_main is null || _refreshing || _closed) return;
         _refreshing = true;
+        long epoch = _refreshEpoch;
         try
         {
             UpdateProfiles();
@@ -92,7 +118,7 @@ public partial class DiagnosticsWindow : Window
             var page = Pages.SelectedItem;
             string[] endpoints = page is TabItem selected ? EndpointsFor(selected.Content as TextBox) : Array.Empty<string>();
             var snapshot = await Task.Run(() => _main.GetDiagnosticsAsync(profile.Id, _lifetime.Token, endpoints), _lifetime.Token);
-            if (_closed || (ProfilePicker.SelectedItem as VpnProfile)?.Id != profile.Id || !ReferenceEquals(Pages.SelectedItem, page)) return;
+            if (_closed || epoch != _refreshEpoch || (ProfilePicker.SelectedItem as VpnProfile)?.Id != profile.Id || !ReferenceEquals(Pages.SelectedItem, page)) return;
             var info = snapshot.Info;
             var apiOk = snapshot.Api.Any(e => e.Succeeded);
             StateLabel.Text = $"{profile.Name} | {info.State} | {info.Mode} | PID {info.ProcessId?.ToString() ?? "—"} | API {(apiOk ? "available" : snapshot.ApiPort is not null && endpoints.Length == 0 ? "not queried on this tab" : "unavailable")}";
