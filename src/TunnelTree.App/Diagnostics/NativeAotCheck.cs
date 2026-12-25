@@ -19,11 +19,15 @@ internal static class NativeAotCheck
             var routing = new VpnRoutingPlan(target,
                 [new VpnRouteGroup("test", 10, true,
                     [new VpnRouteRule("domain", "example.com", target)])]);
-            var profile = new VpnProfile("profile", "Test", [new VpnNode("node", "connection")], routing);
+            var profile = new VpnProfile("profile", "Test", [new VpnNode("node", "connection")], routing, DnsQueryStrategy.Ipv4Only);
             string json = VpnProfileSerializer.Write(profile).ToJsonString(TunnelTreeJson.Indented);
             var result = VpnProfileSerializer.TryRead(JsonNode.Parse(json) as JsonObject);
             if (!result.Succeeded || result.Profile?.Routing?.FinalTarget != target ||
-                result.Profile.Routing.Groups[0].Rules[0].Values != "example.com")
+                result.Profile.Routing.Groups[0].Rules[0].Values != "example.com" ||
+                result.Profile.DnsStrategy != DnsQueryStrategy.Ipv4Only)
+                return 11;
+            var legacy = VpnProfileSerializer.TryRead(JsonNode.Parse("""{"id":"legacy","name":"Legacy","nodes":[]}""") as JsonObject);
+            if (!legacy.Succeeded || legacy.Profile?.DnsStrategy is not null)
                 return 11;
 
             if (!CheckSettingsRoundTrip()) return 14;

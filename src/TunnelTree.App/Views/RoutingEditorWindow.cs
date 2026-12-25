@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
 using TunnelTree.Core;
@@ -19,6 +21,10 @@ public sealed class RoutingEditorWindow : Window
         public int Priority;
         public bool Enabled = true;
         public List<Rule> Rules = new();
+        public bool TextMode;
+        public string TextDraft = "";
+        public string DefaultTarget = VpnRoutingPlan.Direct;
+        public List<Rule>? TextSnapshot;
     }
     private sealed class Rule
     {
@@ -35,6 +41,7 @@ public sealed class RoutingEditorWindow : Window
     ];
     private readonly VpnProfile _profile;
     private readonly List<Choice> _targets = new();
+    private readonly HashSet<string> _nodeIds = new(StringComparer.Ordinal);
     private readonly List<Group> _groups = new();
     private readonly StackPanel _groupPanel = new() { Spacing = 10 };
     private readonly TextBlock _error = new() { Foreground = Brushes.IndianRed, TextWrapping = TextWrapping.Wrap };
@@ -50,6 +57,7 @@ public sealed class RoutingEditorWindow : Window
         Title = "Routing — " + profile.Name;
         Width = 1020; Height = 680; MinWidth = 820; MinHeight = 430;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        ShowInTaskbar = false;
         _targets.Add(new(VpnRoutingPlan.Direct, "Direct (no VPN)"));
         void Collect(IEnumerable<VpnNode> nodes, string prefix)
         {
@@ -57,6 +65,7 @@ public sealed class RoutingEditorWindow : Window
             {
                 string name = node.ConnectionId is string id && catalog.TryGetValue(id, out var c) ? c.Name : "(missing connection)";
                 string path = prefix + name;
+                _nodeIds.Add(node.Id);
                 _targets.Add(new(VpnRoutingPlan.NodeTarget(node.Id), path + " [" + node.Id[..Math.Min(node.Id.Length, 12)] + "]"));
                 Collect(node.Children, path + " → ");
             }
@@ -65,9 +74,13 @@ public sealed class RoutingEditorWindow : Window
         _selectedTarget = selectedNode is null ? null : VpnRoutingPlan.NodeTarget(selectedNode);
         if (profile.Routing is {} plan)
             foreach (var g in plan.Groups.OrderBy(g => g.Priority))
-                _groups.Add(new Group { Name = g.Name, Priority = g.Priority, Enabled = g.Enabled,
-                    Rules = g.Rules.OrderBy(r => r.Priority).Select(r => new Rule
-                    { Kind = r.Kind, Values = r.Values, Target = r.Target, Priority = r.Priority, Enabled = r.Enabled }).ToList() });
+            {
+                var rules = g.Rules.OrderBy(r => r.Priority).Select(r => new Rule
+                    { Kind = r.Kind, Values = r.Values, Target = r.Target, Priority = r.Priority, Enabled = r.Enabled }).ToList();
+                _groups.Add(new Group { Name = g.Name, Priority = g.Priority, Enabled = g.Enabled, Rules = rules,
+                    DefaultTarget = rules.Select(r => r.Target).Distinct(StringComparer.Ordinal).Take(2).Count() == 1
+                        ? rules[0].Target : (_selectedTarget ?? VpnRoutingPlan.Direct) });
+            }
         ToolTip.SetTip(_custom, "Enable explicit routes and a default exit for multiple branches.");
         _custom.IsChecked = profile.Routing is not null || _targets.Count > 2;
         var leaves = Leaves(profile.RootNodes).ToArray();
@@ -77,12 +90,23 @@ public sealed class RoutingEditorWindow : Window
         var root = new DockPanel { Margin = new Thickness(12) };
         var header = new StackPanel { Spacing = 6, Margin = new Thickness(0,0,0,8) };
         header.Children.Add(_custom);
-        header.Children.Add(new TextBlock { Text = "Smaller priority first. Drag ↕ or use arrows to reorder; manual numbers are sorted on save. One rule matches any of its values. Shared TUN DNS follows the default exit.", TextWrapping = TextWrapping.Wrap });
+        header.Children.Add(new TextBlock { Text = "Smaller priority first. Drag ↕ or use arrows to reorder; manual numbers are sorted on save. One rule matches any of its values. Use … to edit a rule as text, including prefixes. Text switches a group between the visual list and a mixed or extended text form. + List adds rules from text. Shared TUN DNS follows the default exit.", TextWrapping = TextWrapping.Wrap });
         var finalRow = new DockPanel { LastChildFill = true };
         var finalLabel = new TextBlock { Text = "Everything else →", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0,0,8,0) };
         DockPanel.SetDock(finalLabel, Dock.Left); finalRow.Children.Add(finalLabel); finalRow.Children.Add(_final); header.Children.Add(finalRow);
         var tools = Horizontal();
-        tools.Children.Add(Button("+ Group", () => { _groups.Add(new Group { Priority = Next(_groups.Select(g => g.Priority)) }); Render(); }));
+        tools.Children.Add(Button("+ Group", () => { _groups.Add(new Group { Priority = Next(_groups.Select(g => g.Priority)), DefaultTarget = _selectedTarget ?? VpnRoutingPlan.Direct }); Render(); }));
+        tools.Children.Add(Button("+ Group from text", () =>
+        {
+            var group = new Group
+            {
+                Priority = Next(_groups.Select(g => g.Priority)),
+                DefaultTarget = _selectedTarget ?? VpnRoutingPlan.Direct
+            };
+            BeginTextMode(group);
+            _groups.Add(group);
+            Render();
+        }));
         tools.Children.Add(Button("Sort by priority", Render));
         if (_selectedTarget is not null)
             tools.Children.Add(Button("+ Rule for selected node", () =>
@@ -123,9 +147,16 @@ public sealed class RoutingEditorWindow : Window
         ToolTip.SetTip(b, title switch
         {
             "+ Group" => "Create a group of ordered routing rules.",
+            "+ Group from text" => "Create a group and edit its rules as a mixed or extended text list.",
             "Sort by priority" => "Reorder groups and rules by their numeric priorities.",
             "+ Rule for selected node" => "Create a group and rule targeting the selected tree node.",
-            "+ Rule" => "Add a rule to this group.",
+            "+ Rule" => "Add a rule to this group as text.",
+            "+ List" => "Add rules from a mixed list, including Throne prefixes such as domainSuffix:, processName: and processPath:.",
+            "Text" => "Edit this group's rules as text.",
+            "Visual" => "Show this group's rules as rows.",
+            "Apply text" => "Convert the group text into rules. Invalid text leaves the group unchanged.",
+            "Cancel text" => "Discard the current group text and restore the previous rules.",
+            "…" => "Edit this rule as text, with optional prefixes.",
             "↑" => enabled ? "Move up and renumber this list." : "Already first.",
             "↓" => enabled ? "Move down and renumber this list." : "Already last.",
             "Remove" => "Remove this group and all its rules from the draft.",
@@ -135,6 +166,26 @@ public sealed class RoutingEditorWindow : Window
             _ => title
         });
         b.Click += (_, _) => action(); return b;
+    }
+    private Button AsyncButton(string title, Func<Task> action)
+    {
+        var b = new Button { Content = title };
+        ToolTip.SetShowOnDisabled(b, true);
+        ToolTip.SetTip(b, title switch
+        {
+            "+ Rule" => "Add a rule to this group as text.",
+            "+ List" => "Add rules from a mixed list, including Throne prefixes such as domainSuffix:, processName: and processPath:.",
+            "…" => "Edit this rule as text, with optional prefixes.",
+            "Copy" => "Copy the current group text.",
+            "Paste" => "Replace the group text with clipboard contents.",
+            _ => title
+        });
+        b.Click += async (_, _) =>
+        {
+            try { await action(); }
+            catch (Exception ex) { _error.Text = ex.Message; }
+        };
+        return b;
     }
     private static TextBox Text(string value, Action<string> changed, double width = double.NaN)
     {
@@ -187,16 +238,22 @@ public sealed class RoutingEditorWindow : Window
             bar.Children.Add(Text(group.Name, v => group.Name = v, 200));
             bar.Children.Add(Button("↑", () => Move(_groups, group, -1, (g,n) => g.Priority=n), _groups.IndexOf(group)>0));
             bar.Children.Add(Button("↓", () => Move(_groups, group, 1, (g,n) => g.Priority=n), _groups.IndexOf(group)<_groups.Count-1));
-            bar.Children.Add(Button("+ Rule", () =>
-            {
-                group.Rules.Add(new Rule { Priority = Next(group.Rules.Select(r => r.Priority)), Target = _selectedTarget ?? "" }); Render();
-            }));
+            bar.Children.Add(AsyncButton("+ Rule", () => AddRuleAsync(group)));
+            bar.Children.Add(AsyncButton("+ List", () => AddListAsync(group)));
+            bar.Children.Add(Button(group.TextMode ? "Visual" : "Text", () => ToggleTextMode(group)));
             bar.Children.Add(Button("Remove", () => { _groups.Remove(group); Render(); }));
             MakeDropTarget(bar, group, moved => { if (moved is Group g) Reorder(_groups, g, group, (a,n) => a.Priority=n); }, o => o is Group);
             section.Children.Add(bar);
+            if (group.TextMode)
+            {
+                section.Children.Add(BuildTextEditor(group));
+                _groupPanel.Children.Add(new Border { BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(5), Padding = new Thickness(8), Child = section });
+                continue;
+            }
             foreach (var rule in group.Rules)
             {
-                var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,105,145,*,*,Auto"), ColumnSpacing = 5,
+                var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,105,145,*,Auto,*,Auto"), ColumnSpacing = 5,
                     Margin = new Thickness(18,0,0,0) };
                 void Add(Control control, int column) { Grid.SetColumn(control,column); row.Children.Add(control); }
                 Add(DragHandle(rule),0); Add(Enabled(rule.Enabled, v => rule.Enabled = v),1);
@@ -205,16 +262,25 @@ public sealed class RoutingEditorWindow : Window
                 ToolTip.SetTip(kind, "Match destination address, domain, process name or executable path.");
                 kind.SelectionChanged += (_,_) => rule.Kind = (kind.SelectedItem as KindChoice)?.Key ?? "";
                 Add(kind,3);
-                var text = Text(rule.Values, v => rule.Values = v);
-                text.AcceptsReturn = true; text.TextWrapping = TextWrapping.Wrap; text.MinHeight=36; text.MaxHeight=90;
-                text.PlaceholderText = "Values (lines / commas)";
-                ToolTip.SetTip(text, "Any matching value triggers the rule. Separate values with newlines or commas.");
-                Add(text,4); Add(TargetBox(rule.Target, v => rule.Target = v),5);
+                var summary = new TextBox
+                {
+                    Text = RoutingValueText.Summary(rule.Values),
+                    IsReadOnly = true,
+                    PlaceholderText = "Values"
+                };
+                string lines = RoutingValueText.Lines(rule.Values);
+                ToolTip.SetTip(summary, lines.Length == 0
+                    ? "No values yet. Open … to add one value per line."
+                    : lines);
+                summary.DoubleTapped += async (_, _) => await EditValuesAsync(rule);
+                Add(summary,4);
+                Add(AsyncButton("…", () => EditValuesAsync(rule)),5);
+                Add(TargetBox(rule.Target, v => rule.Target = v),6);
                 var actions = Horizontal();
                 actions.Children.Add(Button("↑", () => Move(group.Rules, rule, -1,(r,n)=>r.Priority=n), group.Rules.IndexOf(rule)>0));
                 actions.Children.Add(Button("↓", () => Move(group.Rules, rule, 1,(r,n)=>r.Priority=n), group.Rules.IndexOf(rule)<group.Rules.Count-1));
                 actions.Children.Add(Button("×", () => { group.Rules.Remove(rule); Render(); }));
-                Add(actions,6);
+                Add(actions,7);
                 MakeDropTarget(row, rule, moved =>
                 { if (moved is Rule r && group.Rules.Contains(r)) Reorder(group.Rules,r,rule,(a,n)=>a.Priority=n); },
                     o => o is Rule r && group.Rules.Contains(r));
@@ -224,6 +290,169 @@ public sealed class RoutingEditorWindow : Window
                 CornerRadius = new CornerRadius(5), Padding = new Thickness(8), Child = section });
         }
     }
+
+    private async Task EditValuesAsync(Rule rule)
+    {
+        var editor = new RoutingValuesEditorWindow(rule.Kind, rule.Values, _nodeIds);
+        var result = await editor.ShowDialogAndGetResult(this);
+        if (result is null) return;
+        rule.Kind = result.Kind;
+        rule.Values = result.Values;
+        Render();
+    }
+
+    private async Task AddRuleAsync(Group group)
+    {
+        if (group.TextMode && !TryApplyText(group, leaveTextMode: false)) return;
+        var editor = new RoutingValuesEditorWindow("ip_cidr", "", _nodeIds);
+        var result = await editor.ShowDialogAndGetResult(this);
+        if (result is null) return;
+        group.Rules.Add(new Rule
+        {
+            Kind = result.Kind, Values = result.Values,
+            Target = string.IsNullOrEmpty(group.DefaultTarget) ? (_selectedTarget ?? VpnRoutingPlan.Direct) : group.DefaultTarget,
+            Priority = Next(group.Rules.Select(r => r.Priority)), Enabled = true
+        });
+        if (group.TextMode) group.TextDraft = RoutingValueText.FormatGroup(ToRouteRules(group));
+        Render();
+    }
+
+    private async Task AddListAsync(Group group)
+    {
+        if (group.TextMode && !TryApplyText(group, leaveTextMode: false)) return;
+        var choices = _targets.Select(c => new RoutingListEditorWindow.Choice(c.Key, c.Label)).ToArray();
+        var editor = new RoutingListEditorWindow(choices, group.DefaultTarget ?? _selectedTarget ?? VpnRoutingPlan.Direct, _nodeIds,
+            Next(group.Rules.Select(r => r.Priority)));
+        var rules = await editor.ShowDialogAndGetResult(this);
+        if (rules is null || rules.Length == 0) return;
+        foreach (var created in rules)
+            group.Rules.Add(new Rule
+            {
+                Kind = created.Kind, Values = created.Values, Target = created.Target,
+                Priority = created.Priority, Enabled = created.Enabled
+            });
+        if (group.TextMode) group.TextDraft = RoutingValueText.FormatGroup(ToRouteRules(group));
+        Render();
+    }
+
+    private Control BuildTextEditor(Group group)
+    {
+        var panel = new StackPanel { Spacing = 6, Margin = new Thickness(18, 0, 0, 0) };
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Simple list: one prefixed value per line; new rules use the default exit. Extended form keeps kind, priority, enabled and target of each rule. Apply converts the text; Cancel restores the previous rules.",
+            TextWrapping = TextWrapping.Wrap
+        });
+        var targetRow = new DockPanel { LastChildFill = true };
+        var label = new TextBlock { Text = "Default exit →", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+        DockPanel.SetDock(label, Dock.Left);
+        targetRow.Children.Add(label);
+        targetRow.Children.Add(TargetBox(group.DefaultTarget, v => group.DefaultTarget = v));
+        panel.Children.Add(targetRow);
+        var text = new TextBox
+        {
+            Text = group.TextDraft,
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.NoWrap,
+            MinHeight = 160,
+            PlaceholderText = "domain:google.com\nsuffix:openai.com\nip:192.168.2.0/24\nprocessName:Cursor.exe"
+        };
+        ToolTip.SetTip(text, "Edit the whole group. Simple prefixed lines or extended blocks starting with # kind=...");
+        text.TextChanged += (_, _) => group.TextDraft = text.Text ?? "";
+        var tools = Horizontal();
+        tools.Children.Add(AsyncButton("Copy", async () =>
+        {
+            if (Clipboard is null) return;
+            await Clipboard.SetTextAsync(group.TextDraft);
+        }));
+        tools.Children.Add(AsyncButton("Paste", async () =>
+        {
+            if (Clipboard is null) return;
+            string? pasted = await Clipboard.TryGetTextAsync();
+            if (string.IsNullOrWhiteSpace(pasted)) { _error.Text = "Clipboard contains no text."; return; }
+            group.TextDraft = pasted.Replace("\r\n", "\n").Replace('\r', '\n');
+            Render();
+        }));
+        tools.Children.Add(Button("Apply text", () => { if (TryApplyText(group, leaveTextMode: false)) { group.TextDraft = RoutingValueText.FormatGroup(ToRouteRules(group)); Render(); } }));
+        tools.Children.Add(Button("Cancel text", () => CancelTextMode(group)));
+        panel.Children.Add(tools);
+        panel.Children.Add(text);
+        return panel;
+    }
+
+    private void ToggleTextMode(Group group)
+    {
+        if (group.TextMode)
+        {
+            if (TryApplyText(group, leaveTextMode: true)) Render();
+            return;
+        }
+        BeginTextMode(group);
+        Render();
+    }
+
+    private void BeginTextMode(Group group)
+    {
+        group.TextSnapshot = CloneRules(group.Rules);
+        if (group.Rules.Count > 0 && group.Rules.Select(r => r.Target).Distinct(StringComparer.Ordinal).Count() == 1)
+            group.DefaultTarget = group.Rules[0].Target;
+        else if (string.IsNullOrEmpty(group.DefaultTarget))
+            group.DefaultTarget = _selectedTarget ?? VpnRoutingPlan.Direct;
+        group.TextDraft = RoutingValueText.FormatGroup(ToRouteRules(group));
+        group.TextMode = true;
+        _error.Text = "";
+    }
+
+    private void CancelTextMode(Group group)
+    {
+        if (group.TextSnapshot is not null)
+        {
+            group.Rules.Clear();
+            group.Rules.AddRange(group.TextSnapshot);
+        }
+        group.TextSnapshot = null;
+        group.TextDraft = "";
+        group.TextMode = false;
+        _error.Text = "";
+        Render();
+    }
+
+    private bool TryApplyText(Group group, bool leaveTextMode)
+    {
+        if (!RoutingValueText.TryParseGroupText(group.TextDraft, group.DefaultTarget, 10, _nodeIds, out var parsed, out var error))
+        {
+            _error.Text = error;
+            return false;
+        }
+        group.Rules.Clear();
+        foreach (var rule in parsed)
+            group.Rules.Add(new Rule { Kind = rule.Kind, Values = rule.Values, Target = rule.Target, Priority = rule.Priority, Enabled = rule.Enabled });
+        _error.Text = "";
+        if (leaveTextMode)
+        {
+            group.TextMode = false;
+            group.TextDraft = "";
+            group.TextSnapshot = null;
+        }
+        return true;
+    }
+
+    private bool TryApplyAllText()
+    {
+        foreach (var group in _groups)
+            if (group.TextMode && !TryApplyText(group, leaveTextMode: true))
+                return false;
+        return true;
+    }
+
+    private static VpnRouteRule[] ToRouteRules(Group group) =>
+        group.Rules.Select(r => new VpnRouteRule(r.Kind, r.Values, r.Target, r.Priority, r.Enabled)).ToArray();
+
+    private static VpnRouteRule[] ToRouteRules(IEnumerable<Rule> rules) =>
+        rules.Select(r => new VpnRouteRule(r.Kind, r.Values, r.Target, r.Priority, r.Enabled)).ToArray();
+
+    private static List<Rule> CloneRules(IEnumerable<Rule> rules) =>
+        rules.Select(r => new Rule { Kind = r.Kind, Values = r.Values, Target = r.Target, Priority = r.Priority, Enabled = r.Enabled }).ToList();
 
     private Control DragHandle(object item)
     {
@@ -274,6 +503,7 @@ public sealed class RoutingEditorWindow : Window
         VpnRoutingPlan? result = null;
         if (_custom.IsChecked == true)
         {
+            if (!TryApplyAllText()) return;
             Sort();
             result = new VpnRoutingPlan((_final.SelectedItem as Choice)?.Key ?? "",
                 _groups.Select(g => new VpnRouteGroup(g.Name,g.Priority,g.Enabled,
@@ -283,7 +513,7 @@ public sealed class RoutingEditorWindow : Window
         {
             _error.Text="Multiple leaves require explicit routing."; return;
         }
-        var candidate = new VpnProfile(_profile.Id,_profile.Name,_profile.RootNodes,result);
+        var candidate = new VpnProfile(_profile.Id,_profile.Name,_profile.RootNodes,result,_profile.DnsStrategy);
         var errors = candidate.Validate();
         if (errors.Count>0) { _error.Text=errors[0].Message + " (" + errors[0].Path + ")"; return; }
         Accepted=true; Close(candidate);

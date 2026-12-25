@@ -13,6 +13,8 @@
         <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="Gray" Padding="8,5">
             <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
         </Border>
+        <TabControl x:Name="MainTabs">
+            <TabItem Header="Profiles">
         <Grid RowDefinitions="*,5,260">
             <Grid Grid.Row="0" ColumnDefinitions="*,5,*,5,300" Margin="8">
                 <DockPanel Grid.Column="0">
@@ -67,6 +69,8 @@
                         </WrapPanel>
                         <TextBlock Text="{Binding SelectedRoutingSummary}" TextWrapping="Wrap" MaxHeight="110" TextTrimming="CharacterEllipsis" Opacity=".8"/>
                         <Button Content="Routing / priorities…" Command="{Binding EditRoutingCommand}" HorizontalAlignment="Stretch" ToolTip.Tip="{Binding Actions.EditRouting.Hint}" ToolTip.ShowOnDisabled="True"/>
+                        <TextBlock Text="DNS Strategy"/>
+                        <ComboBox ItemsSource="{Binding DnsStrategyOptions}" SelectedItem="{Binding SelectedDnsStrategy, Mode=TwoWay}" IsEnabled="{Binding CanChangeDnsStrategy}" HorizontalAlignment="Stretch" ToolTip.Tip="Default omits dns.strategy. Other values set the TUN DNS query family in generated sing-box JSON. TUN addresses, WireGuard and routing rules are not changed." ToolTip.ShowOnDisabled="True"/>
                         <Separator/>
                         <TextBlock Text="Connection mode"/>
                         <ComboBox ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="Proxy: per-profile loopback listener. TUN: exclusive system routing and DNS session." ToolTip.ShowOnDisabled="True"/>
@@ -134,5 +138,59 @@
                 </TabItem>
             </TabControl>
         </Grid>
+            </TabItem>
+            <TabItem Header="Connections" x:Name="ConnectionsTab">
+                <Grid RowDefinitions="Auto,Auto,*,160" Margin="8" RowSpacing="6">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Copy" Click="OnCopyConnection" ToolTip.Tip="Copy details of the selected connection." ToolTip.ShowOnDisabled="True"/>
+                        <CheckBox DockPanel.Dock="Right" Content="Live" IsChecked="{Binding ConnectionsMonitor.Live, Mode=TwoWay}" Margin="8,0" ToolTip.Tip="Pause to keep the current rows, selection and scroll position. Traffic sampling continues."/>
+                        <ComboBox DockPanel.Dock="Right" Width="200" ItemsSource="{Binding ConnectionsMonitor.ProfileFilters}" SelectedItem="{Binding ConnectionsMonitor.SelectedProfileFilter, Mode=TwoWay}" ToolTip.Tip="Show connections of all running profiles or one profile."/>
+                        <TextBox Text="{Binding ConnectionsMonitor.Search, Mode=TwoWay}" PlaceholderText="Search process, domain, IP or VPN node" ToolTip.Tip="Filter by process, domain, IP address or mapped VPN node name."/>
+                    </DockPanel>
+                    <TextBlock Grid.Row="1" Text="{Binding ConnectionsMonitor.CountText}" FontWeight="SemiBold"/>
+                    <Grid Grid.Row="2" RowDefinitions="Auto,*">
+                        <Grid ColumnDefinitions="110,110,140,120,50,54,110,130,140,70" Margin="4,0,4,4">
+                            <Button Content="Profile" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Profile" Padding="4,2"/>
+                            <Button Grid.Column="1" Content="Process" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Process" Padding="4,2"/>
+                            <Button Grid.Column="2" Content="Domain" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Domain" Padding="4,2"/>
+                            <Button Grid.Column="3" Content="IP" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="DestinationIp" Padding="4,2"/>
+                            <Button Grid.Column="4" Content="Port" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Port" Padding="4,2"/>
+                            <Button Grid.Column="5" Content="Proto" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Protocol" Padding="4,2"/>
+                            <Button Grid.Column="6" Content="Exit" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="ExitNode" Padding="4,2"/>
+                            <Button Grid.Column="7" Content="Traffic" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Traffic" Padding="4,2"/>
+                            <Button Grid.Column="8" Content="Speed" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Speed" Padding="4,2"/>
+                            <Button Grid.Column="9" Content="Time" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Duration" Padding="4,2"/>
+                        </Grid>
+                        <ListBox Grid.Row="1" x:Name="ConnectionsList" ItemsSource="{Binding ConnectionsMonitor.Rows}" SelectedItem="{Binding ConnectionsMonitor.SelectedConnection, Mode=TwoWay}">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel/>
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ActiveConnectionItem">
+                                    <Grid ColumnDefinitions="110,110,140,120,50,54,110,130,140,70">
+                                        <TextBlock Text="{Binding ProfileName}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding ProcessName}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Domain}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding DestinationIp}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="4" Text="{Binding DestinationPort}"/>
+                                        <TextBlock Grid.Column="5" Text="{Binding Protocol}"/>
+                                        <TextBlock Grid.Column="6" Text="{Binding ExitNode}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="7" Text="{Binding TrafficText}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="8" Text="{Binding SpeedText}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="9" Text="{Binding DurationText}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                    <DockPanel Grid.Row="3">
+                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding ConnectionsMonitor.StatusText}" TextWrapping="Wrap" Opacity=".75" Margin="0,4,0,0"/>
+                        <TextBox Text="{Binding ConnectionsMonitor.DetailsText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="Wrap" ToolTip.Tip="Details of the selected connection from the same Clash API snapshot used for traffic statistics."/>
+                    </DockPanel>
+                </Grid>
+            </TabItem>
+        </TabControl>
     </DockPanel>
 </Window>

@@ -14,8 +14,10 @@ public sealed class VpnProfile
     public string Name { get; }
     public IReadOnlyList<VpnNode> RootNodes { get; }
     public VpnRoutingPlan? Routing { get; }
+    /// <summary>Null is Default: do not emit <c>dns.strategy</c>. Otherwise a sing-box DomainStrategy value.</summary>
+    public string? DnsStrategy { get; }
 
-    public VpnProfile(string id, string name, IReadOnlyList<VpnNode>? rootNodes = null, VpnRoutingPlan? routing = null)
+    public VpnProfile(string id, string name, IReadOnlyList<VpnNode>? rootNodes = null, VpnRoutingPlan? routing = null, string? dnsStrategy = null)
     {
         Id = string.IsNullOrWhiteSpace(id)
             ? throw new ArgumentException("Profile id must not be empty.", nameof(id))
@@ -23,7 +25,13 @@ public sealed class VpnProfile
         Name = name ?? throw new ArgumentNullException(nameof(name));
         RootNodes = CopyNodes(rootNodes);
         Routing = routing;
+        DnsStrategy = DnsQueryStrategy.Normalize(dnsStrategy);
     }
+
+    public VpnProfile WithName(string name) => new(Id, name, RootNodes, Routing, DnsStrategy);
+    public VpnProfile WithRootNodes(IReadOnlyList<VpnNode> rootNodes) => new(Id, Name, rootNodes, Routing, DnsStrategy);
+    public VpnProfile WithRouting(VpnRoutingPlan? routing) => new(Id, Name, RootNodes, routing, DnsStrategy);
+    public VpnProfile WithDnsStrategy(string? dnsStrategy) => new(Id, Name, RootNodes, Routing, dnsStrategy);
 
     private static IReadOnlyList<VpnNode> CopyNodes(IReadOnlyList<VpnNode>? source)
     {

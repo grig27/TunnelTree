@@ -53,6 +53,24 @@ internal static class Program
                 do { Dispatcher.UIThread.RunJobs(); Thread.Sleep(10); } while(timer.ElapsedMilliseconds < milliseconds);
             }
             window.Show();Pump(100);
+            Check(window.ShowInTaskbar, "Main window remains on the taskbar");
+            var dnsStrategy = window.GetVisualDescendants().OfType<ComboBox>()
+                .Single(box => box.ItemsSource is IEnumerable<string> items && items.Contains("Default") && items.Contains("IPv4 only (ipv4_only)"));
+            Check(Equals(dnsStrategy.SelectedItem, "Default") && dnsStrategy.IsEnabled,
+                "Profile editor shows Default DNS strategy");
+            dnsStrategy.SelectedItem = "IPv4 only (ipv4_only)";
+            Pump(100);
+            Check(vm.SelectedTreeItem?.Profile.DnsStrategy == DnsQueryStrategy.Ipv4Only &&
+                  Equals(dnsStrategy.SelectedItem, "IPv4 only (ipv4_only)"),
+                "Changing DNS strategy saves ipv4_only on the selected profile");
+            dnsStrategy.SelectedItem = "Default";
+            Pump(100);
+            Check(vm.SelectedTreeItem?.Profile.DnsStrategy is null, "Default DNS strategy clears the stored profile value");
+            Check(!new SettingsWindow(vm).ShowInTaskbar && !new ConnectionEditorWindow().ShowInTaskbar &&
+                !new TextPromptWindow("New profile", "Profile name:", "New profile").ShowInTaskbar &&
+                !new ConfirmWindow("Delete profile", "Delete?").ShowInTaskbar,
+                "Modal Settings, connection, prompt and confirm windows stay off the taskbar");
+            Check(new SchemaInspectorWindow().ShowInTaskbar, "Schema Inspector remains a normal taskbar window");
             Check(log.Text?.Contains("synthetic line 99")==true && live.IsChecked==true,"Live log is displayed");
             Point pt=log.TranslatePoint(new Point(18,18),window)!.Value;
             window.MouseDown(pt,MouseButton.Left,RawInputModifiers.None);
@@ -87,6 +105,7 @@ internal static class Program
             var diagnostics=new DiagnosticsWindow(vm);
             diagnostics.Show(window);
             Pump(100);
+            Check(diagnostics.ShowInTaskbar, "Diagnostics remains a normal taskbar window");
             var pages=diagnostics.FindControl<TabControl>("Pages")!;
             pages.SelectedItem=pages.Items.OfType<TabItem>().Single(t=>Equals(t.Header,"Log"));
             var diagLog=diagnostics.FindControl<TextBox>("LogTextBox")!;
@@ -138,6 +157,228 @@ internal static class Program
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Pump(100);
             Check(window.Clipboard!.TryGetTextAsync().GetAwaiter().GetResult() == ApplicationJournal.Current.FilePath, "Copy path gives the actual file");
+
+            var routingPlan = new VpnRoutingPlan(VpnRoutingPlan.NodeTarget("node"),
+            [
+                new VpnRouteGroup("Keep", 10, true,
+                [
+                    new VpnRouteRule("domain", "one.example", VpnRoutingPlan.NodeTarget("node"), 10),
+                    new VpnRouteRule("domain_suffix", "two.example\nthree.example", VpnRoutingPlan.Direct, 20, false)
+                ])
+            ]);
+            var routingProfile = new VpnProfile("route", "Route", [new VpnNode("node", "conn")], routingPlan);
+            var routing = new RoutingEditorWindow(routingProfile, new Dictionary<string, VpnConnection> { ["conn"] = connection }, "node");
+            var routingTask = routing.ShowDialog<VpnProfile?>(window);
+            Pump(150);
+            Check(!routing.ShowInTaskbar && ReferenceEquals(routing.Owner, window),
+                "Routing editor is modal to the main window and hidden from the taskbar");
+            var summaries = routing.GetVisualDescendants().OfType<TextBox>().Where(t => t.IsReadOnly).Select(t => t.Text).ToArray();
+            Check(summaries.Contains("one.example") && summaries.Contains("2 values"), "Routing row shows a single value or the entry count");
+            Check(routing.GetVisualDescendants().OfType<Button>().Count(b => Equals(b.Content, "…")) == 2 &&
+                routing.GetVisualDescendants().OfType<Button>().Any(b => Equals(b.Content, "+ List")),
+                "Each rule has a values editor button and the group has + List");
+            routing.GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, "…"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(150);
+            var valuesWindow = routing.OwnedWindows.OfType<RoutingValuesEditorWindow>().Single();
+            Check(!valuesWindow.ShowInTaskbar && ReferenceEquals(valuesWindow.Owner, routing),
+                "Values editor is modal to the routing window and hidden from the taskbar");
+            var valuesBox = valuesWindow.GetVisualDescendants().OfType<TextBox>().Single(t => t.AcceptsReturn);
+            Check(valuesBox.Text == "one.example" && valuesBox.AcceptsReturn, "Values editor shows one value per line");
+            valuesBox.Text = "one.example\nbad host";
+            Pump(50);
+            valuesWindow.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "OK"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(50);
+            Check(routing.OwnedWindows.OfType<RoutingValuesEditorWindow>().Any(), "Invalid domain list stays in the values editor");
+            valuesBox.Text = "one.example, extra.example";
+            valuesWindow.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Copy"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(80);
+            Check(valuesWindow.Clipboard!.TryGetTextAsync().GetAwaiter().GetResult() == "one.example\nextra.example",
+                "Copy writes one value per line");
+            valuesWindow.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "OK"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(150);
+            Check(routing.GetVisualDescendants().OfType<TextBox>().Where(t => t.IsReadOnly).Any(t => t.Text == "2 values"),
+                "Applying the values editor updates the row count");
+            routing.GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, "…"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(150);
+            var valuesAgain = routing.OwnedWindows.OfType<RoutingValuesEditorWindow>().Single();
+            Check(valuesAgain.GetVisualDescendants().OfType<TextBox>().Single(t => t.AcceptsReturn).Text == "one.example\nextra.example",
+                "Reopened values editor shows the copied list");
+            valuesAgain.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Cancel"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(150);
+            Check(routing.GetVisualDescendants().OfType<TextBox>().Where(t => t.IsReadOnly).Any(t => t.Text == "2 values"),
+                "Cancel in the values editor keeps the previously applied list");
+            routing.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "+ List"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(150);
+            var cancelledList = routing.OwnedWindows.OfType<RoutingListEditorWindow>().Single();
+            Check(!cancelledList.ShowInTaskbar && ReferenceEquals(cancelledList.Owner, routing) &&
+                cancelledList.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.Contains("Throne") == true),
+                "Add list is modal to routing, hidden from the taskbar and mentions Throne compatibility");
+            cancelledList.GetVisualDescendants().OfType<TextBox>().Single(t => t.AcceptsReturn).Text =
+                "processName: skipped.exe";
+            cancelledList.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Cancel"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(150);
+            Check(routing.GetVisualDescendants().OfType<Button>().Count(b => Equals(b.Content, "…")) == 2,
+                "Cancel in Add list does not change the routing draft");
+            routing.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "+ List"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(150);
+            var listWindow = routing.OwnedWindows.OfType<RoutingListEditorWindow>().Single();
+            listWindow.GetVisualDescendants().OfType<TextBox>().Single(t => t.AcceptsReturn).Text =
+                "domainSuffix: added.example\nip: 192.168.9.0/24\nprocessName: tool.exe\nprocessPath: C:\\Apps\\tool.exe";
+            listWindow.GetVisualDescendants().OfType<ComboBox>().Single().SelectedItem =
+                listWindow.GetVisualDescendants().OfType<ComboBox>().Single().Items.OfType<RoutingListEditorWindow.Choice>()
+                    .Single(c => c.Key == VpnRoutingPlan.NodeTarget("node"));
+            listWindow.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "OK"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(150);
+            Check(routing.GetVisualDescendants().OfType<Button>().Count(b => Equals(b.Content, "…")) == 6,
+                "Mixed list adds new rules without removing existing ones");
+            routing.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Save"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(100);
+            var saved = routingTask.GetAwaiter().GetResult();
+            Check(saved?.Routing is { Groups.Count: 1 } planSaved &&
+                planSaved.Groups[0].Name == "Keep" && planSaved.Groups[0].Priority == 10 && planSaved.Groups[0].Enabled &&
+                planSaved.Groups[0].Rules.Count == 6 &&
+                planSaved.Groups[0].Rules[0] is { Kind: "domain", Values: "one.example\nextra.example", Priority: 10, Enabled: true } &&
+                planSaved.Groups[0].Rules[1] is { Kind: "domain_suffix", Values: "two.example\nthree.example", Priority: 20, Enabled: false, Target: VpnRoutingPlan.Direct } &&
+                planSaved.Groups[0].Rules.Skip(2).All(r => r.Target == VpnRoutingPlan.NodeTarget("node") && r.Enabled) &&
+                planSaved.Groups[0].Rules[2].Kind == "domain_suffix" && planSaved.Groups[0].Rules[3].Kind == "ip_cidr" &&
+                planSaved.Groups[0].Rules[4].Kind == "process_name" && planSaved.Groups[0].Rules[5] is { Kind: "process_path", Values: @"C:\Apps\tool.exe" },
+                "Save keeps existing rule state and appends list rules with the chosen exit");
+            var cancelledRouting = new RoutingEditorWindow(saved!, new Dictionary<string, VpnConnection> { ["conn"] = connection }, "node");
+            var cancelledTask = cancelledRouting.ShowDialog<VpnProfile?>(window);
+            Pump(150);
+            cancelledRouting.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "+ Group"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(50);
+            cancelledRouting.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Cancel"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(100);
+            Check(cancelledTask.GetAwaiter().GetResult() is null && saved!.Routing!.Groups[0].Rules.Count == 6,
+                "Cancel discards the routing draft and leaves the saved profile unchanged");
+
+            var textPlan = new VpnRoutingPlan(VpnRoutingPlan.Direct,
+            [
+                new VpnRouteGroup("Text", 10, true,
+                [
+                    new VpnRouteRule("domain", "google.com", VpnRoutingPlan.NodeTarget("node"), 5, true),
+                    new VpnRouteRule("ip_cidr", "192.168.2.0/24", VpnRoutingPlan.Direct, 15, false)
+                ])
+            ]);
+            var textProfile = new VpnProfile("text-route", "TextRoute", [new VpnNode("node", "conn")], textPlan);
+            var textRouting = new RoutingEditorWindow(textProfile, new Dictionary<string, VpnConnection> { ["conn"] = connection }, "node");
+            var textTask = textRouting.ShowDialog<VpnProfile?>(window);
+            Pump(150);
+            Check(textRouting.GetVisualDescendants().OfType<Button>().Any(b => Equals(b.Content, "Text")) &&
+                textRouting.GetVisualDescendants().OfType<Button>().Any(b => Equals(b.Content, "+ Group from text")),
+                "Routing editor can switch a group to text and create a group from text");
+            textRouting.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Text"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(80);
+            var groupText = textRouting.GetVisualDescendants().OfType<TextBox>().Single(t => t.AcceptsReturn);
+            Check(groupText.Text?.Contains("priority=5") == true && groupText.Text.Contains("enabled=false") &&
+                groupText.Text.Contains("domain:google.com") && groupText.Text.Contains("ip:192.168.2.0/24"),
+                "Extended group text shows mixed exits, priorities and Enabled");
+            string originalText = groupText.Text ?? "";
+            groupText.Text = originalText + "\n# kind=domain priority=1 enabled=true target=direct\ndomain:bad host";
+            Pump(40);
+            textRouting.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Apply text"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(40);
+            Check(textRouting.GetVisualDescendants().OfType<TextBox>().Any(t => t.AcceptsReturn && (t.Text ?? "").Contains("bad host")),
+                "Invalid group text stays in the text editor");
+            textRouting.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Cancel text"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(80);
+            Check(textRouting.GetVisualDescendants().OfType<Button>().Count(b => Equals(b.Content, "…")) == 2,
+                "Cancel text restores the visual rules");
+            textRouting.GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, "…"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(150);
+            var ruleText = textRouting.OwnedWindows.OfType<RoutingValuesEditorWindow>().Single();
+            Check(ruleText.GetVisualDescendants().OfType<ComboBox>().Any(), "Rule text editor allows a manual type");
+            ruleText.GetVisualDescendants().OfType<TextBox>().Single(t => t.AcceptsReturn).Text = "processName:Cursor.exe";
+            Pump(40);
+            ruleText.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "OK"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(150);
+            textRouting.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Text"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(80);
+            var editedText = textRouting.GetVisualDescendants().OfType<TextBox>().Single(t => t.AcceptsReturn);
+            editedText.Text = "domain:google.com\nsuffix:openai.com\nip:192.168.3.0/24\nprocessName:Codex.exe";
+            Pump(40);
+            textRouting.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Visual"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(80);
+            Check(textRouting.GetVisualDescendants().OfType<Button>().Count(b => Equals(b.Content, "…")) == 4,
+                "Applying a mixed group list creates one visual rule per type");
+            textRouting.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Save"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(100);
+            var textSaved = textTask.GetAwaiter().GetResult();
+            Check(textSaved?.Routing is { Groups.Count: 1 } textSavedPlan &&
+                textSavedPlan.Groups[0].Rules.Count == 4 &&
+                textSavedPlan.Groups[0].Rules[0] is { Kind: "domain", Values: "google.com", Priority: 10 } &&
+                textSavedPlan.Groups[0].Rules[1].Kind == "domain_suffix" &&
+                textSavedPlan.Groups[0].Rules[2].Kind == "ip_cidr" &&
+                textSavedPlan.Groups[0].Rules[3] is { Kind: "process_name", Values: "Codex.exe" } &&
+                textSavedPlan.Groups[0].Rules.All(r => r.Enabled && r.Target == VpnRoutingPlan.NodeTarget("node")),
+                "Saving after visual conversion keeps separate typed rules and the chosen default exit");
+
+            var mainTabs = window.FindControl<TabControl>("MainTabs")!;
+            var connectionsTab = window.FindControl<TabItem>("ConnectionsTab")!;
+            var connectionsList = window.FindControl<ListBox>("ConnectionsList")!;
+            Check(Equals(connectionsTab.Header, "Connections") && vm.ConnectionsMonitor.Rows.Count == 0 &&
+                vm.ConnectionsMonitor.CountText.StartsWith("0 active"),
+                "Connections tab starts empty and uses the existing traffic snapshot, not a second poller");
+            var monitor = (ActiveConnectionMonitor)typeof(MainViewModel)
+                .GetProperty("ConnectionMonitor", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(vm)!;
+            var started = DateTimeOffset.UtcNow.AddMinutes(-1);
+            string tag = SingBoxConfigBuilder.GetNodeTag("node", "conn");
+            var flow = new SingBoxActiveConnection("flow-1", "tcp", "gui.test", "192.0.2.8", "443", "127.0.0.1", "41000",
+                "gui.exe", @"C:\Apps\gui.exe", [tag], "final", "", started, 10, 20);
+            monitor.ApplySuccess("test", "Test", started, [flow], new Dictionary<string, string> { [tag] = "Synthetic" }, 1, started);
+            var projectConnections = typeof(MainViewModel).GetMethod("ProjectConnections", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            projectConnections.Invoke(vm, [false]);
+            Check(vm.ConnectionsMonitor.Rows.Count == 0, "Hidden Connections tab does not rebuild the table");
+            mainTabs.SelectedItem = connectionsTab;
+            Pump(50);
+            Check(vm.ConnectionsMonitor.TabVisible && vm.ConnectionsMonitor.Rows.Count == 1 &&
+                vm.ConnectionsMonitor.Rows[0].Domain == "gui.test" && vm.ConnectionsMonitor.Rows[0].ExitNode == "Synthetic" &&
+                connectionsList.ItemCount == 1,
+                "Opening Connections projects the latest sampled rows and mapped node names");
+            connectionsList.SelectedIndex = 0;
+            Pump(20);
+            Check(vm.ConnectionsMonitor.SelectedConnection?.Key.ConnectionId == "flow-1" &&
+                vm.ConnectionsMonitor.DetailsText.Contains("gui.exe") && vm.ConnectionsMonitor.DetailsText.Contains("flow-1"),
+                "Selected connection shows identifier, process path and other Clash fields");
+            vm.ConnectionsMonitor.Live = false;
+            var later = flow with { Upload = 50, Download = 80 };
+            monitor.ApplySuccess("test", "Test", started, [later], new Dictionary<string, string> { [tag] = "Synthetic" }, 3, started.AddSeconds(2));
+            projectConnections.Invoke(vm, [false]);
+            Check(vm.ConnectionsMonitor.Rows[0].TrafficText.Contains("10 B") && connectionsList.SelectedIndex == 0,
+                "Pause keeps the visible row, counters and selection");
+            vm.ConnectionsMonitor.Live = true;
+            Pump(20);
+            Check(vm.ConnectionsMonitor.Rows[0].TrafficText.Contains("50 B") && vm.ConnectionsMonitor.SelectedConnection?.Key.ConnectionId == "flow-1",
+                "Resume updates counters in place and keeps the selected connection");
+            window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Copy") && b.IsVisible)
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(80);
+            Check(window.Clipboard!.TryGetTextAsync().GetAwaiter().GetResult()?.Contains("ID: flow-1") == true,
+                "Copy writes the selected connection details");
+            mainTabs.SelectedIndex = 0;
+            Pump(20);
 
             void WaitFor(Func<bool> done,string name)
             {

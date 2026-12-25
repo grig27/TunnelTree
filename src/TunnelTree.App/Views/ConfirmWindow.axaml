@@ -4,7 +4,7 @@
         x:Class="TunnelTree.App.Views.ConfirmWindow" x:DataType="vm:ConfirmViewModel"
         Title="{Binding Title}"
         Width="360" Height="140"
-        WindowStartupLocation="CenterOwner">
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <StackPanel Margin="12" Spacing="8">
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">

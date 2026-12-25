@@ -67,6 +67,8 @@ public sealed partial class MainViewModel : ViewModelBase
     private readonly ProfileLogBuffer _logs = new();
     private readonly Dictionary<string, SingBoxTrafficSnapshot> _traffic = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _trafficErrors = new(StringComparer.Ordinal);
+    private readonly ActiveConnectionMonitor _connectionMonitor = new();
+    public ConnectionsViewModel ConnectionsMonitor { get; }
     private readonly DispatcherTimer _trafficTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
     private readonly CancellationTokenSource _trafficLifetime = new();
     private bool _trafficRefreshing;
@@ -82,6 +84,26 @@ public sealed partial class MainViewModel : ViewModelBase
     public ApplicationSettings Settings => _settings;
     public MainCommandState Actions { get; private set; } = null!;
     public bool CanChangeSettings => Actions?.Settings.Enabled == true;
+    public bool CanChangeDnsStrategy => CanEditProfile;
+    public IReadOnlyList<string> DnsStrategyOptions { get; } =
+    [
+        DnsStrategyDisplay.Default,
+        DnsStrategyDisplay.PreferIpv4,
+        DnsStrategyDisplay.PreferIpv6,
+        DnsStrategyDisplay.Ipv4Only,
+        DnsStrategyDisplay.Ipv6Only
+    ];
+    public string SelectedDnsStrategy
+    {
+        get => DnsStrategyDisplay.FromStored(SelectedProfile?.DnsStrategy);
+        set
+        {
+            if (_syncingDnsStrategy || SelectedProfile is not { } profile) return;
+            if (!DnsStrategyDisplay.TryToStored(value, out var strategy)) return;
+            if (string.Equals(profile.DnsStrategy, strategy, StringComparison.Ordinal)) return;
+            ReplaceProfile(profile.WithDnsStrategy(strategy));
+        }
+    }
     public SingBoxRuntimeMode[] ModeOptions { get; } = [SingBoxRuntimeMode.Proxy, SingBoxRuntimeMode.Tun];
     [ObservableProperty] private SingBoxRuntimeMode _selectedMode = SingBoxRuntimeMode.Proxy;
     [ObservableProperty] private string _nodeSettingsJson = "";
@@ -127,6 +149,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private static bool Active(SingBoxProcessInfo info) => MainCommandState.IsActive(info);
     private bool CanEdit => _loaded && !_closing;
     private bool CanEditProfile => Actions?.RenameProfile.Enabled == true;
+    private bool _syncingDnsStrategy;
     private bool CanEditInspectedConnection => Actions?.EditInspectedConnection.Enabled == true;
     private bool CanEditConnection => Actions?.EditConnection.Enabled == true;
     private bool CanDeleteConnection => Actions?.DeleteConnection.Enabled == true;
@@ -139,6 +162,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public MainViewModel()
     {
+        ConnectionsMonitor = new ConnectionsViewModel(_connectionMonitor);
         _processManager.StateChanged += (_, info) =>
         {
             ApplicationJournal.Current.Write("session", $"Profile={info.ProfileId}; mode={info.Mode}; state={info.State}; PID={info.ProcessId?.ToString() ?? "-"}; exit={info.ExitCode?.ToString() ?? "-"}");
@@ -150,7 +174,10 @@ public sealed partial class MainViewModel : ViewModelBase
                     (current.State == SingBoxProcessState.Starting || current.StartedAtUtc != previous.StartedAtUtc))
                     _traffic.Remove(info.ProfileId);
                 _trafficErrors.Remove(info.ProfileId);
+                if (!Active(current) || current.State == SingBoxProcessState.Starting)
+                    _connectionMonitor.RemoveProfile(info.ProfileId);
                 RefreshProfileRuntime(info.ProfileId, current);
+                ProjectConnections();
             });
         };
         // The pipe reader writes directly to a bounded, thread-safe buffer; no per-line UI work.
@@ -245,6 +272,7 @@ public sealed partial class MainViewModel : ViewModelBase
             var ids = updated.Profiles.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
             foreach (var id in _traffic.Keys.Where(id => !ids.Contains(id)).ToArray()) _traffic.Remove(id);
             foreach (var id in _trafficErrors.Keys.Where(id => !ids.Contains(id)).ToArray()) _trafficErrors.Remove(id);
+            _connectionMonitor.RetainProfiles(ids);
             _previews.Clear(); _checks.Clear();
             Status = "Saved.";
             ApplicationJournal.Current.Write("storage", $"Catalog saved; profiles={updated.Profiles.Count}; connections={updated.Connections.Count}");
@@ -342,6 +370,10 @@ public sealed partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedProfileName));
         OnPropertyChanged(nameof(SelectedNodeName));
         OnPropertyChanged(nameof(SelectedRoutingSummary));
+        _syncingDnsStrategy = true;
+        OnPropertyChanged(nameof(SelectedDnsStrategy));
+        _syncingDnsStrategy = false;
+        OnPropertyChanged(nameof(CanChangeDnsStrategy));
     }
 
     // Full tree refresh only on load/save/settings/close, never on a selection or config preview.
@@ -396,7 +428,11 @@ public sealed partial class MainViewModel : ViewModelBase
         // A changed tooltip is not necessarily a change in CanExecute.
         if (previous?.Settings.Enabled != next.Settings.Enabled) OnPropertyChanged(nameof(CanChangeSettings));
         if (previous?.AddProfile.Enabled != next.AddProfile.Enabled) AddProfileCommand.NotifyCanExecuteChanged();
-        if (previous?.RenameProfile.Enabled != next.RenameProfile.Enabled) RenameProfileCommand.NotifyCanExecuteChanged();
+        if (previous?.RenameProfile.Enabled != next.RenameProfile.Enabled)
+        {
+            RenameProfileCommand.NotifyCanExecuteChanged();
+            OnPropertyChanged(nameof(CanChangeDnsStrategy));
+        }
         if (previous?.DeleteProfile.Enabled != next.DeleteProfile.Enabled) DeleteProfileCommand.NotifyCanExecuteChanged();
         if (previous?.AddConnection.Enabled != next.AddConnection.Enabled) AddConnectionCommand.NotifyCanExecuteChanged();
         if (previous?.EditConnection.Enabled != next.EditConnection.Enabled) EditConnectionCommand.NotifyCanExecuteChanged();
@@ -446,7 +482,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (SelectedProfile is not { } p || Owner is not { } owner) return;
         var value = await new TextPromptWindow("Rename profile", "Profile name:", p.Name).ShowDialogAndGetResult(owner);
-        if (!string.IsNullOrWhiteSpace(value)) ReplaceProfile(new(p.Id, value.Trim(), p.RootNodes, p.Routing));
+        if (!string.IsNullOrWhiteSpace(value)) ReplaceProfile(p.WithName(value.Trim()));
     }
 
     [RelayCommand(CanExecute = nameof(CanEditProfile))]
@@ -506,7 +542,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (SelectedProfile is not { } p || SelectedConnection is not { } c) return;
         var node = new VpnNode(NewId("node-"), c.Id);
-        ReplaceProfile(new(p.Id, p.Name, p.RootNodes.Append(node).ToArray(), p.Routing), node.Id);
+        ReplaceProfile(p.WithRootNodes(p.RootNodes.Append(node).ToArray()), node.Id);
     }
 
     [RelayCommand(CanExecute = nameof(CanAddChild))]
@@ -514,7 +550,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (SelectedProfile is not { } p || SelectedTreeItem?.Node is not { } parent || SelectedConnection is not { } c) return;
         var child = new VpnNode(NewId("node-"), c.Id);
-        ReplaceProfile(new(p.Id, p.Name, Rewrite(p.RootNodes, parent.Id, n => new VpnNode(n.Id, n.ConnectionId, n.Children.Append(child).ToArray())), p.Routing), child.Id);
+        ReplaceProfile(p.WithRootNodes(Rewrite(p.RootNodes, parent.Id, n => new VpnNode(n.Id, n.ConnectionId, n.Children.Append(child).ToArray()))), child.Id);
     }
 
     [RelayCommand(CanExecute = nameof(CanEditNode))]
@@ -522,7 +558,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (SelectedProfile is not { } p || SelectedTreeItem?.Node is not { } node || Owner is not { } owner) return;
         if (await new ConfirmWindow("Delete branch", $"Delete '{SelectedTreeItem.Name}' and its children?").ShowDialogAndGetResult(owner) != true) return;
-        ReplaceProfile(new(p.Id, p.Name, Rewrite(p.RootNodes, node.Id, _ => null), p.Routing));
+        ReplaceProfile(p.WithRootNodes(Rewrite(p.RootNodes, node.Id, _ => null)));
     }
 
     [RelayCommand(CanExecute = nameof(CanEditProfile))]
@@ -690,8 +726,11 @@ public sealed partial class MainViewModel : ViewModelBase
                 if (state.State != SingBoxProcessState.Running || state.StartedAtUtc != sample.StartedAtUtc) continue;
                 if (sample.Succeeded) { _traffic[sample.ProfileId] = sample; _trafficErrors.Remove(sample.ProfileId); }
                 else _trafficErrors[sample.ProfileId] = sample.Error ?? "Traffic data unavailable.";
+                ApplyConnectionSample(sample, state);
                 if (_profileItems.TryGetValue(sample.ProfileId, out var item)) UpdateTrafficTree(item, state);
             }
+            _connectionMonitor.RetainProfiles(active.Select(s => s.ProfileId).ToHashSet(StringComparer.Ordinal));
+            ProjectConnections();
         }
         catch (OperationCanceledException) when (_trafficLifetime.IsCancellationRequested) { }
         catch (Exception)
@@ -701,8 +740,10 @@ public sealed partial class MainViewModel : ViewModelBase
                 foreach (var state in active)
                 {
                     _trafficErrors[state.ProfileId] = "Traffic refresh failed.";
+                    _connectionMonitor.ApplyFailure(state.ProfileId, "Traffic refresh failed.");
                     if (_profileItems.TryGetValue(state.ProfileId, out var item)) UpdateTrafficTree(item, _processManager.GetState(state.ProfileId));
                 }
+            if (!_closing) ProjectConnections();
         }
         finally { _trafficRefreshing = false; }
     }
@@ -741,6 +782,28 @@ public sealed partial class MainViewModel : ViewModelBase
              !running && counters is not null ? " Last session (sampled before stop)." : "");
         foreach (var child in item.Children) ProjectTraffic(child, running, snapshot, error);
     }
+
+    private void ApplyConnectionSample(SingBoxTrafficSnapshot sample, SingBoxProcessInfo state)
+    {
+        if (!sample.Succeeded)
+        {
+            _connectionMonitor.ApplyFailure(sample.ProfileId, sample.Error ?? "Connections snapshot is stale.");
+            return;
+        }
+        var profile = _configuration.Profiles.FirstOrDefault(p => p.Id == sample.ProfileId);
+        string name = profile?.Name ?? sample.ProfileId;
+        var tags = profile is null
+            ? new Dictionary<string, string>(StringComparer.Ordinal)
+            : SingBoxConnections.MapTags(profile, _index.Connections);
+        double monotonic = sample.MonotonicSeconds ?? sample.CapturedAtUtc.ToUnixTimeMilliseconds() / 1000d;
+        _connectionMonitor.ApplySuccess(sample.ProfileId, name, sample.StartedAtUtc ?? state.StartedAtUtc,
+            sample.ActiveConnections, tags, monotonic, sample.CapturedAtUtc);
+    }
+
+    internal void ProjectConnections(bool force = false) =>
+        ConnectionsMonitor.Project(DateTimeOffset.Now, force);
+
+    internal ActiveConnectionMonitor ConnectionMonitor => _connectionMonitor;
 
     private static readonly string[] ByteUnits = ["B", "KiB", "MiB", "GiB", "TiB"];
     private static string FormatBytes(double value)

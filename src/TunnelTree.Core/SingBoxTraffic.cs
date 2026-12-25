@@ -11,9 +11,11 @@ namespace TunnelTree.Core;
 public sealed record TrafficCounters(long Upload, long Download, double? UploadPerSecond = null, double? DownloadPerSecond = null);
 
 public sealed record SingBoxTrafficSnapshot(string ProfileId, DateTimeOffset? StartedAtUtc,
-    DateTimeOffset CapturedAtUtc, TrafficCounters? Profile, IReadOnlyDictionary<string, TrafficCounters> Nodes, string? Error)
+    DateTimeOffset CapturedAtUtc, TrafficCounters? Profile, IReadOnlyDictionary<string, TrafficCounters> Nodes, string? Error,
+    IReadOnlyList<SingBoxActiveConnection>? Connections = null, double? MonotonicSeconds = null)
 {
     public bool Succeeded => Profile is not null && Error is null;
+    public IReadOnlyList<SingBoxActiveConnection> ActiveConnections => Connections ?? [];
 }
 
 /// <summary>Session-local accumulator. Profile totals are authoritative; node totals are sampled logical payload,
@@ -49,6 +51,7 @@ public sealed class SingBoxTrafficAccumulator
             throw new JsonException("Invalid connections snapshot.");
 
         // Parse and aggregate into temporary maps before mutating session state.
+        var parsed = SingBoxConnections.Parse(connections);
         var next = new Dictionary<string, (long Up, long Down)>(StringComparer.Ordinal);
         var increments = _parents.Keys.ToDictionary(t => t, _ => (Up: 0L, Down: 0L), StringComparer.Ordinal);
         if (connections.ValueKind == JsonValueKind.Array)
@@ -107,7 +110,7 @@ public sealed class SingBoxTrafficAccumulator
         _previousProfile = profile;
         _previousSeconds = monotonicSeconds;
         _previousFlows = next;
-        return new(profileId, started, captured, profile, result, null);
+        return new(profileId, started, captured, profile, result, null, parsed, monotonicSeconds);
     }
 
     internal static double MonotonicSeconds => (double)Stopwatch.GetTimestamp() / Stopwatch.Frequency;

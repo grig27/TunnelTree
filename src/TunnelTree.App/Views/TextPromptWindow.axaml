@@ -4,7 +4,7 @@
         x:Class="TunnelTree.App.Views.TextPromptWindow" x:DataType="vm:TextPromptViewModel"
         Title="{Binding Title}"
         Width="420" Height="160"
-        WindowStartupLocation="CenterOwner">
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <StackPanel Margin="12" Spacing="8">
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
         <TextBox Text="{Binding Text}" />

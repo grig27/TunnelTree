@@ -81,6 +81,8 @@ public static class SingBoxRuntimePolicy
                     CreateFinalDnsServer(config, final, settings.Tun.DnsServer)),
                 ["final"] = RemoteDnsTag
             };
+            if (profile.DnsStrategy is string strategy)
+                config["dns"]!["strategy"] = strategy;
             if (domainRules) config["dns"]!["reverse_mapping"] = true;
         }
         ValidateRuntimeConfig(config, mode);
@@ -163,7 +165,8 @@ public static class SingBoxRuntimePolicy
                     throw new InvalidOperationException("TUN requires managed routing and DNS interception.");
                 string final = route["final"]?.GetValue<string>() ?? throw new InvalidOperationException("Missing final route.");
                 if (string.IsNullOrWhiteSpace(final) ||
-                    config["dns"] is not JsonObject dns || dns.Any(p => p.Key is not ("servers" or "final" or "reverse_mapping")) ||
+                    config["dns"] is not JsonObject dns || dns.Any(p => p.Key is not ("servers" or "final" or "reverse_mapping" or "strategy")) ||
+                    (dns.ContainsKey("strategy") && !DnsQueryStrategy.IsSupported(dns["strategy"]?.ToString())) ||
                     (dns.ContainsKey("reverse_mapping") && dns["reverse_mapping"]?.GetValue<bool>() != true) || dns["final"]?.ToString() != RemoteDnsTag ||
                     dns["servers"] is not JsonArray { Count: 2 } servers ||
                     !ValidDns(servers[0], address => CreateDnsServer(BootstrapDnsTag, address)) ||

@@ -3,7 +3,7 @@
         xmlns:controls="using:TunnelTree.App.Controls"
         x:Class="TunnelTree.App.Views.ConnectionEditorWindow"
         Title="Connection editor" Width="820" Height="680" MinWidth="580" MinHeight="480"
-        WindowStartupLocation="CenterOwner">
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="12">
         <StackPanel Spacing="6">
             <TextBlock x:Name="SourceText" TextWrapping="Wrap" Opacity=".7"/>

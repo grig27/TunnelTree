@@ -34,6 +34,12 @@ public partial class MainWindow : Window
         {
             if (ReferenceEquals(e.Source, BottomTabs)) RefreshVisibleLog();
         };
+        MainTabs.SelectionChanged += (_, e) =>
+        {
+            if (!ReferenceEquals(e.Source, MainTabs) || DataContext is not MainViewModel vm) return;
+            vm.ConnectionsMonitor.TabVisible = ReferenceEquals(MainTabs.SelectedItem, ConnectionsTab);
+            if (vm.ConnectionsMonitor.TabVisible) vm.ProjectConnections(true);
+        };
         FollowLog.IsCheckedChanged += (_, _) => { if (FollowLog.IsChecked == true) RefreshLog(true); };
         // Freeze the text BEFORE the TextBox processes mouse selection, keyboard selection or scrolling.
         LogBox.AddHandler(InputElement.PointerPressedEvent, (_, _) => PauseLog(), RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -120,6 +126,15 @@ public partial class MainWindow : Window
     private void OnClearLog(object? sender, RoutedEventArgs e)
     {
         if (DataContext is MainViewModel vm) { vm.ClearLogCommand.Execute(null); RefreshLog(true); }
+    }
+
+    private async void OnCopyConnection(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm || Clipboard is null) return;
+        string text = vm.ConnectionsMonitor.CopyText();
+        if (string.IsNullOrEmpty(text)) return;
+        try { await Clipboard.SetTextAsync(text); }
+        catch { vm.Status = "Could not copy connection details."; }
     }
 
     private async void OnCopyLog(object? sender, RoutedEventArgs e)

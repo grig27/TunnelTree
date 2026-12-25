@@ -3,7 +3,7 @@
         xmlns:vm="using:TunnelTree.App.ViewModels"
         x:Class="TunnelTree.App.Views.SettingsWindow" x:DataType="vm:SettingsWindowViewModel"
         Title="Settings" Width="680" Height="550" MinWidth="480" MinHeight="400"
-        WindowStartupLocation="CenterOwner">
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <Grid RowDefinitions="*,Auto,Auto" Margin="12">
         <TabControl Grid.Row="0">
             <TabItem Header="General">

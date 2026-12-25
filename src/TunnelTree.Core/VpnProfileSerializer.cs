@@ -42,6 +42,7 @@ public static class VpnProfileSerializer
             ["nodes"] = nodes
         };
         if (profile.Routing is not null) result["routing"] = profile.Routing.WriteJson();
+        if (profile.DnsStrategy is not null) result["dnsStrategy"] = profile.DnsStrategy;
         return result;
     }
 
@@ -60,9 +61,34 @@ public static class VpnProfileSerializer
         var nodes = ReadNodeList(json, "nodes", errors);
 
         if (string.IsNullOrWhiteSpace(id)) { errors.Add(new("InvalidProfileId", "Profile id is required.", "id")); return VpnProfileReadResult.Failure(errors); }
-        var profile = new VpnProfile(id, name, nodes.Where(n => n is not null).Select(n => n!).ToArray(), VpnRoutingPlan.Read(json, errors));
+        string? dnsStrategy = ReadDnsStrategy(json, "dnsStrategy", errors);
+        VpnProfile profile;
+        try
+        {
+            profile = new VpnProfile(id, name, nodes.Where(n => n is not null).Select(n => n!).ToArray(), VpnRoutingPlan.Read(json, errors), dnsStrategy);
+        }
+        catch (ArgumentException exception)
+        {
+            errors.Add(new VpnProfileValidationError("InvalidDnsStrategy", exception.Message, "dnsStrategy"));
+            return VpnProfileReadResult.Failure(errors);
+        }
         errors.AddRange(profile.Validate(connectionIds));
         return new VpnProfileReadResult(profile, errors.ToImmutableArray(), errors.Count == 0);
+    }
+
+    internal static string? ReadDnsStrategy(JsonObject json, string path, List<VpnProfileValidationError> errors)
+    {
+        if (!json.TryGetPropertyValue("dnsStrategy", out var value) || value is null)
+            return null;
+        if (value is JsonValue text && text.GetValueKind() == JsonValueKind.String)
+        {
+            string raw = text.GetValue<string>() ?? "";
+            if (string.IsNullOrWhiteSpace(raw) || raw.Equals("default", StringComparison.OrdinalIgnoreCase))
+                return null;
+            if (DnsQueryStrategy.IsSupported(raw)) return raw;
+        }
+        errors.Add(new VpnProfileValidationError("InvalidDnsStrategy", "dnsStrategy must be prefer_ipv4, prefer_ipv6, ipv4_only or ipv6_only.", path));
+        return null;
     }
 
     private static List<VpnNode?> ReadNodeList(JsonObject json, string key, List<VpnProfileValidationError> errors)
