@@ -13,10 +13,10 @@ public sealed partial class ConfirmWindow : Window
     {
     }
 
-    public ConfirmWindow(string title, string message)
+    public ConfirmWindow(string title, string message, bool defaultYes = true)
     {
         InitializeComponent();
-        DataContext = new ConfirmViewModel(this, title, message);
+        DataContext = new ConfirmViewModel(this, title, message, defaultYes);
     }
 
     public Task<bool?> ShowDialogAndGetResult(Window owner)
@@ -31,12 +31,15 @@ public sealed partial class ConfirmViewModel : ObservableObject
 
     public string Title { get; }
     public string Message { get; }
+    public bool DefaultYes { get; }
+    public bool DefaultNo => !DefaultYes;
 
-    public ConfirmViewModel(ConfirmWindow window, string title, string message)
+    public ConfirmViewModel(ConfirmWindow window, string title, string message, bool defaultYes = true)
     {
         _window = window;
         Title = title;
         Message = message;
+        DefaultYes = defaultYes;
     }
 
     [RelayCommand]

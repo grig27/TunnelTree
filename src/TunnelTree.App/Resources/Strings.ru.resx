@@ -242,13 +242,43 @@
     <value>Независимое подключение</value>
   </data>
   <data name="Topology_AddThrough" xml:space="preserve">
-    <value>Подключить через выбранный узел</value>
+    <value>Добавить выход после выбранного узла</value>
   </data>
   <data name="Topology_ProposedPath" xml:space="preserve">
-    <value>Через выбранный узел: {0}</value>
+    <value>Новая цепочка: {0}</value>
+  </data>
+  <data name="Topology_NewConnection" xml:space="preserve">
+    <value>Новое подключение (выход)</value>
+  </data>
+  <data name="Topology_ParentPath" xml:space="preserve">
+    <value>Выбранный транспорт (родитель): {0}</value>
+  </data>
+  <data name="Topology_SelectedCatalog" xml:space="preserve">
+    <value>Подключение из каталога (новый выход): {0}</value>
+  </data>
+  <data name="Topology_MoveBranch" xml:space="preserve">
+    <value>Перенести ветвь…</value>
+  </data>
+  <data name="Topology_MoveBranchHint" xml:space="preserve">
+    <value>Выбрать другой родительский узел без изменения ID ветви.</value>
+  </data>
+  <data name="Topology_MoveCurrent" xml:space="preserve">
+    <value>Текущая цепочка: {0}</value>
+  </data>
+  <data name="Topology_MoveNewParent" xml:space="preserve">
+    <value>Выберите новый транспорт (родителя) ветви:</value>
+  </data>
+  <data name="Topology_MoveKeepsRoutes" xml:space="preserve">
+    <value>ID узлов, правила маршрутизации и дочерние ветви сохраняются. Сетевой путь этой ветви изменится.</value>
+  </data>
+  <data name="Topology_DuplicateWireGuardTitle" xml:space="preserve">
+    <value>Повторное подключение WireGuard</value>
+  </data>
+  <data name="Topology_DuplicateWireGuardMessage" xml:space="preserve">
+    <value>У подключения «{0}» уже есть узел в профиле. Два экземпляра с одинаковыми настройками клиента могут конфликтовать. Лучше использовать существующий узел как транспорт или перенести ветвь. Всё равно создать дубликат?</value>
   </data>
   <data name="Topology_ImmediateSave" xml:space="preserve">
-    <value>Выберите подключение в каталоге и родительский узел на схеме. Изменения сохраняются сразу; «Закрыть» возвращает к мониторингу.</value>
+    <value>Для каскада выберите существующий транспорт на схеме и НОВЫЙ выход в каталоге. Изменения сохраняются сразу.</value>
   </data>
   <data name="Topology_TogglePanel" xml:space="preserve">
     <value>Соединения / журналы</value>

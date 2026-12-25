@@ -9,8 +9,8 @@
     <StackPanel Margin="12" Spacing="8">
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
-            <Button Content="{Binding [Common_Yes], Source={x:Static l:Loc.Current}}" Command="{Binding YesCommand}" IsDefault="True" MinWidth="80" />
-            <Button Content="{Binding [Common_No], Source={x:Static l:Loc.Current}}" Command="{Binding NoCommand}" IsCancel="True" MinWidth="80" />
+            <Button Content="{Binding [Common_Yes], Source={x:Static l:Loc.Current}}" Command="{Binding YesCommand}" IsDefault="{Binding DefaultYes}" MinWidth="80" />
+            <Button Content="{Binding [Common_No], Source={x:Static l:Loc.Current}}" Command="{Binding NoCommand}" IsCancel="True" IsDefault="{Binding DefaultNo}" MinWidth="80" />
         </StackPanel>
     </StackPanel>
 </Window>

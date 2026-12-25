@@ -17,8 +17,8 @@
             <TabItem Header="{Binding [Topology_Title], Source={x:Static l:Loc.Current}}">
                 <Grid ColumnDefinitions="240,4,*" ColumnSpacing="8" Margin="0,6">
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Text="{Binding [Main_ConnectionCatalog], Source={x:Static l:Loc.Current}}" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                        <ListBox ItemsSource="{Binding Connections}" SelectedItem="{Binding SelectedConnection, Mode=TwoWay}">
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding [Topology_NewConnection], Source={x:Static l:Loc.Current}}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                        <ListBox x:Name="EditorCatalog" ItemsSource="{Binding Connections}" SelectedItem="{Binding SelectedConnection, Mode=TwoWay}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="core:VpnConnection">
                                     <StackPanel Spacing="3" Margin="3,5">
@@ -34,11 +34,13 @@
                         <WrapPanel>
                             <Button Content="{Binding [Topology_AddIndependent], Source={x:Static l:Loc.Current}}" Command="{Binding AddRootNodeCommand}" Margin="0,0,4,4" ToolTip.Tip="{Binding Actions.AddRoot.Hint}" ToolTip.ShowOnDisabled="True"/>
                             <Button Content="{Binding [Topology_AddThrough], Source={x:Static l:Loc.Current}}" Command="{Binding AddChildNodeCommand}" Margin="0,0,4,4" ToolTip.Tip="{Binding Actions.AddChild.Hint}" ToolTip.ShowOnDisabled="True"/>
+                            <Button Content="{Binding [Topology_MoveBranch], Source={x:Static l:Loc.Current}}" Command="{Binding MoveNodeCommand}" Margin="0,0,4,4" ToolTip.Tip="{Binding [Topology_MoveBranchHint], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
                             <Button Content="{Binding [Main_DeleteBranch], Source={x:Static l:Loc.Current}}" Command="{Binding DeleteNodeCommand}" Margin="0,0,4,4" ToolTip.Tip="{Binding Actions.DeleteNode.Hint}" ToolTip.ShowOnDisabled="True"/>
                         </WrapPanel>
                         <StackPanel Grid.Row="1" Spacing="3">
-                            <TextBlock Text="{Binding SelectedTopologyPath}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                            <TextBlock Text="{Binding ProposedTopologyPath}" TextWrapping="Wrap" Opacity=".85"/>
+                            <TextBlock Text="{Binding EditorParentPath}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding EditorCatalogConnection}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding ProposedTopologyPath}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                         </StackPanel>
                         <Border Grid.Row="2" BorderBrush="#708090" BorderThickness="1" CornerRadius="8" Padding="4">
                             <ui:TopologyView x:Name="EditorTopology" Root="{Binding SelectedProfileItem}" SelectedItem="{Binding SelectedTreeItem, Mode=TwoWay}"/>

@@ -145,6 +145,8 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
     public string SelectedTopologyPath => SelectedTreeItem?.FullPath ?? "";
+    public string EditorParentPath => LocalizationService.Format("Topology_ParentPath", SelectedTopologyPath);
+    public string EditorCatalogConnection => LocalizationService.Format("Topology_SelectedCatalog", SelectedConnection?.Name ?? LocalizationService.Get("Hint_SelectConnection"));
     public string ProposedTopologyPath => SelectedConnection is { } connection && SelectedTreeItem is { } item
         ? LocalizationService.Format("Topology_ProposedPath", item.FullPath + " → " + connection.Name)
         : "";
@@ -389,6 +391,7 @@ public sealed partial class MainViewModel : ViewModelBase
         if (_rebuilding) return;
         OnPropertyChanged(nameof(CatalogUsageText));
         OnPropertyChanged(nameof(ProposedTopologyPath));
+        OnPropertyChanged(nameof(EditorCatalogConnection));
         ResetSecretsAndRefreshPreview();
         RefreshActions();
     }
@@ -429,6 +432,8 @@ public sealed partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedProfileName));
         OnPropertyChanged(nameof(SelectedProfileItem));
         OnPropertyChanged(nameof(SelectedTopologyPath));
+        OnPropertyChanged(nameof(EditorParentPath));
+        OnPropertyChanged(nameof(EditorCatalogConnection));
         OnPropertyChanged(nameof(CatalogUsageText));
         OnPropertyChanged(nameof(ProposedTopologyPath));
         OnPropertyChanged(nameof(SelectedNodeName));
@@ -505,7 +510,11 @@ public sealed partial class MainViewModel : ViewModelBase
         if (previous?.EditInspectedConnection.Enabled != next.EditInspectedConnection.Enabled) EditInspectedConnectionCommand.NotifyCanExecuteChanged();
         if (previous?.AddRoot.Enabled != next.AddRoot.Enabled) AddRootNodeCommand.NotifyCanExecuteChanged();
         if (previous?.AddChild.Enabled != next.AddChild.Enabled) AddChildNodeCommand.NotifyCanExecuteChanged();
-        if (previous?.DeleteNode.Enabled != next.DeleteNode.Enabled) DeleteNodeCommand.NotifyCanExecuteChanged();
+        if (previous?.DeleteNode.Enabled != next.DeleteNode.Enabled)
+        {
+            DeleteNodeCommand.NotifyCanExecuteChanged();
+            MoveNodeCommand.NotifyCanExecuteChanged();
+        }
         if (previous?.EditRouting.Enabled != next.EditRouting.Enabled) EditRoutingCommand.NotifyCanExecuteChanged();
         if (previous?.Generate.Enabled != next.Generate.Enabled) GenerateConfigCommand.NotifyCanExecuteChanged();
         if (previous?.Check.Enabled != next.Check.Enabled) CheckConfigCommand.NotifyCanExecuteChanged();
@@ -603,20 +612,59 @@ public sealed partial class MainViewModel : ViewModelBase
         Commit(new(TunnelTreeConfiguration.FormatVersion, _configuration.Connections.Where(x => x.Id != c.Id).ToArray(), _configuration.Profiles));
     }
 
-    [RelayCommand(CanExecute = nameof(CanAddRoot))]
-    private void AddRootNode()
+    private async Task<bool> ConfirmWireGuardReuseAsync(VpnProfile profile, VpnConnection connection)
     {
-        if (SelectedProfile is not { } p || SelectedConnection is not { } c) return;
+        // Reusing a parent node is fine. Creating another instance of the same
+        // WireGuard client settings can make both instances compete for one peer.
+        if (connection.Protocol == "wireguard" && _index.References(connection.Id).Any(p => p.Id == profile.Id))
+        {
+            if (Owner is not { } owner) return false;
+            var dialog = new ConfirmWindow(LocalizationService.Get("Topology_DuplicateWireGuardTitle"),
+                LocalizationService.Format("Topology_DuplicateWireGuardMessage", connection.Name), defaultYes: false)
+                { Width = 560, Height = 220 };
+            if (await dialog.ShowDialogAndGetResult(owner) != true) return false;
+        }
+        // Do not commit a stale profile after the confirmation.
+        if (!ReferenceEquals(_configuration.Profiles.FirstOrDefault(x => x.Id == profile.Id), profile))
+        {
+            Status = LocalizationService.Get("DeleteBranch_ProfileChanged");
+            return false;
+        }
+        return CanMutateProfileNow(profile.Id);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanAddRoot))]
+    private async Task AddRootNodeAsync()
+    {
+        if (SelectedProfile is not { } p || SelectedConnection is not { } c || !CanMutateProfileNow(p.Id)) return;
+        if (!await ConfirmWireGuardReuseAsync(p, c)) return;
         var node = new VpnNode(NewId("node-"), c.Id);
         ReplaceProfile(p.WithRootNodes(p.RootNodes.Append(node).ToArray()), node.Id);
     }
 
     [RelayCommand(CanExecute = nameof(CanAddChild))]
-    private void AddChildNode()
+    private async Task AddChildNodeAsync()
     {
-        if (SelectedProfile is not { } p || SelectedTreeItem?.Node is not { } parent || SelectedConnection is not { } c) return;
+        if (SelectedProfile is not { } p || SelectedTreeItem?.Node is not { } parent || SelectedConnection is not { } c || !CanMutateProfileNow(p.Id)) return;
+        if (!await ConfirmWireGuardReuseAsync(p, c)) return;
         var child = new VpnNode(NewId("node-"), c.Id);
         ReplaceProfile(p.WithRootNodes(Rewrite(p.RootNodes, parent.Id, n => new VpnNode(n.Id, n.ConnectionId, n.Children.Append(child).ToArray()))), child.Id);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanEditNode))]
+    private async Task MoveNodeAsync()
+    {
+        if (SelectedProfile is not { } p || SelectedTreeItem?.Node is not { } node ||
+            SelectedProfileItem is not { } root || Owner is not { } owner || !CanMutateProfileNow(p.Id)) return;
+        var dialog = new MoveBranchWindow(root, SelectedTreeItem);
+        var result = await dialog.ShowDialog<VpnProfile?>(owner);
+        if (result is null) return;
+        if (!ReferenceEquals(_configuration.Profiles.FirstOrDefault(x => x.Id == p.Id), p))
+        {
+            Status = LocalizationService.Get("DeleteBranch_ProfileChanged");
+            return;
+        }
+        ReplaceProfile(result, node.Id);
     }
 
     [RelayCommand(CanExecute = nameof(CanEditNode))]

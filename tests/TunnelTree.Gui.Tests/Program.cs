@@ -47,7 +47,28 @@ internal static class Program
                         new VpnRouteRule("domain", "e.example", VpnRoutingPlan.NodeTarget("e"), 40)
                     ])
                 ]), DnsQueryStrategy.Ipv4Only);
-            TunnelTreeConfigurationStorage.Save(new TunnelTreeConfiguration(1,[connection],[p,q,deleteProfile]),Path.Combine(folder,"configuration.json"));
+            // Synthetic endpoints use documentation-only addresses; no actual VPN is started.
+            var ams = new VpnConnection("ams-config", "AMS test", "endpoints", new JsonObject
+            {
+                ["type"] = "wireguard", ["address"] = new JsonArray("10.101.0.2/32"),
+                ["peers"] = new JsonArray(new JsonObject { ["address"] = "192.0.2.10", ["port"] = 51820 })
+            });
+            var sg = new VpnConnection("sg-config", "SG test", "endpoints", new JsonObject
+            {
+                ["type"] = "wireguard", ["address"] = new JsonArray("10.102.0.2/32"),
+                ["peers"] = new JsonArray(new JsonObject { ["address"] = "198.51.100.10", ["port"] = 51820 })
+            });
+            var cascadeProfile = new VpnProfile("cascade-add", "Cascade add", [new VpnNode("ams-add", ams.Id)]);
+            var moveProfile = new VpnProfile("cascade-move", "Cascade move", [new VpnNode("ams-move", ams.Id), new VpnNode("sg-move", sg.Id)],
+                new VpnRoutingPlan(VpnRoutingPlan.Direct,
+                [
+                    new VpnRouteGroup("Exits", 10, true,
+                    [
+                        new VpnRouteRule("domain_suffix", "sg.example", VpnRoutingPlan.NodeTarget("sg-move"), 10),
+                        new VpnRouteRule("domain_suffix", "ams.example", VpnRoutingPlan.NodeTarget("ams-move"), 20)
+                    ])
+                ]), DnsQueryStrategy.Ipv4Only);
+            TunnelTreeConfigurationStorage.Save(new TunnelTreeConfiguration(1,[connection,ams,sg],[p,q,deleteProfile,cascadeProfile,moveProfile]),Path.Combine(folder,"configuration.json"));
             AppBuilder.Configure<TTApp>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
             var window=new MainWindow();var vm=(MainViewModel)window.DataContext!;
             var append=typeof(MainViewModel).GetMethod("AppendLog", BindingFlags.NonPublic|BindingFlags.Instance)!;
@@ -145,7 +166,7 @@ internal static class Program
             VpnProfile SavedDeletionProfile()
             {
                 var stored = TunnelTreeConfigurationStorage.Load(Path.Combine(folder, "configuration.json"));
-                Check(stored.Succeeded && stored.Errors.Count == 0 && stored.Configuration!.Connections.Count == 1,
+                Check(stored.Succeeded && stored.Errors.Count == 0 && stored.Configuration!.Connections.Count == 3,
                     "Saved topology is valid and leaves the shared catalog intact");
                 return stored.Configuration!.Profiles.Single(x => x.Id == deleteProfile.Id);
             }
@@ -198,6 +219,110 @@ internal static class Program
                 "Explicit removal deletes only affected rules and preserves group, rule priorities and other routes");
             deletionEditor.Close();
             Pump(80);
+
+            ProfileEditorWindow OpenCascadeEditor(VpnProfile profile)
+            {
+                vm.SelectedTreeItem = vm.Profiles.Single(item => item.Profile.Id == profile.Id);
+                Pump(30);
+                editProfile.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Pump(80);
+                return (ProfileEditorWindow)typeof(MainWindow).GetField("_profileEditor", BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(window)!;
+            }
+            void PickNode(ProfileEditorWindow targetEditor, string id)
+            {
+                var topology = targetEditor.FindControl<TunnelTree.App.Controls.TopologyView>("EditorTopology")!;
+                var card = topology.GetVisualDescendants().OfType<Button>().Single(b => b.Tag is ProfileTreeItem i && i.Node?.Id == id);
+                card.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Pump(50);
+                Check(vm.SelectedTreeItem?.Node?.Id == id, "Editor selects intended transport/node " + id);
+            }
+            void RunEditorCommand(ProfileEditorWindow targetEditor, string content)
+            {
+                var button = targetEditor.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, content));
+                Check(button.IsEnabled && button.Command?.CanExecute(null) == true, "Editor command enabled: " + content);
+                button.Command!.Execute(null);
+                Pump(100);
+            }
+            JsonObject GenerateTunPreview()
+            {
+                vm.SelectedMode = SingBoxRuntimeMode.Tun;
+                vm.GenerateConfigCommand.Execute(null);
+                Pump(60);
+                return JsonNode.Parse(vm.GeneratedConfigPreview)!.AsObject();
+            }
+
+            var initialMode = vm.SelectedMode;
+            var cascadeEditor = OpenCascadeEditor(cascadeProfile);
+            PickNode(cascadeEditor, "ams-add");
+            var editorCatalog = cascadeEditor.FindControl<ListBox>("EditorCatalog")!;
+            editorCatalog.SelectedItem = vm.Connections.Single(c => c.Id == sg.Id);
+            Pump(60);
+            Check(vm.SelectedTreeItem?.Node?.Id == "ams-add" && vm.SelectedConnection?.Id == sg.Id &&
+                  vm.ProposedTopologyPath == "New chain: Computer → AMS test → SG test",
+                "Selecting a different catalog entry does not change the selected transport");
+            RunEditorCommand(cascadeEditor, "Add exit after selected node");
+            var created = vm.SelectedTreeItem!.Profile.RootNodes.Single();
+            var child = created.Children.Single();
+            Check(created.Id == "ams-add" && child.ConnectionId == sg.Id,
+                "Adding SG after AMS stores SG as a child (not the opposite)");
+            var generated = GenerateTunPreview();
+            string amsTag = SingBoxConfigBuilder.GetNodeTag(created.Id, ams.Id);
+            string sgTag = SingBoxConfigBuilder.GetNodeTag(child.Id, sg.Id);
+            JsonObject Endpoint(JsonObject config, string tag) => config["endpoints"]!.AsArray().OfType<JsonObject>().Single(o => o["tag"]!.ToString() == tag);
+            Check(generated["endpoints"]!.AsArray().Count == 2 &&
+                  Endpoint(generated, amsTag)["detour"] is null &&
+                  Endpoint(generated, sgTag)["detour"]!.ToString() == amsTag &&
+                  generated["route"]!["final"]!.ToString() == sgTag,
+                "Actual TUN JSON from editor uses AMS once, SG detour points to AMS and final points to SG");
+
+            editorCatalog.SelectedItem = vm.Connections.Single(c => c.Id == sg.Id);
+            Pump(30);
+            RunEditorCommand(cascadeEditor, "Add independent connection");
+            var duplicate = cascadeEditor.OwnedWindows.OfType<ConfirmWindow>().Single();
+            Check(duplicate.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "No")).IsDefault,
+                "Reusing the same WireGuard catalog entry asks for confirmation with No as default");
+            DialogButton(duplicate, "No");
+            Check(vm.SelectedTreeItem!.Profile.RootNodes.Count == 1, "Cancel duplicate leaves the cascade unchanged");
+            cascadeEditor.Close();
+            Pump(80);
+
+            var moveEditor = OpenCascadeEditor(moveProfile);
+            PickNode(moveEditor, "sg-move");
+            RunEditorCommand(moveEditor, "Move branch…");
+            var moveWindow = moveEditor.OwnedWindows.Single();
+            var destination = moveWindow.GetVisualDescendants().OfType<ComboBox>().Single();
+            Check(destination.ItemsSource!.Cast<object>().Count() == 1 &&
+                  destination.ItemsSource!.Cast<object>().Single().ToString()!.Contains("AMS test") &&
+                  !moveWindow.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Move branch…")).IsEnabled,
+                "Move excludes current parent and the selected subtree and requires an explicit destination");
+            DialogButton(moveWindow, "Cancel");
+            Check(vm.SelectedTreeItem!.Profile.RootNodes.Count == 2, "Cancel move leaves both independent nodes");
+            RunEditorCommand(moveEditor, "Move branch…");
+            moveWindow = moveEditor.OwnedWindows.Single();
+            destination = moveWindow.GetVisualDescendants().OfType<ComboBox>().Single();
+            destination.SelectedIndex = 0;
+            Pump(40);
+            DialogButton(moveWindow, "Move branch…");
+            var moved = vm.SelectedTreeItem!.Profile;
+            var savedMove = TunnelTreeConfigurationStorage.Load(Path.Combine(folder, "configuration.json")).Configuration!.Profiles.Single(x => x.Id == moveProfile.Id);
+            Check(moved.RootNodes.Single().Id == "ams-move" && savedMove.RootNodes.Single().Children.Single().Id == "sg-move" &&
+                  vm.SelectedTreeItem?.Node?.Id == "sg-move" && moved.DnsStrategy == DnsQueryStrategy.Ipv4Only &&
+                  moved.Routing!.Groups[0].Rules.SequenceEqual(moveProfile.Routing!.Groups[0].Rules),
+                "Moving SG uses the existing node ID, persists the new parent and preserves routing/DNS");
+            generated = GenerateTunPreview();
+            amsTag = SingBoxConfigBuilder.GetNodeTag("ams-move", ams.Id);
+            sgTag = SingBoxConfigBuilder.GetNodeTag("sg-move", sg.Id);
+            var rules = generated["route"]!["rules"]!.AsArray().OfType<JsonObject>().ToArray();
+            Check(generated["endpoints"]!.AsArray().Count == 2 &&
+                  Endpoint(generated, amsTag)["detour"] is null &&
+                  Endpoint(generated, sgTag)["detour"]!.ToString() == amsTag &&
+                  rules.Single(r => r["domain_suffix"]?[0]?.ToString() == "sg.example")["outbound"]!.ToString() == sgTag &&
+                  rules.Single(r => r["domain_suffix"]?[0]?.ToString() == "ams.example")["outbound"]!.ToString() == amsTag,
+                "After moving branch the explicit SG and AMS rules use the correct shared chain");
+            moveEditor.Close();
+            Pump(80);
+            vm.SelectedMode = initialMode;
+
             vm.SelectedTreeItem = vm.Profiles.Single(item => item.Profile.Id == p.Id);
             Pump(30);
             tabs.SelectedItem = window.FindControl<TabItem>("LogTab");

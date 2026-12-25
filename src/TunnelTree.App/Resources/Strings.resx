@@ -242,13 +242,43 @@
     <value>Add independent connection</value>
   </data>
   <data name="Topology_AddThrough" xml:space="preserve">
-    <value>Connect through selected node</value>
+    <value>Add exit after selected node</value>
   </data>
   <data name="Topology_ProposedPath" xml:space="preserve">
-    <value>Through selected: {0}</value>
+    <value>New chain: {0}</value>
+  </data>
+  <data name="Topology_NewConnection" xml:space="preserve">
+    <value>New connection (exit)</value>
+  </data>
+  <data name="Topology_ParentPath" xml:space="preserve">
+    <value>Selected transport (parent): {0}</value>
+  </data>
+  <data name="Topology_SelectedCatalog" xml:space="preserve">
+    <value>Selected catalog connection (new exit): {0}</value>
+  </data>
+  <data name="Topology_MoveBranch" xml:space="preserve">
+    <value>Move branch…</value>
+  </data>
+  <data name="Topology_MoveBranchHint" xml:space="preserve">
+    <value>Choose another parent for the existing branch without changing node IDs.</value>
+  </data>
+  <data name="Topology_MoveCurrent" xml:space="preserve">
+    <value>Current chain: {0}</value>
+  </data>
+  <data name="Topology_MoveNewParent" xml:space="preserve">
+    <value>Choose new transport (parent) for the branch:</value>
+  </data>
+  <data name="Topology_MoveKeepsRoutes" xml:space="preserve">
+    <value>Node IDs, routing rules and descendants are preserved. The network path of this branch will change.</value>
+  </data>
+  <data name="Topology_DuplicateWireGuardTitle" xml:space="preserve">
+    <value>Duplicate WireGuard connection</value>
+  </data>
+  <data name="Topology_DuplicateWireGuardMessage" xml:space="preserve">
+    <value>Connection &#x27;{0}&#x27; already has a node in this profile. Two instances with the same client settings may conflict. Prefer reusing the existing node as transport or moving the branch. Create a duplicate anyway?</value>
   </data>
   <data name="Topology_ImmediateSave" xml:space="preserve">
-    <value>Select catalog settings and the parent in the diagram. Changes are saved immediately; Close returns to monitoring.</value>
+    <value>For a cascade, select the existing transport in the diagram and the NEW exit in the catalog. Changes are saved immediately.</value>
   </data>
   <data name="Topology_TogglePanel" xml:space="preserve">
     <value>Connections / logs</value>
