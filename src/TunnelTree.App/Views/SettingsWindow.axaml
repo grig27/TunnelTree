@@ -53,8 +53,8 @@
                         <TextBlock Text="MTU"/>
                         <NumericUpDown Minimum="1280" Maximum="1500" Value="{Binding TunMtu}" Increment="10" ToolTip.Tip="Maximum packet size for the virtual TUN interface, in bytes." ToolTip.ShowOnDisabled="True"/>
                         <CheckBox Content="Strict routing" IsChecked="{Binding TunStrictRoute}" ToolTip.Tip="Enable strict routing in sing-box. Verify routing and DNS with your system configuration." ToolTip.ShowOnDisabled="True"/>
-                        <TextBlock Text="DNS through final tunnel (IP)"/>
-                        <TextBox Text="{Binding TunDns}" ToolTip.Tip="IP address of DNS resolver reached through the default outbound." ToolTip.ShowOnDisabled="True"/>
+                        <TextBlock Text="DNS through default exit (IP)"/>
+                        <TextBox Text="{Binding TunDns}" ToolTip.Tip="DNS resolver IP reached through the default outbound, or directly when the default exit is Direct." ToolTip.ShowOnDisabled="True"/>
                         <TextBlock Text="Direct bootstrap DNS (IP; used to resolve endpoint names)"/>
                         <TextBox Text="{Binding TunBootstrapDns}" ToolTip.Tip="Direct resolver for VPN endpoint names before the tunnel is established." ToolTip.ShowOnDisabled="True"/>
                         <TextBlock Text="TUN changes Windows routes and DNS; run TunnelTree as administrator. Only one TUN profile may run at a time; stop proxy profiles first. Auto route is always enabled. Direct bootstrap DNS is not sent through the VPN. Verify routes after stopping." TextWrapping="Wrap" Opacity=".75"/>

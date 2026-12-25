@@ -51,8 +51,8 @@ internal static class R023Tests
         check(rules[2]!["ip_cidr"]![0]!.ToString()=="192.168.1.0/24" && rules[3]!["outbound"]!.ToString()==Tag("lan2","office") &&
             rules[4]!["outbound"]!.ToString()==Tag("lan3","servers") && rules[5]!["process_name"]![0]!.ToString()=="Cursor.exe" &&
             rules[6]!["domain_suffix"]!.AsArray().Count==2,"Group then rule priority controls generated order and multiple values");
-        check(config["dns"]!["reverse_mapping"]!.GetValue<bool>() && config["dns"]!["servers"]![1]!["detour"]!.ToString()==VpnRoutingPlan.DirectTag,
-            "Domain rules enable DNS reverse mapping; DNS follows explicit final target");
+        check(config["dns"]!["reverse_mapping"]!.GetValue<bool>() && config["dns"]!["servers"]![1]!["detour"] is null,
+            "Domain rules enable DNS reverse mapping; explicit Direct uses DNS without detour");
         var proxy=SingBoxRuntimePolicy.BuildRuntime(profile,catalog,settings,2080,SingBoxRuntimeMode.Proxy);
         check(proxy["route"]!["rules"]!.AsArray().Count==5 && proxy["dns"] is null && proxy["inbounds"]!.AsArray().Count==1,"Same explicit routes available in isolated proxy runtime");
 

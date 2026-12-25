@@ -15,6 +15,16 @@ public static class SingBoxRuntimePolicy
     internal const string TunTag = "tt-tun";
     internal const string RemoteDnsTag = "tt-dns-tunnel";
     internal const string BootstrapDnsTag = "tt-dns-bootstrap";
+    // A UDP DNS server and a direct outbound share these socket dialer options in 1.15.
+    // Domain resolution options are unnecessary here: the DNS destination must be an IP.
+    private static readonly string[] DirectDnsDialerFields =
+    [
+        "bind_interface", "inet4_bind_address", "inet6_bind_address", "bind_address_no_port",
+        "protect_path", "routing_mark", "reuse_addr", "netns", "connect_timeout", "tcp_fast_open",
+        "tcp_multi_path", "disable_tcp_keep_alive", "tcp_keep_alive", "tcp_keep_alive_interval",
+        "udp_fragment", "network_strategy", "network_type", "fallback_network_type", "fallback_delay"
+    ];
+
     public static TunSettings DefaultTunSettings => new(false, "TunnelTree", new[] { "172.19.0.1/30", "fdfe:dcba:9876::1/126" }, 1500, true, true);
 
     public static SingBoxBaseSettings CreateLoopbackOnlySettings(SingBoxBaseSettings? source = null, int? port = null)
@@ -67,8 +77,8 @@ public static class SingBoxRuntimePolicy
             config["dns"] = new JsonObject
             {
                 ["servers"] = new JsonArray(
-                    new JsonObject { ["type"] = "udp", ["tag"] = BootstrapDnsTag, ["server"] = settings.Tun!.BootstrapDnsServer },
-                    new JsonObject { ["type"] = "udp", ["tag"] = RemoteDnsTag, ["server"] = settings.Tun.DnsServer, ["detour"] = final }),
+                    CreateDnsServer(BootstrapDnsTag, settings.Tun!.BootstrapDnsServer),
+                    CreateFinalDnsServer(config, final, settings.Tun.DnsServer)),
                 ["final"] = RemoteDnsTag
             };
             if (domainRules) config["dns"]!["reverse_mapping"] = true;
@@ -156,8 +166,9 @@ public static class SingBoxRuntimePolicy
                     config["dns"] is not JsonObject dns || dns.Any(p => p.Key is not ("servers" or "final" or "reverse_mapping")) ||
                     (dns.ContainsKey("reverse_mapping") && dns["reverse_mapping"]?.GetValue<bool>() != true) || dns["final"]?.ToString() != RemoteDnsTag ||
                     dns["servers"] is not JsonArray { Count: 2 } servers ||
-                    !ValidDns(servers[0], BootstrapDnsTag, null) || !ValidDns(servers[1], RemoteDnsTag, final))
-                    throw new InvalidOperationException("TUN requires managed DNS (tunneled DNS and direct bootstrap).");
+                    !ValidDns(servers[0], address => CreateDnsServer(BootstrapDnsTag, address)) ||
+                    !ValidDns(servers[1], address => CreateFinalDnsServer(config, final, address)))
+                    throw new InvalidOperationException("TUN requires managed DNS (DNS through the final exit and direct bootstrap).");
             }
         }
         else if (tunMode) throw new InvalidOperationException("TUN requires explicit route configuration.");
@@ -190,8 +201,38 @@ public static class SingBoxRuntimePolicy
         }
     }
 
-    private static bool ValidDns(JsonNode? value, string tag, string? detour) =>
-        value is JsonObject obj && obj.Count == (detour is null ? 3 : 4) &&
-        obj["type"]?.ToString() == "udp" && obj["tag"]?.ToString() == tag &&
-        IsDnsAddress(obj["server"]?.ToString()) && obj["detour"]?.ToString() == detour;
+    private static JsonObject CreateDnsServer(string tag, string address) =>
+        new() { ["type"] = "udp", ["tag"] = tag, ["server"] = address };
+
+    private static JsonObject CreateFinalDnsServer(JsonObject config, string final, string address)
+    {
+        var server = CreateDnsServer(RemoteDnsTag, address);
+        var direct = (config["outbounds"] as JsonArray)?.OfType<JsonObject>()
+            .FirstOrDefault(o => o["tag"]?.ToString() == final && o["type"]?.ToString() == "direct");
+        if (direct is null)
+        {
+            // A VPN/other outbound must remain the DNS exit. Never silently fall back to direct.
+            server["detour"] = final;
+        }
+        else
+        {
+            // An empty direct outbound cannot be a detour in sing-box 1.15 (including at DNS Start).
+            // Dial directly instead, retaining the chosen direct exit's socket options.
+            if (!string.IsNullOrEmpty(direct["detour"]?.ToString()))
+                throw new InvalidOperationException("A direct outbound cannot have a parent detour.");
+            foreach (string field in DirectDnsDialerFields)
+                if (direct.TryGetPropertyValue(field, out var value)) server[field] = value?.DeepClone();
+            // The direct outbound enables UDP fragmentation by default in sing-box 1.15.
+            if (server["udp_fragment"] is null) server["udp_fragment"] = true;
+        }
+        return server;
+    }
+
+    private static bool ValidDns(JsonNode? value, Func<string, JsonObject> expected)
+    {
+        if (value is not JsonObject obj || obj["server"] is not JsonValue server ||
+            !server.TryGetValue<string>(out string? address) || !IsDnsAddress(address))
+            return false;
+        return JsonNode.DeepEquals(obj, expected(address!));
+    }
 }
