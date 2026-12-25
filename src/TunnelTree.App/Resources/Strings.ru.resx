@@ -229,6 +229,45 @@
   <data name="Hint_Settings_Language" xml:space="preserve">
     <value>Язык интерфейса TunnelTree. «Как в системе» следует языку ОС; неподдерживаемый язык заменяется английским.</value>
   </data>
+  <data name="Topology_Title" xml:space="preserve">
+    <value>Топология</value>
+  </data>
+  <data name="Topology_Computer" xml:space="preserve">
+    <value>Компьютер</value>
+  </data>
+  <data name="Topology_EditProfile" xml:space="preserve">
+    <value>Настроить профиль…</value>
+  </data>
+  <data name="Topology_AddIndependent" xml:space="preserve">
+    <value>Независимое подключение</value>
+  </data>
+  <data name="Topology_AddThrough" xml:space="preserve">
+    <value>Подключить через выбранный узел</value>
+  </data>
+  <data name="Topology_ProposedPath" xml:space="preserve">
+    <value>Через выбранный узел: {0}</value>
+  </data>
+  <data name="Topology_ImmediateSave" xml:space="preserve">
+    <value>Выберите подключение в каталоге и родительский узел на схеме. Изменения сохраняются сразу; «Закрыть» возвращает к мониторингу.</value>
+  </data>
+  <data name="Topology_TogglePanel" xml:space="preserve">
+    <value>Соединения / журналы</value>
+  </data>
+  <data name="Topology_TogglePanelHint" xml:space="preserve">
+    <value>Показать или скрыть панель мониторинга и диагностики.</value>
+  </data>
+  <data name="Topology_TrafficLegend" xml:space="preserve">
+    <value>Стрелки: порядок подключений. Зелёный: наблюдаемый приём, синий: отправка. Серый: нет данных или трафика. Трафик узлов приблизительный.</value>
+  </data>
+  <data name="Topology_CatalogUsage" xml:space="preserve">
+    <value>Используется в {0} профиль(ях): {1}</value>
+  </data>
+  <data name="Topology_DnsText" xml:space="preserve">
+    <value>Выбирает семейство адресов DNS в TUN. Не меняет адреса WireGuard и правила маршрутизации.</value>
+  </data>
+  <data name="Topology_RenameProfile" xml:space="preserve">
+    <value>Переименовать профиль…</value>
+  </data>
   <data name="Main_Title" xml:space="preserve">
     <value>TunnelTree</value>
   </data>

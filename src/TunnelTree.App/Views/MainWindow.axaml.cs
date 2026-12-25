@@ -15,6 +15,9 @@ public partial class MainWindow : Window
 {
     private SchemaInspectorWindow? _schemaInspector;
     private DiagnosticsWindow? _diagnostics;
+    private ProfileEditorWindow? _profileEditor;
+    private bool _panelExpanded = true;
+    private GridLength _panelHeight = new(270);
     private bool _allowClose;
     private bool _closing;
     private bool _exitRequested;
@@ -32,18 +35,16 @@ public partial class MainWindow : Window
         Closing += OnClosing;
         PropertyChanged += OnWindowPropertyChanged;
         _logTimer.Tick += (_, _) => RefreshVisibleLog();
-        Opened += (_, _) => { RefreshLog(true); _logTimer.Start(); };
+        Opened += (_, _) => { UpdateWorkspace(); RefreshVisibleLog(); _logTimer.Start(); };
         Closed += (_, _) => _logTimer.Stop();
         // SelectionChanged bubbles from nested selectors. Only a genuine tab switch may refresh this view.
         BottomTabs.SelectionChanged += (_, e) =>
         {
-            if (ReferenceEquals(e.Source, BottomTabs)) RefreshVisibleLog();
+            if (ReferenceEquals(e.Source, BottomTabs)) { UpdateWorkspace(); RefreshVisibleLog(); }
         };
         MainTabs.SelectionChanged += (_, e) =>
         {
-            if (!ReferenceEquals(e.Source, MainTabs) || DataContext is not MainViewModel vm) return;
-            vm.ConnectionsMonitor.TabVisible = ReferenceEquals(MainTabs.SelectedItem, ConnectionsTab);
-            if (vm.ConnectionsMonitor.TabVisible) vm.ProjectConnections(true);
+            if (ReferenceEquals(e.Source, MainTabs)) UpdateWorkspace();
         };
         FollowLog.IsCheckedChanged += (_, _) => { if (FollowLog.IsChecked == true) RefreshLog(true); };
         // Freeze the text BEFORE the TextBox processes mouse selection, keyboard selection or scrolling.
@@ -65,6 +66,7 @@ public partial class MainWindow : Window
         if (_exitRequested || _allowClose) return;
         _restoreMaximized = WindowState == WindowState.Maximized || _restoreMaximized && WindowState == WindowState.Minimized;
         _hiddenToTray = true;
+        UpdateWorkspace();
         ShowInTaskbar = false;
         Hide();
     }
@@ -75,7 +77,8 @@ public partial class MainWindow : Window
         ShowInTaskbar = true;
         Show();
         WindowState = _restoreMaximized ? WindowState.Maximized : WindowState.Normal;
-        Activate();
+        UpdateWorkspace();
+        if (_profileEditor is { } editor) editor.Activate(); else Activate();
     }
 
     internal void RequestExit()
@@ -87,13 +90,18 @@ public partial class MainWindow : Window
     internal void ShowConnectionsFromTray()
     {
         RestoreFromTray();
-        MainTabs.SelectedItem = ConnectionsTab;
+        if (_profileEditor is not null) return;
+        MainTabs.SelectedItem = ProfilesTab;
+        SetPanelExpanded(true);
+        BottomTabs.SelectedItem = ConnectionsTab;
     }
 
     internal void ShowLogsFromTray()
     {
         RestoreFromTray();
-        MainTabs.SelectedIndex = 0;
+        if (_profileEditor is not null) return;
+        MainTabs.SelectedItem = ProfilesTab;
+        SetPanelExpanded(true);
         BottomTabs.SelectedItem = LogTab;
     }
 
@@ -118,8 +126,45 @@ public partial class MainWindow : Window
 
     private void RefreshVisibleLog()
     {
+        if (_hiddenToTray || !_panelExpanded || MainTabs.SelectedItem != ProfilesTab) return;
         if (BottomTabs.SelectedItem == ApplicationLogTab) RefreshApplicationLog();
         else RefreshLog();
+    }
+
+    private void UpdateWorkspace()
+    {
+        if (DataContext is not MainViewModel vm) return;
+        vm.SetCatalogInspection(ReferenceEquals(MainTabs.SelectedItem, CatalogTab));
+        bool visible = !_hiddenToTray && _panelExpanded &&
+            ReferenceEquals(MainTabs.SelectedItem, ProfilesTab) && ReferenceEquals(BottomTabs.SelectedItem, ConnectionsTab);
+        if (vm.ConnectionsMonitor.TabVisible == visible) return;
+        vm.ConnectionsMonitor.TabVisible = visible;
+        if (visible) vm.ProjectConnections(true);
+    }
+
+    private void OnTogglePanel(object? sender, RoutedEventArgs e) => SetPanelExpanded(!_panelExpanded);
+
+    private void SetPanelExpanded(bool expanded)
+    {
+        if (_panelExpanded == expanded) return;
+        if (!expanded) _panelHeight = WorkspaceGrid.RowDefinitions[2].Height;
+        _panelExpanded = expanded;
+        WorkspaceGrid.RowDefinitions[1].Height = new GridLength(expanded ? 5 : 0);
+        WorkspaceGrid.RowDefinitions[2].Height = expanded ? _panelHeight : new GridLength(0);
+        PanelSplitter.IsVisible = BottomTabs.IsVisible = expanded;
+        UpdateWorkspace();
+        if (expanded) RefreshVisibleLog();
+    }
+
+    private async void OnEditProfileClick(object? sender, RoutedEventArgs e)
+    {
+        if (_profileEditor is not null) { _profileEditor.Activate(); return; }
+        if (DataContext is not MainViewModel vm || !vm.CanChangeDnsStrategy) return;
+        var editor = new ProfileEditorWindow(vm);
+        _profileEditor = editor;
+        vm.ProfileEditorOwner = editor;
+        try { await editor.ShowDialog<bool?>(this); }
+        finally { vm.ProfileEditorOwner = null; _profileEditor = null; }
     }
 
     private void PauseApplicationLog() => FollowApplicationLog.IsChecked = false;
@@ -243,12 +288,14 @@ public partial class MainWindow : Window
 
     private async void OnSettingsClick(object? sender, RoutedEventArgs e)
     {
+        if (_profileEditor is not null) { _profileEditor.Activate(); return; }
         if (DataContext is MainViewModel vm && vm.CanChangeSettings)
             await new SettingsWindow(vm).ShowDialog<bool?>(this);
     }
 
     private void OnDiagnosticsClick(object? sender, RoutedEventArgs e)
     {
+        if (_profileEditor is not null) { _profileEditor.Activate(); return; }
         if (_diagnostics is not null)
         {
             if (_diagnostics.WindowState == WindowState.Minimized) _diagnostics.WindowState = WindowState.Normal;

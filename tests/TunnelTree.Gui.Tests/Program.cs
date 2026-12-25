@@ -33,7 +33,7 @@ internal static class Program
             ApplicationJournal.Start(Path.Combine(folder, "logs"));
             TunnelTree.App.Localization.LocalizationService.Apply("en");
             var connection=new VpnConnection("conn","Synthetic","outbounds",new JsonObject{["type"]="direct"});
-            var p=new VpnProfile("test","Test",[new VpnNode("node","conn")]);
+            var p=new VpnProfile("test","Test",[new VpnNode("node","conn",[new VpnNode("nested","conn")])]);
             var q=new VpnProfile("other","Other",[new VpnNode("node2","conn")]);
             TunnelTreeConfigurationStorage.Save(new TunnelTreeConfiguration(1,[connection],[p,q]),Path.Combine(folder,"configuration.json"));
             AppBuilder.Configure<TTApp>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
@@ -55,8 +55,41 @@ internal static class Program
             }
             window.Show();Pump(100);
             Check(window.ShowInTaskbar, "Main window remains on the taskbar");
-            var dnsStrategy = window.GetVisualDescendants().OfType<ComboBox>()
-                .Single(box => box.ItemsSource is IEnumerable<string> items && items.Contains("Default") && items.Contains("IPv4 only (ipv4_only)"));
+            var profileTopology = window.FindControl<TunnelTree.App.Controls.TopologyView>("ProfileTopology")!;
+            Check(profileTopology.GetVisualDescendants().OfType<Button>().Count(b => b.Tag is ProfileTreeItem) == 3,
+                "Main topology draws computer and both node instances including repeated catalog settings");
+            var rootItem = vm.SelectedProfileItem!;
+            vm.SelectedTreeItem = rootItem.Children[0].Children[0];
+            Pump(30);
+            Check(ReferenceEquals(vm.SelectedProfileItem, rootItem) && vm.SelectedTopologyPath == "Computer → Synthetic → Synthetic",
+                "Selecting a nested node keeps the profile selected and shows the complete path");
+            Check(ReferenceEquals(profileTopology.SelectedItem, vm.SelectedTreeItem), "Topology selection follows the existing node selection");
+            var cardsBefore = profileTopology.GetVisualDescendants().OfType<Button>().Where(b => b.Tag is ProfileTreeItem).ToArray();
+            vm.SelectedTreeItem!.TrafficRate = "synthetic 125 B/s";
+            vm.SelectedTreeItem.DownloadRate = 125;
+            Pump(30);
+            Check(profileTopology.GetVisualDescendants().OfType<Button>().Where(b => b.Tag is ProfileTreeItem).SequenceEqual(cardsBefore) &&
+                profileTopology.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "synthetic 125 B/s"),
+                "Per-node traffic updates card text without rebuilding topology controls");
+            // Catalog inspection is independent of the selected topology node.
+            var mainTabs = window.FindControl<TabControl>("MainTabs")!;
+            mainTabs.SelectedItem = window.FindControl<TabItem>("CatalogTab");
+            Pump(30);
+            Check(vm.NodeSettingsTitle.Contains("Catalog") && vm.CatalogUsageText.Contains("Test"),
+                "Catalog shows its own settings and profile references");
+            mainTabs.SelectedIndex = 0;
+            Pump(30);
+            Check(vm.SelectedTreeItem?.Node?.Id == "nested", "Returning from catalog preserves the selected node");
+
+            var editProfile = window.GetVisualDescendants().OfType<Button>()
+                .Single(b => Equals(b.Content, "Edit profile…"));
+            editProfile.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(80);
+            var editor = (ProfileEditorWindow)typeof(MainWindow).GetField("_profileEditor", BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(window)!;
+            Check(editor.IsVisible && !editor.ShowInTaskbar, "Profile editing opens separately as an owned modal");
+            editor.GetVisualDescendants().OfType<TabControl>().Single().SelectedIndex = 1;
+            Pump(30);
+            var dnsStrategy = editor.FindControl<ComboBox>("DnsStrategy")!;
             Check(Equals(dnsStrategy.SelectedItem, "Default") && dnsStrategy.IsEnabled,
                 "Profile editor shows Default DNS strategy");
             dnsStrategy.SelectedItem = "IPv4 only (ipv4_only)";
@@ -67,6 +100,10 @@ internal static class Program
             dnsStrategy.SelectedItem = "Default";
             Pump(100);
             Check(vm.SelectedTreeItem?.Profile.DnsStrategy is null, "Default DNS strategy clears the stored profile value");
+            editor.Close();
+            Pump(80);
+            tabs.SelectedItem = window.FindControl<TabItem>("LogTab");
+            Pump(80);
             Check(!new SettingsWindow(vm).ShowInTaskbar && !new ConnectionEditorWindow().ShowInTaskbar &&
                 !new TextPromptWindow("New profile", "Profile name:", "New profile").ShowInTaskbar &&
                 !new ConfirmWindow("Delete profile", "Delete?").ShowInTaskbar,
@@ -95,7 +132,7 @@ internal static class Program
             vm.SelectedTreeItem=vm.Profiles.Single(item=>item.Profile.Id==p.Id);
             Tick();
             text=log.Text;Append(p.Id,"later message");
-            tabs.SelectedIndex=1;Pump(100);tabs.SelectedIndex=0;Pump(100);
+            tabs.SelectedItem=window.FindControl<TabItem>("ApplicationLogTab");Pump(100);tabs.SelectedItem=window.FindControl<TabItem>("LogTab");Pump(100);
             Check(log.Text==text,"Leaving and returning to paused tab preserves snapshot");
             live.IsChecked=true;Pump(100);Check(log.Text?.Contains("later message")==true,"Resume after tab switching updates preview");
             // The main view's Clear button explicitly refreshes even while the viewer is paused.
@@ -336,7 +373,6 @@ internal static class Program
                 textSavedPlan.Groups[0].Rules.All(r => r.Enabled && r.Target == VpnRoutingPlan.NodeTarget("node")),
                 "Saving after visual conversion keeps separate typed rules and the chosen default exit");
 
-            var mainTabs = window.FindControl<TabControl>("MainTabs")!;
             var connectionsTab = window.FindControl<TabItem>("ConnectionsTab")!;
             var connectionsList = window.FindControl<ListBox>("ConnectionsList")!;
             Check(Equals(connectionsTab.Header, "Connections") && vm.ConnectionsMonitor.Rows.Count == 0 &&
@@ -352,7 +388,7 @@ internal static class Program
             var projectConnections = typeof(MainViewModel).GetMethod("ProjectConnections", BindingFlags.NonPublic | BindingFlags.Instance)!;
             projectConnections.Invoke(vm, [false]);
             Check(vm.ConnectionsMonitor.Rows.Count == 0, "Hidden Connections tab does not rebuild the table");
-            mainTabs.SelectedItem = connectionsTab;
+            tabs.SelectedItem = connectionsTab;
             Pump(50);
             Check(vm.ConnectionsMonitor.TabVisible && vm.ConnectionsMonitor.Rows.Count == 1 &&
                 vm.ConnectionsMonitor.Rows[0].Domain == "gui.test" && vm.ConnectionsMonitor.Rows[0].ExitNode == "Synthetic" &&
@@ -378,7 +414,7 @@ internal static class Program
             Pump(80);
             Check(window.Clipboard!.TryGetTextAsync().GetAwaiter().GetResult()?.Contains("ID: flow-1") == true,
                 "Copy writes the selected connection details");
-            mainTabs.SelectedIndex = 0;
+            tabs.SelectedItem = window.FindControl<TabItem>("LogTab");
             Pump(20);
 
             void WaitFor(Func<bool> done,string name)
@@ -425,12 +461,12 @@ internal static class Program
 
             TunnelTree.App.Localization.LocalizationService.Apply("ru");
             Pump(80);
-            Check(window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Профили и дерево подключений") &&
+            Check(window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Топология") &&
                 window.GetVisualDescendants().OfType<Button>().Any(b => Equals(b.Content, "Подключить")),
                 "Switching the UI language updates the open main window without restart");
             TunnelTree.App.Localization.LocalizationService.Apply("en");
             Pump(80);
-            Check(window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Profiles and connection tree"),
+            Check(window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Topology"),
                 "Switching back to English restores the main window labels");
 
             var stop=vm.StopOwnedProcessesAsync();while(!stop.IsCompleted)Pump(10);stop.GetAwaiter().GetResult();

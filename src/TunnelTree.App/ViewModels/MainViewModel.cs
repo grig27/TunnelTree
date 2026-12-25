@@ -30,6 +30,11 @@ public sealed class ProfileTreeItem : ObservableObject
     public VpnProfile Profile { get; }
     public VpnNode? Node { get; }
     public string Name { get; }
+    public string FullPath { get; }
+    public string TopologyName => Node is null ? LocalizationService.Get("Topology_Computer") : Name;
+    private double? _uploadRate, _downloadRate;
+    public double? UploadRate { get => _uploadRate; set => SetProperty(ref _uploadRate, value); }
+    public double? DownloadRate { get => _downloadRate; set => SetProperty(ref _downloadRate, value); }
     private string _detail = "";
     public string Detail { get => _detail; set => SetProperty(ref _detail, value); }
     private string _trafficTotal = "";
@@ -41,7 +46,7 @@ public sealed class ProfileTreeItem : ObservableObject
     public IReadOnlyList<ProfileTreeItem> Children { get; }
     internal string? TrafficTag { get; }
 
-    public ProfileTreeItem(VpnProfile profile, VpnNode? node, IReadOnlyDictionary<string, VpnConnection> catalog)
+    public ProfileTreeItem(VpnProfile profile, VpnNode? node, IReadOnlyDictionary<string, VpnConnection> catalog, string? parentPath = null)
     {
         Profile = profile;
         Node = node;
@@ -49,7 +54,8 @@ public sealed class ProfileTreeItem : ObservableObject
         else if (node.ConnectionId is string id && catalog.TryGetValue(id, out var connection))
         { Name = connection.Name; Detail = connection.Protocol; TrafficTag = SingBoxConfigBuilder.GetNodeTag(node.Id, id); }
         else { Name = LocalizationService.Get("Status_MissingConnection"); Detail = node.ConnectionId ?? ""; }
-        Children = (node?.Children ?? profile.RootNodes).Select(n => new ProfileTreeItem(profile, n, catalog)).ToArray();
+        FullPath = node is null ? LocalizationService.Get("Topology_Computer") : parentPath + " → " + Name;
+        Children = (node?.Children ?? profile.RootNodes).Select(n => new ProfileTreeItem(profile, n, catalog, FullPath)).ToArray();
     }
 }
 
@@ -116,7 +122,38 @@ public sealed partial class MainViewModel : ViewModelBase
         : LocalizationService.Get("ModeHint_Proxy");
     private VpnConnection? SelectedNodeConnection => SelectedTreeItem?.Node?.ConnectionId is string id
         ? _index.Connections.GetValueOrDefault(id) : null;
-    private VpnConnection? InspectedConnection => SelectedTreeItem?.Node is not null ? SelectedNodeConnection : SelectedConnection;
+    private bool _inspectCatalog;
+    internal void SetCatalogInspection(bool value)
+    {
+        if (_inspectCatalog == value) return;
+        _inspectCatalog = value;
+        ResetSecretsAndRefreshPreview();
+        RefreshActions();
+    }
+    private VpnConnection? InspectedConnection =>
+        _inspectCatalog || SelectedTreeItem?.Node is null ? SelectedConnection : SelectedNodeConnection;
+
+    // Profile selection and node selection are independent; the list keeps its profile selected
+    // while the topology selects any descendant instance.
+    public ProfileTreeItem? SelectedProfileItem
+    {
+        get => SelectedProfile is { } p ? _profileItems.GetValueOrDefault(p.Id) : null;
+        set
+        {
+            if (!_rebuilding && value is not null && value.Profile.Id != SelectedProfile?.Id)
+                SelectedTreeItem = value;
+        }
+    }
+    public string SelectedTopologyPath => SelectedTreeItem?.FullPath ?? "";
+    public string ProposedTopologyPath => SelectedConnection is { } connection && SelectedTreeItem is { } item
+        ? LocalizationService.Format("Topology_ProposedPath", item.FullPath + " → " + connection.Name)
+        : "";
+    public string CatalogUsageText => SelectedConnection is { } connection
+        ? LocalizationService.Format("Topology_CatalogUsage", _index.References(connection.Id).Count,
+            string.Join(", ", _index.References(connection.Id).Select(p => p.Name)))
+        : "";
+    internal Window? ProfileEditorOwner { get; set; }
+
 
     [ObservableProperty] private ProfileTreeItem? _selectedTreeItem;
     [ObservableProperty] private VpnConnection? _selectedConnection;
@@ -350,6 +387,8 @@ public sealed partial class MainViewModel : ViewModelBase
     partial void OnSelectedConnectionChanged(VpnConnection? value)
     {
         if (_rebuilding) return;
+        OnPropertyChanged(nameof(CatalogUsageText));
+        OnPropertyChanged(nameof(ProposedTopologyPath));
         ResetSecretsAndRefreshPreview();
         RefreshActions();
     }
@@ -373,7 +412,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         var connection = InspectedConnection;
         NodeSettingsTitle = connection is null ? LocalizationService.Get("Status_SelectNodeOrCatalog") :
-            LocalizationService.Format(SelectedTreeItem?.Node is not null ? "Status_NodeConnection" : "Status_CatalogConnection", connection.Name);
+            LocalizationService.Format(!_inspectCatalog && SelectedTreeItem?.Node is not null ? "Status_NodeConnection" : "Status_CatalogConnection", connection.Name);
         // Immutable connection instances change on save; process events and repeated selections cannot change their JSON.
         if (ReferenceEquals(_previewConnection, connection) && _previewShowsSecrets == ShowNodeSecrets) return;
         var settings = connection?.Settings;
@@ -388,6 +427,10 @@ public sealed partial class MainViewModel : ViewModelBase
     private void NotifySelection()
     {
         OnPropertyChanged(nameof(SelectedProfileName));
+        OnPropertyChanged(nameof(SelectedProfileItem));
+        OnPropertyChanged(nameof(SelectedTopologyPath));
+        OnPropertyChanged(nameof(CatalogUsageText));
+        OnPropertyChanged(nameof(ProposedTopologyPath));
         OnPropertyChanged(nameof(SelectedNodeName));
         OnPropertyChanged(nameof(SelectedRoutingSummary));
         _syncingDnsStrategy = true;
@@ -486,7 +529,8 @@ public sealed partial class MainViewModel : ViewModelBase
         return false;
     }
 
-    private static Window? Owner => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+    private static Window? MainOwner => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+    private Window? Owner => ProfileEditorOwner ?? MainOwner;
     private static string NewId(string prefix) => prefix + Guid.NewGuid().ToString("N");
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
@@ -798,6 +842,8 @@ public sealed partial class MainViewModel : ViewModelBase
             counters?.UploadPerSecond is double up && counters.DownloadPerSecond is double down
                 ? LocalizationService.Format("Traffic_Speed", approx, FormatBytes(up), FormatBytes(down))
                 : LocalizationService.Get("Traffic_SpeedEmpty");
+        item.UploadRate = running && error is null ? counters?.UploadPerSecond : null;
+        item.DownloadRate = running && error is null ? counters?.DownloadPerSecond : null;
         item.TrafficStatus = (node
             ? LocalizationService.Get("Traffic_NodeHint")
             : LocalizationService.Get("Traffic_ProfileHint")) +
@@ -886,6 +932,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     internal async Task StartProfileAsync(string profileId)
     {
+        if (ProfileEditorOwner is { } editor) { editor.Activate(); return; }
         SelectProfile(profileId);
         if (ConnectCommand.CanExecute(null)) await ConnectAsync();
         else Status = Actions?.Connect.Hint ?? LocalizationService.Get("Error_CannotStartProfile");
@@ -893,12 +940,14 @@ public sealed partial class MainViewModel : ViewModelBase
 
     internal async Task StopProfileAsync(string profileId)
     {
+        if (ProfileEditorOwner is { } editor) { editor.Activate(); return; }
         SelectProfile(profileId);
         if (DisconnectCommand.CanExecute(null)) await DisconnectAsync();
     }
 
     internal async Task RestartProfileAsync(string profileId)
     {
+        if (ProfileEditorOwner is { } editor) { editor.Activate(); return; }
         SelectProfile(profileId);
         if (DisconnectCommand.CanExecute(null)) await DisconnectAsync();
         if (ConnectCommand.CanExecute(null)) await ConnectAsync();
@@ -925,7 +974,7 @@ public sealed partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private static void Exit()
     {
-        if (Owner is MainWindow window) window.RequestExit();
-        else Owner?.Close();
+        if (MainOwner is MainWindow window) window.RequestExit();
+        else MainOwner?.Close();
     }
 }

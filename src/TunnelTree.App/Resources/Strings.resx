@@ -229,6 +229,45 @@
   <data name="Hint_Settings_Language" xml:space="preserve">
     <value>Language of the TunnelTree interface. System default follows the operating system; unsupported languages use English.</value>
   </data>
+  <data name="Topology_Title" xml:space="preserve">
+    <value>Topology</value>
+  </data>
+  <data name="Topology_Computer" xml:space="preserve">
+    <value>Computer</value>
+  </data>
+  <data name="Topology_EditProfile" xml:space="preserve">
+    <value>Edit profile…</value>
+  </data>
+  <data name="Topology_AddIndependent" xml:space="preserve">
+    <value>Add independent connection</value>
+  </data>
+  <data name="Topology_AddThrough" xml:space="preserve">
+    <value>Connect through selected node</value>
+  </data>
+  <data name="Topology_ProposedPath" xml:space="preserve">
+    <value>Through selected: {0}</value>
+  </data>
+  <data name="Topology_ImmediateSave" xml:space="preserve">
+    <value>Select catalog settings and the parent in the diagram. Changes are saved immediately; Close returns to monitoring.</value>
+  </data>
+  <data name="Topology_TogglePanel" xml:space="preserve">
+    <value>Connections / logs</value>
+  </data>
+  <data name="Topology_TogglePanelHint" xml:space="preserve">
+    <value>Show or hide the monitoring and diagnostic panel.</value>
+  </data>
+  <data name="Topology_TrafficLegend" xml:space="preserve">
+    <value>Arrows: configured connection order. Green: sampled receive; blue: sampled send. Grey: idle or unavailable. Node traffic is approximate.</value>
+  </data>
+  <data name="Topology_CatalogUsage" xml:space="preserve">
+    <value>Used by {0} profile(s): {1}</value>
+  </data>
+  <data name="Topology_DnsText" xml:space="preserve">
+    <value>Controls DNS address family in TUN mode. Does not change WireGuard addresses or routing rules.</value>
+  </data>
+  <data name="Topology_RenameProfile" xml:space="preserve">
+    <value>Rename profile…</value>
+  </data>
   <data name="Main_Title" xml:space="preserve">
     <value>TunnelTree</value>
   </data>

@@ -3,98 +3,135 @@
         xmlns:vm="using:TunnelTree.App.ViewModels"
         xmlns:core="using:TunnelTree.Core"
         xmlns:l="using:TunnelTree.App.Localization"
+        xmlns:ui="using:TunnelTree.App.Controls"
         x:Class="TunnelTree.App.Views.MainWindow" x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico" Title="TunnelTree" Width="1100" Height="720" MinWidth="760" MinHeight="520">
+        Icon="/Assets/avalonia-logo.ico" Title="TunnelTree" Width="1320" Height="840" MinWidth="860" MinHeight="600">
     <DockPanel>
         <Menu DockPanel.Dock="Top">
             <MenuItem Header="{Binding [Main_File], Source={x:Static l:Loc.Current}}"><MenuItem Header="{Binding [Main_Exit], Source={x:Static l:Loc.Current}}" Command="{Binding ExitCommand}" ToolTip.Tip="{Binding [Hint_Main_Exit], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/></MenuItem>
             <MenuItem Header="{Binding [Main_Edit], Source={x:Static l:Loc.Current}}"><MenuItem Header="{Binding [Main_Settings], Source={x:Static l:Loc.Current}}" Click="OnSettingsClick" IsEnabled="{Binding CanChangeSettings}" ToolTip.Tip="{Binding Actions.Settings.Hint}" ToolTip.ShowOnDisabled="True"/></MenuItem>
             <MenuItem Header="{Binding [Main_Tools], Source={x:Static l:Loc.Current}}"><MenuItem Header="{Binding [Main_SchemaInspector], Source={x:Static l:Loc.Current}}" Click="OnSchemaInspectorClick" ToolTip.Tip="{Binding [Hint_Main_SchemaInspector], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/><MenuItem Header="{Binding [Main_SingBoxDiagnostics], Source={x:Static l:Loc.Current}}" Click="OnDiagnosticsClick" ToolTip.Tip="{Binding [Hint_Main_Diagnostics], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/></MenuItem>
         </Menu>
-        <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="Gray" Padding="8,5">
+        <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="#708090" Padding="8,5">
             <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
         </Border>
         <TabControl x:Name="MainTabs">
-            <TabItem Header="{Binding [Main_Profiles], Source={x:Static l:Loc.Current}}">
-        <Grid RowDefinitions="*,5,260">
-            <Grid Grid.Row="0" ColumnDefinitions="*,5,*,5,300" Margin="8">
-                <DockPanel Grid.Column="0">
-                    <StackPanel DockPanel.Dock="Top" Spacing="6">
-                        <TextBlock Text="{Binding [Main_ProfilesAndTree], Source={x:Static l:Loc.Current}}" FontWeight="SemiBold"/>
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <Button Content="{Binding [Common_New], Source={x:Static l:Loc.Current}}" Command="{Binding AddProfileCommand}" ToolTip.Tip="{Binding Actions.AddProfile.Hint}" ToolTip.ShowOnDisabled="True"/>
-                            <Button Content="{Binding [Common_Rename], Source={x:Static l:Loc.Current}}" Command="{Binding RenameProfileCommand}" ToolTip.Tip="{Binding Actions.RenameProfile.Hint}" ToolTip.ShowOnDisabled="True"/>
-                            <Button Content="{Binding [Common_Delete], Source={x:Static l:Loc.Current}}" Command="{Binding DeleteProfileCommand}" ToolTip.Tip="{Binding Actions.DeleteProfile.Hint}" ToolTip.ShowOnDisabled="True"/>
-                        </StackPanel>
-                    </StackPanel>
-                    <TreeView ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedTreeItem}" Margin="0,8,0,0">
-                        <TreeView.ItemTemplate>
-                            <TreeDataTemplate x:DataType="vm:ProfileTreeItem" ItemsSource="{Binding Children}">
-                                <StackPanel Spacing="2" ToolTip.Tip="{Binding TrafficStatus}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                        <TextBlock Text="{Binding Detail}" Opacity=".65"/>
-                                    </StackPanel>
-                                    <TextBlock Text="{Binding TrafficTotal}" FontSize="11" Opacity=".85"/>
-                                    <TextBlock Text="{Binding TrafficRate}" FontSize="11" Opacity=".8"/>
-                                </StackPanel>
-                            </TreeDataTemplate>
-                        </TreeView.ItemTemplate>
-                    </TreeView>
-                </DockPanel>
-                <GridSplitter Grid.Column="1" Width="5" ResizeDirection="Columns" Background="#888888"/>
-                <DockPanel Grid.Column="2" Margin="6,0">
-                    <StackPanel DockPanel.Dock="Top" Spacing="6">
-                        <TextBlock Text="{Binding [Main_ConnectionCatalog], Source={x:Static l:Loc.Current}}" FontWeight="SemiBold"/>
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <Button Content="{Binding [Common_Add], Source={x:Static l:Loc.Current}}" Command="{Binding AddConnectionCommand}" ToolTip.Tip="{Binding Actions.AddConnection.Hint}" ToolTip.ShowOnDisabled="True"/>
-                            <Button Content="{Binding [Common_Edit], Source={x:Static l:Loc.Current}}" Command="{Binding EditConnectionCommand}" ToolTip.Tip="{Binding Actions.EditConnection.Hint}" ToolTip.ShowOnDisabled="True"/>
-                            <Button Content="{Binding [Common_Delete], Source={x:Static l:Loc.Current}}" Command="{Binding DeleteConnectionCommand}" ToolTip.Tip="{Binding Actions.DeleteConnection.Hint}" ToolTip.ShowOnDisabled="True"/>
-                        </StackPanel>
-                    </StackPanel>
-                    <ListBox ItemsSource="{Binding Connections}" SelectedItem="{Binding SelectedConnection}" Margin="0,8,0,0">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="core:VpnConnection"><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{Binding Name}"/><TextBlock Text="{Binding Section}" Opacity=".6"/></StackPanel></DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </DockPanel>
-                <GridSplitter Grid.Column="3" Width="5" ResizeDirection="Columns" Background="#888888"/>
-                <ScrollViewer Grid.Column="4" Margin="8,0,0,0">
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="{Binding SelectedProfileName}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding SelectedNodeName}" TextWrapping="Wrap"/>
-                        <WrapPanel>
-                            <Button Content="{Binding [Main_AddRoot], Source={x:Static l:Loc.Current}}" Command="{Binding AddRootNodeCommand}" Margin="0,0,4,4" ToolTip.Tip="{Binding Actions.AddRoot.Hint}" ToolTip.ShowOnDisabled="True"/>
-                            <Button Content="{Binding [Main_AddChild], Source={x:Static l:Loc.Current}}" Command="{Binding AddChildNodeCommand}" Margin="0,0,4,4" ToolTip.Tip="{Binding Actions.AddChild.Hint}" ToolTip.ShowOnDisabled="True"/>
-                            <Button Content="{Binding [Main_DeleteBranch], Source={x:Static l:Loc.Current}}" Command="{Binding DeleteNodeCommand}" Margin="0,0,4,4" ToolTip.Tip="{Binding Actions.DeleteNode.Hint}" ToolTip.ShowOnDisabled="True"/>
-                        </WrapPanel>
-                        <TextBlock Text="{Binding SelectedRoutingSummary}" TextWrapping="Wrap" MaxHeight="110" TextTrimming="CharacterEllipsis" Opacity=".8"/>
-                        <Button Content="{Binding [Main_RoutingPriorities], Source={x:Static l:Loc.Current}}" Command="{Binding EditRoutingCommand}" HorizontalAlignment="Stretch" ToolTip.Tip="{Binding Actions.EditRouting.Hint}" ToolTip.ShowOnDisabled="True"/>
-                        <TextBlock Text="{Binding [Main_DnsStrategy], Source={x:Static l:Loc.Current}}"/>
-                        <ComboBox ItemsSource="{Binding DnsStrategyOptions}" SelectedItem="{Binding SelectedDnsStrategy, Mode=TwoWay}" IsEnabled="{Binding CanChangeDnsStrategy}" HorizontalAlignment="Stretch" ToolTip.Tip="{Binding [Hint_Main_DnsStrategy], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
-                        <Separator/>
-                        <TextBlock Text="{Binding [Main_ConnectionMode], Source={x:Static l:Loc.Current}}"/>
-                        <ComboBox ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="{Binding [Hint_Main_ConnectionMode], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
-                        <TextBlock Text="{Binding ModeHint}" TextWrapping="Wrap" Opacity=".75"/>
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Button Content="{Binding [Common_Connect], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectCommand}" ToolTip.Tip="{Binding Actions.Connect.Hint}" ToolTip.ShowOnDisabled="True"/>
-                            <Button Content="{Binding [Common_Disconnect], Source={x:Static l:Loc.Current}}" Command="{Binding DisconnectCommand}" ToolTip.Tip="{Binding Actions.Disconnect.Hint}" ToolTip.ShowOnDisabled="True"/>
-                        </StackPanel>
-                        <TextBlock Text="{Binding ProcessStateText}" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding SelectedTreeItem.TrafficTotal}" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding SelectedTreeItem.TrafficRate}" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding [Main_NodeTrafficNote], Source={x:Static l:Loc.Current}}" FontSize="11" Opacity=".65" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding ProxyAddress}" FontFamily="Consolas" TextWrapping="Wrap"/>
-                        <WrapPanel>
-                            <Button Content="{Binding [Main_GenerateConfig], Source={x:Static l:Loc.Current}}" Command="{Binding GenerateConfigCommand}" Margin="0,0,4,4" ToolTip.Tip="{Binding Actions.Generate.Hint}" ToolTip.ShowOnDisabled="True"/>
-                            <Button Content="{Binding [Main_CheckConfig], Source={x:Static l:Loc.Current}}" Command="{Binding CheckConfigCommand}" Margin="0,0,4,4" ToolTip.Tip="{Binding Actions.Check.Hint}" ToolTip.ShowOnDisabled="True"/>
-                            <Button Content="{Binding [Main_DiagnosticsEllipsis], Source={x:Static l:Loc.Current}}" Click="OnDiagnosticsClick" Margin="0,0,4,4" ToolTip.Tip="{Binding [Hint_Main_Diagnostics], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
-                        </WrapPanel>
-                    </StackPanel>
-                </ScrollViewer>
-            </Grid>
-            <GridSplitter Grid.Row="1" Height="5" ResizeDirection="Rows" Background="#888888"/>
-            <TabControl Grid.Row="2" Margin="8,4,8,8" x:Name="BottomTabs">
+            <TabItem Header="{Binding [Main_Profiles], Source={x:Static l:Loc.Current}}" x:Name="ProfilesTab">
+                <Grid x:Name="WorkspaceGrid" RowDefinitions="*,5,270" Margin="12,4,12,8">
+                    <Grid ColumnDefinitions="250,4,*" ColumnSpacing="6">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Spacing="8">
+                                <TextBlock Text="{Binding [Main_Profiles], Source={x:Static l:Loc.Current}}" FontSize="18" FontWeight="SemiBold"/>
+                                <WrapPanel>
+                                    <Button Content="{Binding [Common_New], Source={x:Static l:Loc.Current}}" Command="{Binding AddProfileCommand}" Margin="0,0,4,4" ToolTip.Tip="{Binding Actions.AddProfile.Hint}" ToolTip.ShowOnDisabled="True"/>
+                                    <Button Content="{Binding [Common_Rename], Source={x:Static l:Loc.Current}}" Command="{Binding RenameProfileCommand}" Margin="0,0,4,4" ToolTip.Tip="{Binding Actions.RenameProfile.Hint}" ToolTip.ShowOnDisabled="True"/>
+                                    <Button Content="{Binding [Common_Delete], Source={x:Static l:Loc.Current}}" Command="{Binding DeleteProfileCommand}" Margin="0,0,4,4" ToolTip.Tip="{Binding Actions.DeleteProfile.Hint}" ToolTip.ShowOnDisabled="True"/>
+                                </WrapPanel>
+                            </StackPanel>
+                            <ListBox x:Name="ProfileList" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfileItem, Mode=TwoWay}" Margin="0,8,0,0">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ProfileTreeItem">
+                                        <StackPanel Spacing="4" Margin="3,5" ToolTip.Tip="{Binding TrafficStatus}">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Detail}" Opacity=".8" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding TrafficRate}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding TrafficTotal}" FontSize="11" Opacity=".75" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                        <GridSplitter Grid.Column="1" Width="4" ResizeDirection="Columns" Background="#708090"/>
+                        <Grid Grid.Column="2" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="6">
+                            <DockPanel>
+                                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                                    <Button Content="{Binding [Topology_EditProfile], Source={x:Static l:Loc.Current}}" Click="OnEditProfileClick" IsEnabled="{Binding CanChangeDnsStrategy}" Margin="4,0" ToolTip.Tip="{Binding Actions.RenameProfile.Hint}" ToolTip.ShowOnDisabled="True"/>
+                                    <Button Content="{Binding [Common_Connect], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectCommand}" Margin="4,0" ToolTip.Tip="{Binding Actions.Connect.Hint}" ToolTip.ShowOnDisabled="True"/>
+                                    <Button Content="{Binding [Common_Disconnect], Source={x:Static l:Loc.Current}}" Command="{Binding DisconnectCommand}" Margin="4,0" ToolTip.Tip="{Binding Actions.Disconnect.Hint}" ToolTip.ShowOnDisabled="True"/>
+                                </WrapPanel>
+                                <TextBlock Text="{Binding SelectedProfileName}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                            <StackPanel Grid.Row="1" Spacing="3">
+                                <TextBlock Text="{Binding ProcessStateText}" TextWrapping="Wrap" Opacity=".85"/>
+                                <WrapPanel>
+                                    <TextBlock Text="{Binding SelectedProfileItem.TrafficRate}" FontSize="17" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                                    <TextBlock Text="{Binding SelectedProfileItem.TrafficTotal}" VerticalAlignment="Center" Opacity=".8"/>
+                                </WrapPanel>
+                            </StackPanel>
+                            <DockPanel Grid.Row="2">
+                                <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode, Mode=TwoWay}" MinWidth="100" ToolTip.Tip="{Binding [Hint_Main_ConnectionMode], Source={x:Static l:Loc.Current}}"/>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding [Main_ConnectionMode], Source={x:Static l:Loc.Current}}" Margin="10,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding [Topology_Title], Source={x:Static l:Loc.Current}}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <Border Grid.Row="3" BorderBrush="#708090" BorderThickness="1" CornerRadius="8" Padding="4">
+                                <ui:TopologyView x:Name="ProfileTopology" Root="{Binding SelectedProfileItem}" SelectedItem="{Binding SelectedTreeItem, Mode=TwoWay}"/>
+                            </Border>
+                            <StackPanel Grid.Row="4" Spacing="2">
+                                <TextBlock Text="{Binding SelectedTopologyPath}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SelectedTopologyPath}"/>
+                                <TextBlock Text="{Binding [Topology_TrafficLegend], Source={x:Static l:Loc.Current}}" FontSize="11" Opacity=".8" TextWrapping="Wrap"/>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="{Binding [Topology_TogglePanel], Source={x:Static l:Loc.Current}}" Click="OnTogglePanel" ToolTip.Tip="{Binding [Topology_TogglePanelHint], Source={x:Static l:Loc.Current}}"/>
+                                    <TextBlock Text="{Binding ProxyAddress}" Opacity=".75" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                    <GridSplitter Grid.Row="1" x:Name="PanelSplitter" Height="5" ResizeDirection="Rows" Background="#708090"/>
+                    <TabControl Grid.Row="2" x:Name="BottomTabs" Margin="0,4,0,0" SelectedIndex="0">
+            <TabItem Header="{Binding [Main_Connections], Source={x:Static l:Loc.Current}}" x:Name="ConnectionsTab">
+                <Grid RowDefinitions="Auto,Auto,*,88" Margin="8" RowSpacing="6">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="{Binding [Common_Copy], Source={x:Static l:Loc.Current}}" Click="OnCopyConnection" ToolTip.Tip="{Binding [Hint_Main_CopyConnection], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                        <CheckBox DockPanel.Dock="Right" Content="{Binding [Main_Live], Source={x:Static l:Loc.Current}}" IsChecked="{Binding ConnectionsMonitor.Live, Mode=TwoWay}" Margin="8,0" ToolTip.Tip="{Binding [Hint_Main_LiveConnections], Source={x:Static l:Loc.Current}}"/>
+                        <ComboBox DockPanel.Dock="Right" MinWidth="130" ItemsSource="{Binding ConnectionsMonitor.ProfileFilters}" SelectedItem="{Binding ConnectionsMonitor.SelectedProfileFilter, Mode=TwoWay}" ToolTip.Tip="{Binding [Hint_Main_ProfileFilter], Source={x:Static l:Loc.Current}}"/>
+                        <TextBox Text="{Binding ConnectionsMonitor.Search, Mode=TwoWay}" PlaceholderText="{Binding [Placeholder_SearchConnections], Source={x:Static l:Loc.Current}}" ToolTip.Tip="{Binding [Hint_Main_SearchConnections], Source={x:Static l:Loc.Current}}"/>
+                    </DockPanel>
+                    <TextBlock Grid.Row="1" Text="{Binding ConnectionsMonitor.CountText}" FontWeight="SemiBold"/>
+                    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                        <Grid RowDefinitions="Auto,*" MinWidth="955">
+                        <Grid ColumnDefinitions="100,100,130,105,46,54,104,126,126,64" Margin="4,0,4,4">
+                            <Button Content="{Binding [Connections_Profile], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Profile" Padding="4,2"/>
+                            <Button Grid.Column="1" Content="{Binding [Connections_Process], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Process" Padding="4,2"/>
+                            <Button Grid.Column="2" Content="{Binding [Connections_Domain], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Domain" Padding="4,2"/>
+                            <Button Grid.Column="3" Content="{Binding [Connections_Ip], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="DestinationIp" Padding="4,2"/>
+                            <Button Grid.Column="4" Content="{Binding [Connections_Port], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Port" Padding="4,2"/>
+                            <Button Grid.Column="5" Content="{Binding [Connections_Proto], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Protocol" Padding="4,2"/>
+                            <Button Grid.Column="6" Content="{Binding [Connections_Exit], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="ExitNode" Padding="4,2"/>
+                            <Button Grid.Column="7" Content="{Binding [Connections_Traffic], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Traffic" Padding="4,2"/>
+                            <Button Grid.Column="8" Content="{Binding [Connections_Speed], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Speed" Padding="4,2"/>
+                            <Button Grid.Column="9" Content="{Binding [Connections_Time], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Duration" Padding="4,2"/>
+                        </Grid>
+                        <ListBox Grid.Row="1" x:Name="ConnectionsList" ItemsSource="{Binding ConnectionsMonitor.Rows}" SelectedItem="{Binding ConnectionsMonitor.SelectedConnection, Mode=TwoWay}">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel/>
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ActiveConnectionItem">
+                                    <Grid ColumnDefinitions="100,100,130,105,46,54,104,126,126,64">
+                                        <TextBlock Text="{Binding ProfileName}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding ProcessName}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Domain}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding DestinationIp}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="4" Text="{Binding DestinationPort}"/>
+                                        <TextBlock Grid.Column="5" Text="{Binding Protocol}"/>
+                                        <TextBlock Grid.Column="6" Text="{Binding ExitNode}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="7" Text="{Binding TrafficText}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="8" Text="{Binding SpeedText}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="9" Text="{Binding DurationText}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        </Grid>
+                    </ScrollViewer>
+                    <DockPanel Grid.Row="3">
+                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding ConnectionsMonitor.StatusText}" TextWrapping="Wrap" Opacity=".75" Margin="0,4,0,0"/>
+                        <TextBox Text="{Binding ConnectionsMonitor.DetailsText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="Wrap" ToolTip.Tip="{Binding [Hint_Main_ConnectionDetails], Source={x:Static l:Loc.Current}}"/>
+                    </DockPanel>
+                </Grid>
+            </TabItem>
                 <TabItem Header="{Binding [Main_SingBoxLog], Source={x:Static l:Loc.Current}}" x:Name="LogTab">
                     <Grid RowDefinitions="Auto,*">
                         <DockPanel Margin="0,4,0,4">
@@ -137,59 +174,38 @@
                 <TabItem Header="{Binding [Main_CheckResult], Source={x:Static l:Loc.Current}}">
                     <TextBox Text="{Binding CheckConfigResult, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="Wrap" ToolTip.Tip="{Binding [Hint_Main_CheckResult], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
                 </TabItem>
-            </TabControl>
-        </Grid>
+                    </TabControl>
+                </Grid>
             </TabItem>
-            <TabItem Header="{Binding [Main_Connections], Source={x:Static l:Loc.Current}}" x:Name="ConnectionsTab">
-                <Grid RowDefinitions="Auto,Auto,*,160" Margin="8" RowSpacing="6">
+            <TabItem Header="{Binding [Main_ConnectionCatalog], Source={x:Static l:Loc.Current}}" x:Name="CatalogTab">
+                <Grid RowDefinitions="Auto,*" Margin="12" RowSpacing="8">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="{Binding [Common_Copy], Source={x:Static l:Loc.Current}}" Click="OnCopyConnection" ToolTip.Tip="{Binding [Hint_Main_CopyConnection], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
-                        <CheckBox DockPanel.Dock="Right" Content="{Binding [Main_Live], Source={x:Static l:Loc.Current}}" IsChecked="{Binding ConnectionsMonitor.Live, Mode=TwoWay}" Margin="8,0" ToolTip.Tip="{Binding [Hint_Main_LiveConnections], Source={x:Static l:Loc.Current}}"/>
-                        <ComboBox DockPanel.Dock="Right" MinWidth="200" ItemsSource="{Binding ConnectionsMonitor.ProfileFilters}" SelectedItem="{Binding ConnectionsMonitor.SelectedProfileFilter, Mode=TwoWay}" ToolTip.Tip="{Binding [Hint_Main_ProfileFilter], Source={x:Static l:Loc.Current}}"/>
-                        <TextBox Text="{Binding ConnectionsMonitor.Search, Mode=TwoWay}" PlaceholderText="{Binding [Placeholder_SearchConnections], Source={x:Static l:Loc.Current}}" ToolTip.Tip="{Binding [Hint_Main_SearchConnections], Source={x:Static l:Loc.Current}}"/>
+                        <WrapPanel DockPanel.Dock="Right">
+                            <Button Content="{Binding [Common_Add], Source={x:Static l:Loc.Current}}" Command="{Binding AddConnectionCommand}" Margin="4,0" ToolTip.Tip="{Binding Actions.AddConnection.Hint}" ToolTip.ShowOnDisabled="True"/>
+                            <Button Content="{Binding [Common_Edit], Source={x:Static l:Loc.Current}}" Command="{Binding EditConnectionCommand}" Margin="4,0" ToolTip.Tip="{Binding Actions.EditConnection.Hint}" ToolTip.ShowOnDisabled="True"/>
+                            <Button Content="{Binding [Common_Delete], Source={x:Static l:Loc.Current}}" Command="{Binding DeleteConnectionCommand}" Margin="4,0" ToolTip.Tip="{Binding Actions.DeleteConnection.Hint}" ToolTip.ShowOnDisabled="True"/>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding [Main_ConnectionCatalog], Source={x:Static l:Loc.Current}}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </DockPanel>
-                    <TextBlock Grid.Row="1" Text="{Binding ConnectionsMonitor.CountText}" FontWeight="SemiBold"/>
-                    <Grid Grid.Row="2" RowDefinitions="Auto,*">
-                        <Grid ColumnDefinitions="110,110,140,120,50,64,110,130,140,70" Margin="4,0,4,4">
-                            <Button Content="{Binding [Connections_Profile], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Profile" Padding="4,2"/>
-                            <Button Grid.Column="1" Content="{Binding [Connections_Process], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Process" Padding="4,2"/>
-                            <Button Grid.Column="2" Content="{Binding [Connections_Domain], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Domain" Padding="4,2"/>
-                            <Button Grid.Column="3" Content="{Binding [Connections_Ip], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="DestinationIp" Padding="4,2"/>
-                            <Button Grid.Column="4" Content="{Binding [Connections_Port], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Port" Padding="4,2"/>
-                            <Button Grid.Column="5" Content="{Binding [Connections_Proto], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Protocol" Padding="4,2"/>
-                            <Button Grid.Column="6" Content="{Binding [Connections_Exit], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="ExitNode" Padding="4,2"/>
-                            <Button Grid.Column="7" Content="{Binding [Connections_Traffic], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Traffic" Padding="4,2"/>
-                            <Button Grid.Column="8" Content="{Binding [Connections_Speed], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Speed" Padding="4,2"/>
-                            <Button Grid.Column="9" Content="{Binding [Connections_Time], Source={x:Static l:Loc.Current}}" Command="{Binding ConnectionsMonitor.SortByCommand}" CommandParameter="Duration" Padding="4,2"/>
-                        </Grid>
-                        <ListBox Grid.Row="1" x:Name="ConnectionsList" ItemsSource="{Binding ConnectionsMonitor.Rows}" SelectedItem="{Binding ConnectionsMonitor.SelectedConnection, Mode=TwoWay}">
-                            <ListBox.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <VirtualizingStackPanel/>
-                                </ItemsPanelTemplate>
-                            </ListBox.ItemsPanel>
+                    <Grid Grid.Row="1" ColumnDefinitions="*,5,*" ColumnSpacing="8">
+                        <ListBox x:Name="CatalogList" ItemsSource="{Binding Connections}" SelectedItem="{Binding SelectedConnection, Mode=TwoWay}">
                             <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="vm:ActiveConnectionItem">
-                                    <Grid ColumnDefinitions="110,110,140,120,50,64,110,130,140,70">
-                                        <TextBlock Text="{Binding ProfileName}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding ProcessName}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding Domain}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="3" Text="{Binding DestinationIp}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="4" Text="{Binding DestinationPort}"/>
-                                        <TextBlock Grid.Column="5" Text="{Binding Protocol}"/>
-                                        <TextBlock Grid.Column="6" Text="{Binding ExitNode}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="7" Text="{Binding TrafficText}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="8" Text="{Binding SpeedText}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="9" Text="{Binding DurationText}"/>
+                                <DataTemplate x:DataType="core:VpnConnection">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="5,8" ColumnSpacing="12">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Protocol}" Opacity=".75"/>
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
+                        <GridSplitter Grid.Column="1" Width="4" ResizeDirection="Columns" Background="#708090"/>
+                        <Grid Grid.Column="2" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
+                            <TextBlock Text="{Binding NodeSettingsTitle}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Grid.Row="1" Text="{Binding CatalogUsageText}" TextWrapping="Wrap"/>
+                            <CheckBox Grid.Row="2" Content="{Binding [Main_ShowSecrets], Source={x:Static l:Loc.Current}}" IsChecked="{Binding ShowNodeSecrets, Mode=TwoWay}" ToolTip.Tip="{Binding [Hint_Main_ShowSecrets], Source={x:Static l:Loc.Current}}"/>
+                            <TextBox Grid.Row="3" x:Name="CatalogJson" Text="{Binding NodeSettingsJson, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap" ToolTip.Tip="{Binding [Hint_Main_NodeJson], Source={x:Static l:Loc.Current}}"/>
+                        </Grid>
                     </Grid>
-                    <DockPanel Grid.Row="3">
-                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding ConnectionsMonitor.StatusText}" TextWrapping="Wrap" Opacity=".75" Margin="0,4,0,0"/>
-                        <TextBox Text="{Binding ConnectionsMonitor.DetailsText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="Wrap" ToolTip.Tip="{Binding [Hint_Main_ConnectionDetails], Source={x:Static l:Loc.Current}}"/>
-                    </DockPanel>
                 </Grid>
             </TabItem>
         </TabControl>
