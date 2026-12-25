@@ -623,8 +623,24 @@ public sealed partial class MainViewModel : ViewModelBase
     private async Task DeleteNodeAsync()
     {
         if (SelectedProfile is not { } p || SelectedTreeItem?.Node is not { } node || Owner is not { } owner) return;
-        if (await new ConfirmWindow(LocalizationService.Get("Dialog_DeleteBranch"), LocalizationService.Format("Dialog_DeleteBranchMessage", SelectedTreeItem.Name)).ShowDialogAndGetResult(owner) != true) return;
-        ReplaceProfile(p.WithRootNodes(Rewrite(p.RootNodes, node.Id, _ => null)));
+        if (!CanMutateProfileNow(p.Id)) return;
+        var plan = new BranchDeletion(p, node.Id);
+        VpnProfile? result;
+        if (plan.RequiresRoutingDecision)
+            result = await new DeleteBranchWindow(plan, SelectedTreeItem.FullPath, _index.Connections).ShowDialog<VpnProfile?>(owner);
+        else
+        {
+            if (await new ConfirmWindow(LocalizationService.Get("Dialog_DeleteBranch"), LocalizationService.Format("Dialog_DeleteBranchMessage", SelectedTreeItem.Name)).ShowDialogAndGetResult(owner) != true) return;
+            result = plan.Apply(false, null);
+        }
+        if (result is null) return;
+        // A modal normally prevents edits; do not overwrite a newer profile if one appeared.
+        if (!ReferenceEquals(_configuration.Profiles.FirstOrDefault(x => x.Id == p.Id), p))
+        {
+            Status = LocalizationService.Get("DeleteBranch_ProfileChanged");
+            return;
+        }
+        ReplaceProfile(result, plan.ParentId);
     }
 
     [RelayCommand(CanExecute = nameof(CanEditProfile))]

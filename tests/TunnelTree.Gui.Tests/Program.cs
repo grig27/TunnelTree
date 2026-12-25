@@ -35,7 +35,19 @@ internal static class Program
             var connection=new VpnConnection("conn","Synthetic","outbounds",new JsonObject{["type"]="direct"});
             var p=new VpnProfile("test","Test",[new VpnNode("node","conn",[new VpnNode("nested","conn")])]);
             var q=new VpnProfile("other","Other",[new VpnNode("node2","conn")]);
-            TunnelTreeConfigurationStorage.Save(new TunnelTreeConfiguration(1,[connection],[p,q]),Path.Combine(folder,"configuration.json"));
+            var deleteProfile = new VpnProfile("delete-test", "Delete test",
+                [new VpnNode("a", "conn", [new VpnNode("b", "conn")]), new VpnNode("c", "conn", [new VpnNode("d", "conn")]), new VpnNode("e", "conn")],
+                new VpnRoutingPlan(VpnRoutingPlan.NodeTarget("b"),
+                [
+                    new VpnRouteGroup("Routes", 15, true,
+                    [
+                        new VpnRouteRule("domain", "a.example", VpnRoutingPlan.NodeTarget("a"), 10),
+                        new VpnRouteRule("domain", "b.example", VpnRoutingPlan.NodeTarget("b"), 20, false),
+                        new VpnRouteRule("domain", "c.example", VpnRoutingPlan.NodeTarget("c"), 30),
+                        new VpnRouteRule("domain", "e.example", VpnRoutingPlan.NodeTarget("e"), 40)
+                    ])
+                ]), DnsQueryStrategy.Ipv4Only);
+            TunnelTreeConfigurationStorage.Save(new TunnelTreeConfiguration(1,[connection],[p,q,deleteProfile]),Path.Combine(folder,"configuration.json"));
             AppBuilder.Configure<TTApp>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
             var window=new MainWindow();var vm=(MainViewModel)window.DataContext!;
             var append=typeof(MainViewModel).GetMethod("AppendLog", BindingFlags.NonPublic|BindingFlags.Instance)!;
@@ -102,6 +114,92 @@ internal static class Program
             Check(vm.SelectedTreeItem?.Profile.DnsStrategy is null, "Default DNS strategy clears the stored profile value");
             editor.Close();
             Pump(80);
+
+            // Exercise the new topology's selection, the real command and its owned dialogs.
+            vm.SelectedTreeItem = vm.Profiles.Single(item => item.Profile.Id == deleteProfile.Id);
+            Pump(30);
+            editProfile.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(80);
+            var deletionEditor = (ProfileEditorWindow)typeof(MainWindow).GetField("_profileEditor", BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(window)!;
+            var deletionTopology = deletionEditor.FindControl<TunnelTree.App.Controls.TopologyView>("EditorTopology")!;
+            Button SelectBranch(string id)
+            {
+                var card = deletionTopology.GetVisualDescendants().OfType<Button>().Single(b => b.Tag is ProfileTreeItem i && i.Node?.Id == id);
+                card.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Pump(50);
+                Check(vm.SelectedTreeItem?.Node?.Id == id, "Clicking topology card selects node " + id);
+                var button = deletionEditor.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Delete branch"));
+                Check(button.IsEnabled && button.Command?.CanExecute(null) == true, "Delete command enabled for selected node " + id);
+                button.Command!.Execute(null);
+                Pump(80);
+                return button;
+            }
+            void DialogButton(Window dialog, string label)
+            {
+                var button = dialog.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, label));
+                Check(button.IsEnabled, "Dialog button enabled: " + label);
+                if (button.Command is { } command) command.Execute(button.CommandParameter);
+                else button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Pump(100);
+            }
+            VpnProfile SavedDeletionProfile()
+            {
+                var stored = TunnelTreeConfigurationStorage.Load(Path.Combine(folder, "configuration.json"));
+                Check(stored.Succeeded && stored.Errors.Count == 0 && stored.Configuration!.Connections.Count == 1,
+                    "Saved topology is valid and leaves the shared catalog intact");
+                return stored.Configuration!.Profiles.Single(x => x.Id == deleteProfile.Id);
+            }
+
+            SelectBranch("d");
+            var confirm = deletionEditor.OwnedWindows.OfType<ConfirmWindow>().Single();
+            Check(!confirm.ShowInTaskbar && ReferenceEquals(confirm.Owner, deletionEditor), "Unreferenced branch confirmation belongs to profile editor");
+            DialogButton(confirm, "No");
+            Check(SavedDeletionProfile().RootNodes.Single(n => n.Id == "c").Children.Count == 1, "Cancel leaves an unreferenced branch intact");
+            SelectBranch("d");
+            DialogButton(deletionEditor.OwnedWindows.OfType<ConfirmWindow>().Single(), "Yes");
+            Check(SavedDeletionProfile().RootNodes.Single(n => n.Id == "c").Children.Count == 0 &&
+                  vm.SelectedTreeItem?.Node?.Id == "c", "Unreferenced child is deleted and parent is selected");
+
+            SelectBranch("a");
+            var resolve = deletionEditor.OwnedWindows.Single();
+            var replacement = resolve.GetVisualDescendants().OfType<ComboBox>().Single();
+            var deleteButton = resolve.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Delete"));
+            Check(!resolve.ShowInTaskbar && !deleteButton.IsEnabled && replacement.SelectedItem is null,
+                "Referenced branch cannot delete until replacement is explicitly selected");
+            Check(replacement.ItemsSource!.Cast<object>().Count() == 3 &&
+                  replacement.ItemsSource!.Cast<object>().All(x => !x.ToString()!.Contains("[a]") && !x.ToString()!.Contains("[b]")),
+                "Replacement options exclude the entire removed subtree");
+            DialogButton(resolve, "Cancel");
+            Check(SavedDeletionProfile().RootNodes.Count == 3, "Cancel leaves the referenced subtree and routing intact");
+
+            SelectBranch("a");
+            resolve = deletionEditor.OwnedWindows.Single();
+            replacement = resolve.GetVisualDescendants().OfType<ComboBox>().Single();
+            replacement.SelectedItem = replacement.ItemsSource!.Cast<object>().Single(x => x.ToString()!.EndsWith("[c]"));
+            Pump(30);
+            DialogButton(resolve, "Delete");
+            var deleted = SavedDeletionProfile();
+            Check(deleted.RootNodes.Select(n => n.Id).SequenceEqual(new[] { "c", "e" }) &&
+                  deleted.Routing!.FinalTarget == VpnRoutingPlan.NodeTarget("c") &&
+                  deleted.Routing.Groups[0].Rules.Take(3).All(r => r.Target == VpnRoutingPlan.NodeTarget("c")) &&
+                  !deleted.Routing.Groups[0].Rules[1].Enabled && deleted.DnsStrategy == DnsQueryStrategy.Ipv4Only,
+                "Parent deletion removes descendants and retargets enabled, disabled and default routes without changing DNS");
+
+            SelectBranch("e");
+            resolve = deletionEditor.OwnedWindows.Single();
+            resolve.GetVisualDescendants().OfType<CheckBox>().Single().IsChecked = true;
+            Pump(30);
+            DialogButton(resolve, "Delete");
+            deleted = SavedDeletionProfile();
+            Check(deleted.RootNodes.Single().Id == "c" &&
+                  deleted.Routing!.FinalTarget == VpnRoutingPlan.NodeTarget("c") &&
+                  deleted.Routing.Groups.Single().Priority == 15 &&
+                  deleted.Routing.Groups.Single().Rules.Select(r => r.Priority).SequenceEqual(new[] { 10, 20, 30 }),
+                "Explicit removal deletes only affected rules and preserves group, rule priorities and other routes");
+            deletionEditor.Close();
+            Pump(80);
+            vm.SelectedTreeItem = vm.Profiles.Single(item => item.Profile.Id == p.Id);
+            Pump(30);
             tabs.SelectedItem = window.FindControl<TabItem>("LogTab");
             Pump(80);
             Check(!new SettingsWindow(vm).ShowInTaskbar && !new ConnectionEditorWindow().ShowInTaskbar &&

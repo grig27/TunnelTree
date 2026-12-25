@@ -730,6 +730,27 @@
   <data name="Dialog_DeleteBranchMessage" xml:space="preserve">
     <value>Удалить «{0}» и дочерние узлы?</value>
   </data>
+  <data name="DeleteBranch_Rules" xml:space="preserve">
+    <value>Правил, ссылающихся на ветвь (включая отключённые): {0}. По умолчанию они будут переназначены на выбранный выход.</value>
+  </data>
+  <data name="DeleteBranch_Final" xml:space="preserve">
+    <value>Выход по умолчанию также находится в этой ветви. Выберите новый выход.</value>
+  </data>
+  <data name="DeleteBranch_RemoveRules" xml:space="preserve">
+    <value>Удалить затронутые правила</value>
+  </data>
+  <data name="DeleteBranch_RemoveWarning" xml:space="preserve">
+    <value>Трафик удалённых правил может пойти через другие правила или выход по умолчанию, в том числе без VPN.</value>
+  </data>
+  <data name="DeleteBranch_Replacement" xml:space="preserve">
+    <value>Новый выход (выберите явно):</value>
+  </data>
+  <data name="DeleteBranch_CatalogUnchanged" xml:space="preserve">
+    <value>Подключения в каталоге и другие экземпляры узлов не удаляются.</value>
+  </data>
+  <data name="DeleteBranch_ProfileChanged" xml:space="preserve">
+    <value>Профиль изменился, пока был открыт диалог. Повторите удаление.</value>
+  </data>
   <data name="Dialog_TunTitle" xml:space="preserve">
     <value>TUN</value>
   </data>
