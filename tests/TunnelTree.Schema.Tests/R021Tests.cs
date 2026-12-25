@@ -26,16 +26,15 @@ internal static class R021Tests
             "Proxy mode remains isolated from TUN options");
         var config = SingBoxRuntimePolicy.BuildRuntime(profile, catalog, settings, 2080, SingBoxRuntimeMode.Tun);
         var inbound = config["inbounds"]!.AsArray()[1]!.AsObject();
-        var final = config["route"]!["final"]!.ToString();
         check(inbound["type"]!.ToString() == "tun" && inbound["interface_name"]!.ToString() == "TT-Test" &&
             inbound["address"]!.AsArray().Count == 2 && inbound["mtu"]!.GetValue<int>() == 1400 &&
             inbound["auto_route"]!.GetValue<bool>() && inbound["strict_route"]!.GetValue<bool>(), "TUN uses configured dual-stack interface and automatic/strict routes");
         check(config["route"]!["auto_detect_interface"]!.GetValue<bool>() && config["route"]!["rules"]![0]!["action"]!.ToString() == "hijack-dns",
             "TUN prevents routing loops and generates DNS interception");
-        check(config["dns"]!["servers"]![1]!["detour"]!.ToString() == final &&
+        check(config["dns"]!["servers"]![1]!["detour"] is null &&
               config["dns"]!["servers"]![0]!["detour"] is null &&
               config["dns"]!["final"]!.ToString() == "tt-dns-tunnel",
-            "TUN DNS routes through final node; bootstrap uses explicit direct resolver");
+            "TUN DNS is direct without detour when final node is direct; bootstrap stays independent");
         check(Rejected(() => SingBoxRuntimePolicy.ValidateRuntimeConfig(config)), "TUN configuration rejected by default proxy policy");
         var tampered = (JsonObject)config.DeepClone();
         tampered["route"]!["auto_detect_interface"] = false;
@@ -106,6 +105,8 @@ internal static class R021Tests
         var wgProfile = new VpnProfile("tun-wg-test", "WG TUN test", new[] { new VpnNode("wg-node", wg.Id) });
         var wgConfig = SingBoxRuntimePolicy.BuildRuntime(wgProfile, new Dictionary<string, VpnConnection> { [wg.Id] = wg },
             settings, 2080, SingBoxRuntimeMode.Tun);
+        check(wgConfig["dns"]!["servers"]![1]!["detour"]!.ToString() == wgConfig["route"]!["final"]!.ToString(),
+            "WireGuard TUN keeps DNS detour to its final endpoint");
         string directory = Path.Combine(Path.GetTempPath(), "TunnelTree-tests", Guid.NewGuid().ToString("N"));
         try
         {
