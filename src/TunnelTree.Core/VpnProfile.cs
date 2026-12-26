@@ -16,8 +16,11 @@ public sealed class VpnProfile
     public VpnRoutingPlan? Routing { get; }
     /// <summary>Null is Default: do not emit <c>dns.strategy</c>. Otherwise a sing-box DomainStrategy value.</summary>
     public string? DnsStrategy { get; }
+    public const string SplitDns = "split";
+    /// <summary>Null uses application DNS; split follows domain routing rules; node:ID uses that WireGuard node's DNS.</summary>
+    public string? DnsSource { get; }
 
-    public VpnProfile(string id, string name, IReadOnlyList<VpnNode>? rootNodes = null, VpnRoutingPlan? routing = null, string? dnsStrategy = null)
+    public VpnProfile(string id, string name, IReadOnlyList<VpnNode>? rootNodes = null, VpnRoutingPlan? routing = null, string? dnsStrategy = null, string? dnsSource = null)
     {
         Id = string.IsNullOrWhiteSpace(id)
             ? throw new ArgumentException("Profile id must not be empty.", nameof(id))
@@ -26,12 +29,31 @@ public sealed class VpnProfile
         RootNodes = CopyNodes(rootNodes);
         Routing = routing;
         DnsStrategy = DnsQueryStrategy.Normalize(dnsStrategy);
+        if (dnsSource is not null && dnsSource != SplitDns &&
+            (!dnsSource.StartsWith(VpnRoutingPlan.NodePrefix, StringComparison.Ordinal) || dnsSource.Length <= VpnRoutingPlan.NodePrefix.Length))
+            throw new ArgumentException("Invalid DNS source.", nameof(dnsSource));
+        DnsSource = dnsSource;
     }
 
-    public VpnProfile WithName(string name) => new(Id, name, RootNodes, Routing, DnsStrategy);
-    public VpnProfile WithRootNodes(IReadOnlyList<VpnNode> rootNodes) => new(Id, Name, rootNodes, Routing, DnsStrategy);
-    public VpnProfile WithRouting(VpnRoutingPlan? routing) => new(Id, Name, RootNodes, routing, DnsStrategy);
-    public VpnProfile WithDnsStrategy(string? dnsStrategy) => new(Id, Name, RootNodes, Routing, dnsStrategy);
+    public VpnProfile WithName(string name) => new(Id, name, RootNodes, Routing, DnsStrategy, DnsSource);
+    public VpnProfile WithRootNodes(IReadOnlyList<VpnNode> rootNodes) => new(Id, Name, rootNodes, Routing, DnsStrategy, DnsSource is { } source && source.StartsWith(VpnRoutingPlan.NodePrefix, StringComparison.Ordinal) &&
+        !ContainsNode(rootNodes, source[VpnRoutingPlan.NodePrefix.Length..]) ? null : DnsSource);
+    public VpnProfile WithRouting(VpnRoutingPlan? routing) => new(Id, Name, RootNodes, routing, DnsStrategy, DnsSource);
+    public VpnProfile WithDnsStrategy(string? dnsStrategy) => new(Id, Name, RootNodes, Routing, dnsStrategy, DnsSource);
+    public VpnProfile WithDnsSource(string? source) => new(Id, Name, RootNodes, Routing, DnsStrategy, source);
+
+    private static bool ContainsNode(IEnumerable<VpnNode> nodes, string id)
+    {
+        var stack = new Stack<VpnNode>(nodes);
+        var visited = new HashSet<VpnNode>(ReferenceEqualityComparer.Instance);
+        while (stack.TryPop(out var node))
+        {
+            if (!visited.Add(node)) continue;
+            if (node.Id == id) return true;
+            foreach (var child in node.Children) stack.Push(child);
+        }
+        return false;
+    }
 
     private static IReadOnlyList<VpnNode> CopyNodes(IReadOnlyList<VpnNode>? source)
     {
@@ -65,6 +87,9 @@ public sealed class VpnProfile
             foreach (var child in node.Children) stack.Push(child);
         }
 
+        if (DnsSource is { } source && source.StartsWith(VpnRoutingPlan.NodePrefix, StringComparison.Ordinal) &&
+            !nodeIds.Contains(source[VpnRoutingPlan.NodePrefix.Length..]))
+            errors.Add(new("InvalidDnsSource", "DNS source refers to a missing profile node.", "dnsSource"));
         errors.AddRange(FindCycles());
         if (Routing is not null) errors.AddRange(Routing.Validate(nodeIds));
         return errors.ToImmutableArray();

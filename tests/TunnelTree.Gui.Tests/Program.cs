@@ -125,6 +125,15 @@ internal static class Program
             Check(editor.IsVisible && !editor.ShowInTaskbar, "Profile editing opens separately as an owned modal");
             editor.GetVisualDescendants().OfType<TabControl>().Single().SelectedIndex = 1;
             Pump(30);
+            var dnsSource = editor.FindControl<ComboBox>("DnsSource")!;
+            Check(dnsSource.IsEnabled && vm.SelectedDnsSource?.Value is null, "Profile DNS source defaults to application DNS");
+            dnsSource.SelectedItem = vm.DnsSourceOptions.Single(o => o.Value == VpnProfile.SplitDns);
+            Pump(100);
+            Check(vm.SelectedTreeItem?.Profile.DnsSource == VpnProfile.SplitDns && vm.SelectedDnsSource?.Value == VpnProfile.SplitDns,
+                "Profile editor stores split DNS source");
+            dnsSource.SelectedItem = vm.DnsSourceOptions.Single(o => o.Value is null);
+            Pump(100);
+            Check(vm.SelectedTreeItem?.Profile.DnsSource is null, "Application DNS restores the legacy policy");
             var dnsStrategy = editor.FindControl<ComboBox>("DnsStrategy")!;
             Check(Equals(dnsStrategy.SelectedItem, "Default") && dnsStrategy.IsEnabled,
                 "Profile editor shows Default DNS strategy");

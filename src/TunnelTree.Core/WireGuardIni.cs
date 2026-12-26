@@ -59,7 +59,9 @@ public static class WireGuardIni
     public static IReadOnlyList<string> PeerFields { get; } =
         Array.AsReadOnly(new[] { "PublicKey", "PresharedKey", "AllowedIPs", "Endpoint", "PersistentKeepalive" });
 
-    private static readonly string[] Managed = { "type", "private_key", "address", "mtu", "listen_port", "peers" };
+    // Catalog-only metadata: wg-quick client DNS is not a sing-box endpoint option.
+    public const string DnsMetadataField = "_tt_wireguard_dns";
+    private static readonly string[] Managed = { "type", "private_key", "address", "mtu", "listen_port", "peers", DnsMetadataField };
     private static readonly string[] ManagedPeer = { "public_key", "pre_shared_key", "allowed_ips", "address", "port", "persistent_keepalive_interval" };
 
     public static bool IsManagedField(string name) => Managed.Contains(name, StringComparer.Ordinal);
@@ -136,6 +138,7 @@ public static class WireGuardIni
 
         Copy("PrivateKey", settings["private_key"], document.Interface);
         Copy("Address", settings["address"], document.Interface);
+        Copy("DNS", settings[DnsMetadataField], document.Interface);
         Copy("MTU", settings["mtu"], document.Interface);
         Copy("ListenPort", settings["listen_port"], document.Interface);
         if (settings["peers"] is JsonArray peers)
@@ -173,7 +176,22 @@ public static class WireGuardIni
         var iface = document.Interface;
         WarnUnsupported(iface, InterfaceFields, "[Interface]");
         if (Get(iface, "DNS").Length != 0)
-            warnings.Add("[Interface] DNS is not a WireGuard endpoint property in sing-box; configure DNS separately. It will not be imported.");
+        {
+            var dns = new List<string>();
+            foreach (string entry in Get(iface, "DNS").Split(',', StringSplitOptions.TrimEntries))
+            {
+                if (SingBoxRuntimePolicy.IsDnsAddress(entry))
+                {
+                    string address = IPAddress.Parse(entry).ToString();
+                    if (!dns.Contains(address, StringComparer.Ordinal)) dns.Add(address);
+                }
+                else if (Uri.CheckHostName(entry) == UriHostNameType.Dns && entry.Any(char.IsAsciiLetter))
+                    warnings.Add("[Interface] DNS search suffix is not supported; only DNS server IP addresses are imported.");
+                else errors.Add("[Interface] DNS must contain valid unicast IPv4/IPv6 addresses (not loopback).");
+            }
+            if (dns.Count > 0) values[DnsMetadataField] = new JsonArray(dns.Select(ip => (JsonNode?)JsonValue.Create(ip)).ToArray());
+            if (dns.Count > 1) warnings.Add("[Interface] Multiple DNS server addresses are saved; the first is used as the primary DNS. Automatic fallback is not configured.");
+        }
 
         PutKey(values, "private_key", Get(iface, "PrivateKey"), "[Interface] PrivateKey", required: true);
         if (requireComplete || Get(iface, "Address").Length > 0) values["address"] = Prefixes(Get(iface, "Address"), "[Interface] Address");
@@ -264,6 +282,15 @@ public static class WireGuardIni
             }
             return result;
         }
+    }
+
+    public static IReadOnlyList<string> ReadDnsServers(JsonObject settings)
+    {
+        if (!settings.TryGetPropertyValue(DnsMetadataField, out var metadata)) return Array.Empty<string>();
+        if (settings["type"]?.ToString() != "wireguard" || metadata is not JsonArray array ||
+            array.Any(item => item is not JsonValue scalar || !scalar.TryGetValue<string>(out string? ip) || !SingBoxRuntimePolicy.IsDnsAddress(ip)))
+            throw new InvalidOperationException("Invalid WireGuard DNS metadata: expected an array of unicast DNS IP addresses.");
+        return array.Select(item => IPAddress.Parse(item!.GetValue<string>()).ToString()).Distinct(StringComparer.Ordinal).ToArray();
     }
 
     private static string Get(Dictionary<string, string> fields, string name) =>

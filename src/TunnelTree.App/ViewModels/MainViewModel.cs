@@ -59,6 +59,11 @@ public sealed class ProfileTreeItem : ObservableObject
     }
 }
 
+public sealed record DnsSourceChoice(string? Value, string Label)
+{
+    public override string ToString() => Label;
+}
+
 public sealed partial class MainViewModel : ViewModelBase
 {
     private readonly string _settingsPath = SettingsIntegration.GetDefaultSettingsPath();
@@ -112,6 +117,53 @@ public sealed partial class MainViewModel : ViewModelBase
             ReplaceProfile(profile.WithDnsStrategy(strategy));
         }
     }
+    private IReadOnlyList<DnsSourceChoice> _dnsSourceOptions = Array.Empty<DnsSourceChoice>();
+    public IReadOnlyList<DnsSourceChoice> DnsSourceOptions => _dnsSourceOptions;
+    public DnsSourceChoice? SelectedDnsSource
+    {
+        get => _dnsSourceOptions.FirstOrDefault(x => x.Value == SelectedProfile?.DnsSource);
+        set
+        {
+            if (_syncingDnsStrategy || value is null || SelectedProfile is not { } profile || value.Value == profile.DnsSource) return;
+            ReplaceProfile(profile.WithDnsSource(value.Value));
+        }
+    }
+
+    private void RefreshDnsSources()
+    {
+        var options = new List<DnsSourceChoice>
+        {
+            new(null, LocalizationService.Get("DnsSource_Application")),
+            new(VpnProfile.SplitDns, LocalizationService.Get("DnsSource_Split"))
+        };
+        if (SelectedProfileItem is { } root)
+        {
+            var stack = new Stack<ProfileTreeItem>(root.Children.Reverse());
+            while (stack.TryPop(out var item))
+            {
+                foreach (var child in item.Children.Reverse()) stack.Push(child);
+                if (item.Node is not { ConnectionId: string id } node ||
+                    !_index.Connections.TryGetValue(id, out var connection) || connection.Protocol != "wireguard" ||
+                    connection.Settings is not { } settings) continue;
+                IReadOnlyList<string> addresses;
+                try { addresses = WireGuardIni.ReadDnsServers(settings); }
+                catch (InvalidOperationException) { addresses = Array.Empty<string>(); }
+                string target = VpnRoutingPlan.NodeTarget(node.Id);
+                if (addresses.Count > 0) options.Add(new(target, item.FullPath + " — " + addresses[0]));
+                else if (target == SelectedProfile?.DnsSource)
+                    options.Add(new(target, item.FullPath + " — " + LocalizationService.Get("DnsSource_Missing")));
+            }
+        }
+        if (SelectedProfile?.DnsSource is { } selected && options.All(x => x.Value != selected))
+            options.Add(new(selected, LocalizationService.Get("DnsSource_Missing")));
+        if (!_dnsSourceOptions.SequenceEqual(options))
+        {
+            _dnsSourceOptions = options;
+            OnPropertyChanged(nameof(DnsSourceOptions));
+        }
+        OnPropertyChanged(nameof(SelectedDnsSource));
+    }
+
     public SingBoxRuntimeMode[] ModeOptions { get; } = [SingBoxRuntimeMode.Proxy, SingBoxRuntimeMode.Tun];
     [ObservableProperty] private SingBoxRuntimeMode _selectedMode = SingBoxRuntimeMode.Proxy;
     [ObservableProperty] private string _nodeSettingsJson = "";
@@ -439,6 +491,7 @@ public sealed partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedNodeName));
         OnPropertyChanged(nameof(SelectedRoutingSummary));
         _syncingDnsStrategy = true;
+        RefreshDnsSources();
         OnPropertyChanged(nameof(SelectedDnsStrategy));
         _syncingDnsStrategy = false;
         OnPropertyChanged(nameof(CanChangeDnsStrategy));
@@ -751,10 +804,11 @@ public sealed partial class MainViewModel : ViewModelBase
     private static void LogConfiguration(string operation, VpnProfile profile, SingBoxRuntimeMode mode, JsonObject config)
     {
         var final = config["route"]?["final"]?.ToString() ?? "-";
+        var dnsFinal = config["dns"]?["final"]?.ToString();
         var dns = (config["dns"]?["servers"] as JsonArray)?.OfType<JsonObject>()
-            .FirstOrDefault(server => server["tag"]?.ToString() == "tt-dns-tunnel");
+            .FirstOrDefault(server => server["tag"]?.ToString() == dnsFinal);
         string dnsExit = dns is null ? "n/a" : dns["detour"]?.ToString() ?? "direct (no detour)";
-        ApplicationJournal.Current.Write("config", $"{operation}; profile={profile.Id}; mode={mode}; final={final}; primary DNS exit={dnsExit}");
+        ApplicationJournal.Current.Write("config", $"{operation}; profile={profile.Id}; mode={mode}; final={final}; primary DNS exit={dnsExit}; DNS source={profile.DnsSource ?? "application"}; DNS rules={(config["dns"]?["rules"] as JsonArray)?.Count ?? 0}");
     }
 
     [RelayCommand(CanExecute = nameof(CanGenerate))]

@@ -1184,7 +1184,7 @@
     <value>Add peer</value>
   </data>
   <data name="Wg_DnsNote" xml:space="preserve">
-    <value>INI DNS is not applied to the sing-box endpoint; configure DNS separately.</value>
+    <value>INI DNS is saved in the catalog. Select this node or Split DNS in TUN profile settings.</value>
   </data>
   <data name="Wg_CidrPlaceholder" xml:space="preserve">
     <value>Comma-separated IP/CIDR</value>
@@ -1244,7 +1244,7 @@
     <value>Keepalive interval in seconds; 0 disables it.</value>
   </data>
   <data name="Hint_Wg_Dns" xml:space="preserve">
-    <value>INI DNS is not applied automatically to the endpoint.</value>
+    <value>DNS servers inside the tunnel, comma-separated. The first IP is primary; domain_resolver is separate DNS for connecting to the VPN server.</value>
   </data>
   <data name="Hint_Wg_Mtu" xml:space="preserve">
     <value>Maximum packet size in bytes.</value>
@@ -1343,7 +1343,7 @@
     <value>Explicit routing (multiple branches / rules)</value>
   </data>
   <data name="Routing_Help" xml:space="preserve">
-    <value>Smaller priority first. Drag ↕ or use arrows to reorder; manual numbers are sorted on save. One rule matches any of its values. Use … to edit a rule as text, including prefixes. Text switches a group between the visual list and a mixed or extended text form. + List adds rules from text. Shared TUN DNS follows the default exit.</value>
+    <value>Smaller priority first. Drag ↕ or use arrows to reorder; manual numbers are sorted on save. One rule matches any of its values. Use … to edit a rule as text, including prefixes. Text switches a group between the visual list and a mixed or extended text form. + List adds rules from text. Choose the DNS source separately in profile settings.</value>
   </data>
   <data name="Routing_EverythingElse" xml:space="preserve">
     <value>Everything else →</value>
@@ -2054,5 +2054,20 @@ Destination: {1}</value>
   </data>
   <data name="Engine_Busy" xml:space="preserve">
     <value>Wait until engine installation finishes.</value>
+  </data>
+  <data name="DnsSource_Title" xml:space="preserve">
+    <value>DNS source (TUN)</value>
+  </data>
+  <data name="DnsSource_Application" xml:space="preserve">
+    <value>Application DNS (via final exit)</value>
+  </data>
+  <data name="DnsSource_Split" xml:space="preserve">
+    <value>By domain rules (Split DNS)</value>
+  </data>
+  <data name="DnsSource_Missing" xml:space="preserve">
+    <value>Node DNS missing — select another source</value>
+  </data>
+  <data name="DnsSource_Hint" xml:space="preserve">
+    <value>Choose application DNS, a WireGuard node for all queries, or split DNS by domain/suffix rules. VPN bootstrap DNS stays separate. IP and process rules do not select a DNS server.</value>
   </data>
 </root>

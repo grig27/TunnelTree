@@ -76,6 +76,12 @@ public static class SingBoxConfigBuilder
                 continue;
             }
 
+            // The wg-quick DNS list belongs to TunnelTree's catalog, not to the engine endpoint.
+            if (clone.ContainsKey(WireGuardIni.DnsMetadataField))
+            {
+                _ = WireGuardIni.ReadDnsServers(clone);
+                clone.Remove(WireGuardIni.DnsMetadataField);
+            }
             clone["tag"] = tag;
             clone.Remove("detour");
 

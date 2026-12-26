@@ -554,7 +554,7 @@ public sealed class RoutingEditorWindow : Window
         {
             _error.Text=LocalizationService.Get("Error_MultipleLeaves"); return;
         }
-        var candidate = new VpnProfile(_profile.Id,_profile.Name,_profile.RootNodes,result,_profile.DnsStrategy);
+        var candidate = _profile.WithRouting(result);
         var errors = candidate.Validate();
         if (errors.Count>0) { _error.Text=errors[0].Message + " (" + errors[0].Path + ")"; return; }
         Accepted=true; Close(candidate);

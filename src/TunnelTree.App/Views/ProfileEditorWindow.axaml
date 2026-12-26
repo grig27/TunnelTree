@@ -54,6 +54,15 @@
             </TabItem>
             <TabItem Header="{Binding [Common_Settings], Source={x:Static l:Loc.Current}}">
                 <StackPanel Spacing="12" Margin="8" MaxWidth="520" HorizontalAlignment="Left">
+                    <TextBlock Text="{Binding [DnsSource_Title], Source={x:Static l:Loc.Current}}" FontWeight="SemiBold"/>
+                    <ComboBox x:Name="DnsSource" ItemsSource="{Binding DnsSourceOptions}" SelectedItem="{Binding SelectedDnsSource, Mode=TwoWay}" IsEnabled="{Binding CanChangeDnsStrategy}" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DnsSourceChoice">
+                                <TextBlock Text="{Binding Label}" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Text="{Binding [DnsSource_Hint], Source={x:Static l:Loc.Current}}" TextWrapping="Wrap" Opacity=".8"/>
                     <TextBlock Text="{Binding [Main_DnsStrategy], Source={x:Static l:Loc.Current}}" FontWeight="SemiBold"/>
                     <ComboBox x:Name="DnsStrategy" ItemsSource="{Binding DnsStrategyOptions}" SelectedItem="{Binding SelectedDnsStrategy, Mode=TwoWay}" IsEnabled="{Binding CanChangeDnsStrategy}" HorizontalAlignment="Stretch" ToolTip.Tip="{Binding [Hint_Main_DnsStrategy], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
                     <TextBlock Text="{Binding [Topology_DnsText], Source={x:Static l:Loc.Current}}" TextWrapping="Wrap" Opacity=".8"/>

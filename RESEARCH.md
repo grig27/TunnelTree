@@ -539,3 +539,11 @@ dotnet run --project src/TunnelTree.App
 - Проверка сборки — Windows CI; локальная среда текущей задачи не используется для запуска VPN.
 
 - [Windows CI 51916866392](https://github.com/grig27/TunnelTree/actions/runs/51916866392) на коммите `a20318c`: Debug/Release 0 ошибок/предупреждений; 463 PASS консольных, 127 PASS headless GUI в каждой конфигурации. Девять новых GUI-проверок, включая повторное открытие и диалог, пройдены. NativeAOT self-check, упаковка minimal/full ZIP, загрузка оригинального ядра успешны. [Артефакт](https://github.com/grig27/TunnelTree/actions/runs/51916866392/artifacts/17900102177). Реальное восстановление с Windows shell нужно проверить на компьютере пользователя. Теги не изменяли.
+
+
+## R044 — DNS WireGuard и источники DNS (26.12.2026)
+
+- Предыдущий WireGuardIni.Build явно отбрасывал DNS; domain_resolver передавался как необработанный IP, хотя sing-box требует ссылку на DNS-сервер. wg-quick DNS и dialer domain_resolver имеют разные назначения. [Dial Fields](https://sing-box.sagernet.org/configuration/shared/dial/), [UDP DNS](https://sing-box.sagernet.org/configuration/dns/server/udp/), [DNS Rule Action](https://sing-box.sagernet.org/configuration/dns/rule_action/).
+- DNS из INI сохраняется в каталоге, не является полем endpoint. Источник прикладного DNS TUN выбирается отдельно от маршрутизации обычного трафика; null сохраняет прежнюю политику, node:ID выбирает экземпляр WG, split проецирует активные доменные правила в dns.rules. Выбор DNS Strategy остаётся независимым. DNS-серверы с недоступными AllowedIPs не выбираются молча; при удалении выбранного узла выбор сбрасывается. DNS search suffix и автоматический fallback не реализованы.
+- Явный IP в domain_resolver создаёт именованный UDP-резолвер для underlay; его detour у дочернего узла — родитель, не собственный WG. При IP, доступном только внутри самого WG, нужно удалить это поле и использовать прямой bootstrap. Proxy не перехватывает DNS приложений.
+- Добавлены регрессии INI, сериализации, выбора в GUI, проверки ссылок/JSON закреплённым движком. Локально .NET SDK отсутствует; Windows CI и реальный обмен DNS пока не подтверждены.

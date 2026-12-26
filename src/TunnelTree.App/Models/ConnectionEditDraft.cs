@@ -81,6 +81,11 @@ public sealed class ConnectionEditDraft
         { error = LocalizationService.Get("Error_JsonTypeMismatch"); return false; }
         if (Variant.Version is not null && values["version"]?.ToJsonString(TunnelTree.Core.TunnelTreeJson.Compact) != Variant.Version)
         { error = LocalizationService.Get("Error_JsonVersionMismatch"); return false; }
+        if (values.ContainsKey(TunnelTree.Core.WireGuardIni.DnsMetadataField))
+        {
+            try { _ = TunnelTree.Core.WireGuardIni.ReadDnsServers(values); }
+            catch (InvalidOperationException ex) { error = ex.Message; return false; }
+        }
         foreach (var field in _fields)
         {
             if (!values.TryGetPropertyValue(field.Name, out var value))

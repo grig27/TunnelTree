@@ -43,6 +43,7 @@ public static class VpnProfileSerializer
         };
         if (profile.Routing is not null) result["routing"] = profile.Routing.WriteJson();
         if (profile.DnsStrategy is not null) result["dnsStrategy"] = profile.DnsStrategy;
+        if (profile.DnsSource is not null) result["dnsSource"] = profile.DnsSource;
         return result;
     }
 
@@ -65,7 +66,7 @@ public static class VpnProfileSerializer
         VpnProfile profile;
         try
         {
-            profile = new VpnProfile(id, name, nodes.Where(n => n is not null).Select(n => n!).ToArray(), VpnRoutingPlan.Read(json, errors), dnsStrategy);
+            profile = new VpnProfile(id, name, nodes.Where(n => n is not null).Select(n => n!).ToArray(), VpnRoutingPlan.Read(json, errors), dnsStrategy, ReadDnsSource(json, "dnsSource", errors));
         }
         catch (ArgumentException exception)
         {
@@ -74,6 +75,15 @@ public static class VpnProfileSerializer
         }
         errors.AddRange(profile.Validate(connectionIds));
         return new VpnProfileReadResult(profile, errors.ToImmutableArray(), errors.Count == 0);
+    }
+
+    internal static string? ReadDnsSource(JsonObject json, string path, List<VpnProfileValidationError> errors)
+    {
+        if (!json.TryGetPropertyValue("dnsSource", out var value) || value is null) return null;
+        if (value is JsonValue scalar && scalar.TryGetValue<string>(out string? source) && source is not null &&
+            (source == VpnProfile.SplitDns || (source.StartsWith(VpnRoutingPlan.NodePrefix, StringComparison.Ordinal) && source.Length > VpnRoutingPlan.NodePrefix.Length))) return source;
+        errors.Add(new("InvalidDnsSource", "dnsSource must be split or node:ID.", path));
+        return null;
     }
 
     internal static string? ReadDnsStrategy(JsonObject json, string path, List<VpnProfileValidationError> errors)

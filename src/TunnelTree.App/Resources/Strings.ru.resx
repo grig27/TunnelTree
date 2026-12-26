@@ -1184,7 +1184,7 @@
     <value>Добавить Peer</value>
   </data>
   <data name="Wg_DnsNote" xml:space="preserve">
-    <value>DNS из INI не применяется к endpoint sing-box. Настраивается отдельно.</value>
+    <value>DNS из INI сохраняется в каталоге. Выберите этот узел или Split DNS в настройках профиля TUN.</value>
   </data>
   <data name="Wg_CidrPlaceholder" xml:space="preserve">
     <value>IP/CIDR через запятую</value>
@@ -1244,7 +1244,7 @@
     <value>Интервал keepalive в секундах; 0 отключает.</value>
   </data>
   <data name="Hint_Wg_Dns" xml:space="preserve">
-    <value>DNS из INI не применяется автоматически к endpoint.</value>
+    <value>DNS-серверы внутри туннеля, через запятую. Первый IP используется как основной; domain_resolver — отдельный DNS для подключения к серверу VPN.</value>
   </data>
   <data name="Hint_Wg_Mtu" xml:space="preserve">
     <value>Максимальный размер пакета в байтах.</value>
@@ -1343,7 +1343,7 @@
     <value>Явная маршрутизация (несколько ветвей / правил)</value>
   </data>
   <data name="Routing_Help" xml:space="preserve">
-    <value>Меньший приоритет проверяется первым. Перетащите ↕ или используйте стрелки; ручные числа сортируются при сохранении. Правило совпадает с любым из своих значений. «…» открывает текстовое редактирование правила, включая префиксы. «Текст» переключает группу между списком и смешанной или расширенной текстовой формой. «+ List» добавляет правила из текста. Общий DNS TUN следует выходу по умолчанию.</value>
+    <value>Меньший приоритет проверяется первым. Перетащите ↕ или используйте стрелки; ручные числа сортируются при сохранении. Правило совпадает с любым из своих значений. «…» открывает текстовое редактирование правила, включая префиксы. «Текст» переключает группу между списком и смешанной или расширенной текстовой формой. «+ List» добавляет правила из текста. Источник DNS выбирается отдельно в настройках профиля.</value>
   </data>
   <data name="Routing_EverythingElse" xml:space="preserve">
     <value>Остальной трафик →</value>
@@ -2054,5 +2054,20 @@
   </data>
   <data name="Engine_Busy" xml:space="preserve">
     <value>Дождитесь завершения установки ядра.</value>
+  </data>
+  <data name="DnsSource_Title" xml:space="preserve">
+    <value>Источник DNS (TUN)</value>
+  </data>
+  <data name="DnsSource_Application" xml:space="preserve">
+    <value>Общий DNS приложения (через конечный выход)</value>
+  </data>
+  <data name="DnsSource_Split" xml:space="preserve">
+    <value>По доменным правилам (Split DNS)</value>
+  </data>
+  <data name="DnsSource_Missing" xml:space="preserve">
+    <value>DNS узла отсутствует — выберите другой источник</value>
+  </data>
+  <data name="DnsSource_Hint" xml:space="preserve">
+    <value>Выберите общий DNS, конкретный узел WireGuard для всех запросов или Split DNS по правилам доменов/суффиксов. DNS для установки VPN (bootstrap) остаётся отдельным. Правила IP и процессов не определяют DNS-сервер.</value>
   </data>
 </root>

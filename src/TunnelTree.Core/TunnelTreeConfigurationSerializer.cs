@@ -78,6 +78,7 @@ public static class TunnelTreeConfigurationSerializer
         };
         if (profile.Routing is not null) result["routing"] = profile.Routing.WriteJson();
         if (profile.DnsStrategy is not null) result["dnsStrategy"] = profile.DnsStrategy;
+        if (profile.DnsSource is not null) result["dnsSource"] = profile.DnsSource;
         return result;
     }
 
@@ -175,7 +176,7 @@ public static class TunnelTreeConfigurationSerializer
             try
             {
                 string? dnsStrategy = VpnProfileSerializer.ReadDnsStrategy(profileJson, path + "/dnsStrategy", errors);
-                result.Add(new VpnProfile(id, name, rootNodes, VpnRoutingPlan.Read(profileJson, errors), dnsStrategy));
+                result.Add(new VpnProfile(id, name, rootNodes, VpnRoutingPlan.Read(profileJson, errors), dnsStrategy, VpnProfileSerializer.ReadDnsSource(profileJson, path + "/dnsSource", errors)));
             }
             catch (ArgumentException exception)
             {
