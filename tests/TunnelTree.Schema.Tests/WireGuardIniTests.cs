@@ -210,10 +210,10 @@ internal static class WireGuardIniTests
               proxyResolver["endpoints"]![0]!["domain_resolver"]!.ToString() == resolverTag, "Proxy explicit resolver has valid DNS tag too");
         var tampered = (JsonObject)resolverDns.DeepClone();
         tampered["endpoints"]![0]!["domain_resolver"] = chosenServer["tag"]!.ToString();
-        bool rejected = false;
+        bool rejectedResolver = false;
         try { SingBoxRuntimePolicy.ValidateRuntimeConfig(tampered, SingBoxRuntimeMode.Tun); }
-        catch (InvalidOperationException) { rejected = true; }
-        check(rejected, "Resolver cannot depend on the VPN it is trying to establish");
+        catch (InvalidOperationException) { rejectedResolver = true; }
+        check(rejectedResolver, "Resolver cannot depend on the VPN it is trying to establish");
 
         var engine = Environment.GetEnvironmentVariable("TUNNELTREE_TEST_ENGINE") ?? SingBoxProcessManagerTests.FindEnginePath();
         if (engine is null)
