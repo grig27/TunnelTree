@@ -740,9 +740,12 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private string ResolveEngineForOperation(string operation)
     {
+        if (Services.EngineInstaller.IsInstalling)
+            throw new InvalidOperationException(LocalizationService.Get("Engine_Busy"));
         var location = SingBoxEngineLocator.Locate(_settings);
         ApplicationJournal.Current.Engine(operation, location);
-        return location.Path ?? throw new InvalidOperationException(LocalizationService.Get("Error_SelectSingBox"));
+        return location.Path is { } path && System.IO.File.Exists(path) ? path :
+            throw new InvalidOperationException(LocalizationService.Get("Error_SelectSingBox"));
     }
 
     private static void LogConfiguration(string operation, VpnProfile profile, SingBoxRuntimeMode mode, JsonObject config)

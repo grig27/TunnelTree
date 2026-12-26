@@ -8,7 +8,7 @@ public sealed record SingBoxEngineLocation(string? Path, string Source);
 
 public static class SingBoxEngineLocator
 {
-    public const string RelativeEnginePath = @"artifacts\sing-box\sing-box-1.15.0-beta.4-windows-amd64\sing-box.exe";
+    public static string RelativeEnginePath => $@"artifacts\sing-box\{Services.EnginePackage.Pinned.AssetName}\sing-box.exe";
 
     public static string? Resolve(ApplicationSettings? settings = null) => Locate(settings).Path;
 

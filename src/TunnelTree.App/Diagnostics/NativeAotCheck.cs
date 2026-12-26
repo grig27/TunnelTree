@@ -34,6 +34,7 @@ internal static class NativeAotCheck
             if (!CheckSettingsRoundTrip()) return 14;
             if (!CheckApplicationIdentity()) return 15;
             if (!CheckLocalization()) return 16;
+            if (!EngineInstaller.IsPinnedVersion("sing-box version " + EnginePackage.Pinned.Version)) return 17;
 
             using var schema = SingBoxSchemaProvider.LoadBundled();
             if (!schema.RootElement.TryGetProperty("$defs", out _)) return 12;

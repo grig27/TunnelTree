@@ -20,11 +20,12 @@ if ([string]::IsNullOrWhiteSpace($scriptDirectory)) {
 if ([string]::IsNullOrWhiteSpace($Root)) {
     $Root = Join-Path $scriptDirectory '..\artifacts\sing-box'
 }
-$version = '1.15.0-beta.4'
+$package = Get-Content -LiteralPath (Join-Path $scriptDirectory 'engine-package.json') -Raw | ConvertFrom-Json
+$version = $package.version
 $assetName = "sing-box-$version-windows-amd64"
 $url = "https://github.com/SagerNet/sing-box/releases/download/v$version/$assetName.zip"
 # SHA-256 from the official GitHub release asset digest (verified against the ZIP).
-$expectedHash = 'a0503c39f7a873322f4ecb053a74e18465bbc1fa13a397df2824dd984adea994'
+$expectedHash = $package.sha256
 
 $Root = [System.IO.Path]::GetFullPath($Root)
 New-Item -ItemType Directory -Force -Path $Root | Out-Null

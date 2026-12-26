@@ -691,6 +691,29 @@ add("State_Stopped", "Stopped", "Остановлено")
 add("State_Running", "Running", "Работает")
 add("Error_RuleNoValues", "rule has no values.", "у правила нет значений.")
 
+# --- Engine installer ---
+add("Engine_Title", "sing-box engine", "Ядро sing-box")
+add("Engine_Missing", "sing-box is not installed or the configured file is missing.", "Ядро sing-box не установлено или указанный файл отсутствует.")
+add("Engine_Manage", "Install or select the sing-box engine", "Установка и выбор ядра sing-box")
+add("Engine_PackageInfo", "Tested version: {0} (Windows x64)\nSource: official SagerNet/sing-box release on GitHub\nDestination: {1}", "Проверенная версия: {0} (Windows x64)\nИсточник: официальный релиз SagerNet/sing-box на GitHub\nПапка: {1}")
+add("Engine_InstallNote", "The download is verified by SHA-256. A custom engine can be selected instead. No automatic updates; newer versions may require a new configuration schema.", "Загрузка проверяется по SHA-256. Можно выбрать собственное ядро. Автоматического обновления нет: новые версии могут требовать другую схему конфигурации.")
+add("Engine_Install", "Download and install", "Скачать и установить")
+add("Engine_Reinstall", "Download / reinstall", "Скачать / переустановить")
+add("Engine_CheckUpstream", "Check releases", "Проверить релизы")
+add("Engine_Later", "Later", "Позже")
+add("Engine_Unsupported", "Automatic installation is supported on Windows x64 only.", "Автоматическая установка доступна только на Windows x64.")
+add("Engine_ConfirmReinstall", "Replace the portable engine with the tested version? The previous engine directory will be kept as a backup. Custom paths are not overwritten.", "Заменить портативное ядро проверенной версией? Предыдущая папка ядра будет сохранена как резервная копия. Сторонние пути не перезаписываются.")
+add("Engine_Downloading", "Downloading sing-box", "Загрузка sing-box")
+add("Engine_Verifying", "Verifying SHA-256", "Проверка SHA-256")
+add("Engine_Extracting", "Extracting and checking the version", "Распаковка и проверка версии")
+add("Engine_Installing", "Installing the verified engine", "Установка проверенного ядра")
+add("Engine_Canceled", "Operation canceled. Try again or select a local engine.", "Операция отменена. Повторите попытку или выберите локальное ядро.")
+add("Engine_Checking", "Checking the official releases…", "Проверка официальных релизов…")
+add("Engine_UpstreamResult", "Most recent published release: {0}. Tested by this application: {1}. Only the tested version is installed automatically.", "Последний опубликованный релиз: {0}. Проверенная версия приложения: {1}. Автоматически устанавливается только проверенная версия.")
+add("Engine_Failed", "Engine operation failed: {0}", "Ошибка операции с ядром: {0}")
+add("Engine_ManageButton", "Install / manage sing-box…", "Установка / управление sing-box…")
+add("Engine_Busy", "Wait until engine installation finishes.", "Дождитесь завершения установки ядра.")
+
 HEADER = """<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">

@@ -1,0 +1,60 @@
+name: Build and publish Windows portable release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.405'
+      - run: dotnet build TunnelTree.sln -c Release
+      - shell: pwsh
+        run: ./scripts/Setup-SingBox.ps1
+      - run: dotnet run --project tests/TunnelTree.Schema.Tests -c Release --no-build
+      - run: dotnet run --project tests/TunnelTree.Gui.Tests -c Release --no-build
+      - shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.Substring(1) } else { '0.0.0-ci' }
+          ./scripts/Build-Release.ps1 -Version $version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TunnelTree-portable-win-x64
+          path: artifacts/release/dist/
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: TunnelTree-portable-win-x64
+          path: dist
+      - name: Publish verified archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          cd dist
+          sha256sum --check SHA256SUMS.txt
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" TunnelTree-win-x64.zip TunnelTree-win-x64-full.zip SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "TunnelTree $GITHUB_REF_NAME" "${flags[@]}"

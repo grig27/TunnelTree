@@ -286,6 +286,25 @@ public partial class MainWindow : Window
         }
     }
 
+    internal async System.Threading.Tasks.Task OfferEngineSetupAsync()
+    {
+        if (DataContext is not MainViewModel vm || !vm.CanChangeSettings || !IsVisible) return;
+        try
+        {
+            var path = SingBoxEngineLocator.Resolve(vm.Settings);
+            if (path is not null && System.IO.File.Exists(path)) return;
+            var setup = new EngineSetupWindow(true, () => vm.CanChangeSettings && !vm.HasActiveProfiles);
+            var selection = await setup.ShowDialog<string?>(this);
+            if (selection is null || vm.IsShuttingDown) return;
+            var old = vm.Settings;
+            var settings = new TunnelTree.Core.ApplicationSettings(old.StorageDirectory, old.Language, old.Theme,
+                SettingsIntegration.PortablePath(selection), old.BaseSettings, old.LegacyConnections, old.RequiresMigration, old.Tray);
+            if (!vm.ApplySettings(settings, out string error))
+                vm.Status = error;
+        }
+        catch (Exception ex) { ApplicationJournal.Current.Failure("Initial engine setup", ex); }
+    }
+
     private async void OnSettingsClick(object? sender, RoutedEventArgs e)
     {
         if (_profileEditor is not null) { _profileEditor.Activate(); return; }

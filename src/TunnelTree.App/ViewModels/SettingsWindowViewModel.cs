@@ -163,6 +163,21 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private async Task ManageEngineAsync()
+    {
+        if (!_main.CanChangeSettings) return;
+        try
+        {
+            var setup = new EngineSetupWindow(false, () => _main.CanChangeSettings && !_main.HasActiveProfiles);
+            var selected = await setup.ShowDialog<string?>(_window);
+            if (selected is null) return;
+            SingBoxPath = selected;
+            await DetectVersionAsync();
+        }
+        catch (Exception ex) { Error = UiText.Exception(ex); ApplicationJournal.Current.Failure("Engine setup dialog", ex); }
+    }
+
+    [RelayCommand]
     private async Task BrowseDataAsync()
     {
         var items = await _window.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = LocalizationService.Get("Dialog_SelectDataDirectory"), AllowMultiple = false });

@@ -1990,4 +1990,69 @@
   <data name="Error_RuleNoValues" xml:space="preserve">
     <value>rule has no values.</value>
   </data>
+  <data name="Engine_Title" xml:space="preserve">
+    <value>sing-box engine</value>
+  </data>
+  <data name="Engine_Missing" xml:space="preserve">
+    <value>sing-box is not installed or the configured file is missing.</value>
+  </data>
+  <data name="Engine_Manage" xml:space="preserve">
+    <value>Install or select the sing-box engine</value>
+  </data>
+  <data name="Engine_PackageInfo" xml:space="preserve">
+    <value>Tested version: {0} (Windows x64)
+Source: official SagerNet/sing-box release on GitHub
+Destination: {1}</value>
+  </data>
+  <data name="Engine_InstallNote" xml:space="preserve">
+    <value>The download is verified by SHA-256. A custom engine can be selected instead. No automatic updates; newer versions may require a new configuration schema.</value>
+  </data>
+  <data name="Engine_Install" xml:space="preserve">
+    <value>Download and install</value>
+  </data>
+  <data name="Engine_Reinstall" xml:space="preserve">
+    <value>Download / reinstall</value>
+  </data>
+  <data name="Engine_CheckUpstream" xml:space="preserve">
+    <value>Check releases</value>
+  </data>
+  <data name="Engine_Later" xml:space="preserve">
+    <value>Later</value>
+  </data>
+  <data name="Engine_Unsupported" xml:space="preserve">
+    <value>Automatic installation is supported on Windows x64 only.</value>
+  </data>
+  <data name="Engine_ConfirmReinstall" xml:space="preserve">
+    <value>Replace the portable engine with the tested version? The previous engine directory will be kept as a backup. Custom paths are not overwritten.</value>
+  </data>
+  <data name="Engine_Downloading" xml:space="preserve">
+    <value>Downloading sing-box</value>
+  </data>
+  <data name="Engine_Verifying" xml:space="preserve">
+    <value>Verifying SHA-256</value>
+  </data>
+  <data name="Engine_Extracting" xml:space="preserve">
+    <value>Extracting and checking the version</value>
+  </data>
+  <data name="Engine_Installing" xml:space="preserve">
+    <value>Installing the verified engine</value>
+  </data>
+  <data name="Engine_Canceled" xml:space="preserve">
+    <value>Operation canceled. Try again or select a local engine.</value>
+  </data>
+  <data name="Engine_Checking" xml:space="preserve">
+    <value>Checking the official releases…</value>
+  </data>
+  <data name="Engine_UpstreamResult" xml:space="preserve">
+    <value>Most recent published release: {0}. Tested by this application: {1}. Only the tested version is installed automatically.</value>
+  </data>
+  <data name="Engine_Failed" xml:space="preserve">
+    <value>Engine operation failed: {0}</value>
+  </data>
+  <data name="Engine_ManageButton" xml:space="preserve">
+    <value>Install / manage sing-box…</value>
+  </data>
+  <data name="Engine_Busy" xml:space="preserve">
+    <value>Wait until engine installation finishes.</value>
+  </data>
 </root>

@@ -1,6 +1,9 @@
 # Windows x64; requires .NET 10 SDK and the MSVC C++ desktop build tools.
 [CmdletBinding()]
-param()
+param(
+    [string] $OutputDirectory,
+    [string] $Version
+)
 
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') {
@@ -9,10 +12,12 @@ if ($env:OS -ne 'Windows_NT') {
 
 $root = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $root 'src\TunnelTree.App\TunnelTree.App.csproj'
-$output = Join-Path $root 'artifacts\publish\native-aot\win-x64'
+$output = if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { Join-Path $root 'artifacts\publish\native-aot\win-x64' } else { [IO.Path]::GetFullPath($OutputDirectory) }
+$publishArguments = @('publish', $project, '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true', '-p:PublishAot=true', '-o', $output)
+if ($Version) { $publishArguments += "-p:Version=$Version" }
 
 # Use an isolated output directory; do not delete data or previous user files.
-& dotnet publish $project -c Release -r win-x64 --self-contained true -p:PublishAot=true -o $output
+& dotnet @publishArguments
 if ($LASTEXITCODE -ne 0) { throw "Native AOT publish failed: exit $LASTEXITCODE" }
 
 $exe = Join-Path $output 'TunnelTree.App.exe'

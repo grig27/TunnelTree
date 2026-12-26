@@ -9,6 +9,8 @@
   <ItemGroup>
     <Compile Include="../../src/TunnelTree.App/Diagnostics/NativeAotCheck.cs" Link="NativeAotCheck.cs" />
     <Compile Include="../../src/TunnelTree.App/Diagnostics/ApplicationJournal.cs" Link="ApplicationJournal.cs" />
+    <Compile Include="../../src/TunnelTree.App/Services/EnginePackage.cs" Link="EnginePackage.cs" />
+    <Compile Include="../../src/TunnelTree.App/Services/EngineInstaller.cs" Link="EngineInstaller.cs" />
     <Compile Include="../../src/TunnelTree.App/SingBoxEngineLocator.cs" Link="SingBoxEngineLocator.cs" />
     <Compile Include="../../src/TunnelTree.App/Services/SingBoxSchemaProvider.cs" Link="SingBoxSchemaProvider.cs" />
     <Compile Include="../../src/TunnelTree.App/Models/SchemaEditorModel.cs" Link="SchemaEditorModel.cs" />
@@ -27,6 +29,7 @@
     <ProjectReference Include="../../src/TunnelTree.Core/TunnelTree.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../../scripts/engine-package.json" LogicalName="TunnelTree.EnginePackage.json" />
     <EmbeddedResource Include="../../src/TunnelTree.App/Schemas/sing-box.schema.json" LogicalName="TunnelTree.SingBox.Schema.json" />
     <EmbeddedResource Include="../../src/TunnelTree.App/Localization/ru-RU.json" LogicalName="TunnelTree.Localization.ru-RU.json" />
     <EmbeddedResource Include="../../src/TunnelTree.App/Localization/en-US.json" LogicalName="TunnelTree.Localization.en-US.json" />

@@ -47,6 +47,8 @@
                         <TextBox Text="{Binding SingBoxPath}" ToolTip.Tip="{Binding [Hint_Settings_SingBoxPath], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
                         <Button Grid.Column="1" Content="{Binding [Common_Browse], Source={x:Static l:Loc.Current}}" Command="{Binding BrowseSingBoxCommand}" Margin="8,0,0,0" ToolTip.Tip="{Binding [Hint_Settings_BrowseEngine], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
                     </Grid>
+                    <Button Content="{Binding [Engine_ManageButton], Source={x:Static l:Loc.Current}}" Command="{Binding ManageEngineCommand}"
+                            ToolTip.Tip="{Binding [Engine_InstallNote], Source={x:Static l:Loc.Current}}"/>
                     <Button Content="{Binding [Settings_DetectVersion], Source={x:Static l:Loc.Current}}" Command="{Binding DetectVersionCommand}" ToolTip.Tip="{Binding [Hint_Settings_DetectVersion], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
                     <ScrollViewer MaxHeight="240"><TextBlock Text="{Binding SingBoxVersion}" TextWrapping="Wrap" FontFamily="Consolas"/></ScrollViewer>
                 </StackPanel>

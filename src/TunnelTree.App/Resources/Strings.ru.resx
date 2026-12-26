@@ -1990,4 +1990,69 @@
   <data name="Error_RuleNoValues" xml:space="preserve">
     <value>у правила нет значений.</value>
   </data>
+  <data name="Engine_Title" xml:space="preserve">
+    <value>Ядро sing-box</value>
+  </data>
+  <data name="Engine_Missing" xml:space="preserve">
+    <value>Ядро sing-box не установлено или указанный файл отсутствует.</value>
+  </data>
+  <data name="Engine_Manage" xml:space="preserve">
+    <value>Установка и выбор ядра sing-box</value>
+  </data>
+  <data name="Engine_PackageInfo" xml:space="preserve">
+    <value>Проверенная версия: {0} (Windows x64)
+Источник: официальный релиз SagerNet/sing-box на GitHub
+Папка: {1}</value>
+  </data>
+  <data name="Engine_InstallNote" xml:space="preserve">
+    <value>Загрузка проверяется по SHA-256. Можно выбрать собственное ядро. Автоматического обновления нет: новые версии могут требовать другую схему конфигурации.</value>
+  </data>
+  <data name="Engine_Install" xml:space="preserve">
+    <value>Скачать и установить</value>
+  </data>
+  <data name="Engine_Reinstall" xml:space="preserve">
+    <value>Скачать / переустановить</value>
+  </data>
+  <data name="Engine_CheckUpstream" xml:space="preserve">
+    <value>Проверить релизы</value>
+  </data>
+  <data name="Engine_Later" xml:space="preserve">
+    <value>Позже</value>
+  </data>
+  <data name="Engine_Unsupported" xml:space="preserve">
+    <value>Автоматическая установка доступна только на Windows x64.</value>
+  </data>
+  <data name="Engine_ConfirmReinstall" xml:space="preserve">
+    <value>Заменить портативное ядро проверенной версией? Предыдущая папка ядра будет сохранена как резервная копия. Сторонние пути не перезаписываются.</value>
+  </data>
+  <data name="Engine_Downloading" xml:space="preserve">
+    <value>Загрузка sing-box</value>
+  </data>
+  <data name="Engine_Verifying" xml:space="preserve">
+    <value>Проверка SHA-256</value>
+  </data>
+  <data name="Engine_Extracting" xml:space="preserve">
+    <value>Распаковка и проверка версии</value>
+  </data>
+  <data name="Engine_Installing" xml:space="preserve">
+    <value>Установка проверенного ядра</value>
+  </data>
+  <data name="Engine_Canceled" xml:space="preserve">
+    <value>Операция отменена. Повторите попытку или выберите локальное ядро.</value>
+  </data>
+  <data name="Engine_Checking" xml:space="preserve">
+    <value>Проверка официальных релизов…</value>
+  </data>
+  <data name="Engine_UpstreamResult" xml:space="preserve">
+    <value>Последний опубликованный релиз: {0}. Проверенная версия приложения: {1}. Автоматически устанавливается только проверенная версия.</value>
+  </data>
+  <data name="Engine_Failed" xml:space="preserve">
+    <value>Ошибка операции с ядром: {0}</value>
+  </data>
+  <data name="Engine_ManageButton" xml:space="preserve">
+    <value>Установка / управление sing-box…</value>
+  </data>
+  <data name="Engine_Busy" xml:space="preserve">
+    <value>Дождитесь завершения установки ядра.</value>
+  </data>
 </root>
