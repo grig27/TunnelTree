@@ -71,6 +71,9 @@ internal static class Program
             TunnelTreeConfigurationStorage.Save(new TunnelTreeConfiguration(1,[connection,ams,sg],[p,q,deleteProfile,cascadeProfile,moveProfile]),Path.Combine(folder,"configuration.json"));
             AppBuilder.Configure<TTApp>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
             var window=new MainWindow();var vm=(MainViewModel)window.DataContext!;
+            var configureStartup = typeof(MainWindow).GetMethod("ConfigureStartup", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            // Simulate a successfully registered tray; headless has no native notification area.
+            configureStartup.Invoke(window, [true, false, false]);
             var append=typeof(MainViewModel).GetMethod("AppendLog", BindingFlags.NonPublic|BindingFlags.Instance)!;
             void Append(string id,string message) => append.Invoke(vm,[id,"test",message]);
             for(int i=0;i<100;i++)Append(p.Id,$"synthetic line {i} words for selecting");
@@ -667,6 +670,58 @@ internal static class Program
             restore.Invoke(window, null);
             Pump(50);
             Check(window.IsVisible, "The hidden window can be restored after Close");
+
+            // Reproduce the release regression with the same startup handler used by App.
+            var requestExit = typeof(MainWindow).GetMethod("RequestExit", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            var startupWindow = new MainWindow();
+            configureStartup.Invoke(startupWindow, [true, true, false]);
+            startupWindow.Show();
+            WaitFor(() => hidden.GetValue(startupWindow) is true && !startupWindow.IsVisible,
+                "Start minimized hides only the initial window");
+            restore.Invoke(startupWindow, null);
+            Pump(100);
+            Check(startupWindow.IsVisible && startupWindow.ShowInTaskbar && hidden.GetValue(startupWindow) is false,
+                "One restore after start minimized stays visible");
+            hide.Invoke(startupWindow, null);
+            startupWindow.WindowState = WindowState.Minimized;
+            restore.Invoke(startupWindow, null);
+            Pump(100);
+            Check(startupWindow.IsVisible && startupWindow.ShowInTaskbar && startupWindow.WindowState != WindowState.Minimized &&
+                hidden.GetValue(startupWindow) is false, "Restoring a hidden minimized window normalizes its state without re-hiding");
+            requestExit.Invoke(startupWindow, null);
+            WaitFor(() => !startupWindow.IsVisible, "Explicit exit closes the restored startup window");
+
+            var noTrayWindow = new MainWindow();
+            configureStartup.Invoke(noTrayWindow, [false, true, false]);
+            noTrayWindow.Show();
+            Pump(100);
+            hide.Invoke(noTrayWindow, null);
+            Pump(50);
+            Check(noTrayWindow.IsVisible && noTrayWindow.ShowInTaskbar && hidden.GetValue(noTrayWindow) is false,
+                "Unavailable tray cannot hide the application, even with start minimized");
+            noTrayWindow.WindowState = WindowState.Minimized;
+            Pump(50);
+            Check(hidden.GetValue(noTrayWindow) is false && noTrayWindow.ShowInTaskbar,
+                "Minimizing without a tray retains the taskbar entry");
+            restore.Invoke(noTrayWindow, null);
+            Pump(50);
+            requestExit.Invoke(noTrayWindow, null);
+            WaitFor(() => !noTrayWindow.IsVisible, "Without a tray explicit exit remains available");
+
+            var engineSetup = new EngineSetupWindow(true, () => false);
+            var activeEngineSetup = typeof(MainWindow).GetField("_engineSetup", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            activeEngineSetup.SetValue(window, engineSetup);
+            var engineDialogTask = engineSetup.ShowDialog<string?>(window);
+            Pump(80);
+            hide.Invoke(window, null);
+            restore.Invoke(window, null);
+            Pump(80);
+            Check(engineSetup.IsVisible && window.IsVisible && hidden.GetValue(window) is false,
+                "Tray hide/restore does not hide the owner of the initial engine setup dialog");
+            engineSetup.Close();
+            WaitFor(() => engineDialogTask.IsCompleted, "Initial engine setup dialog can be dismissed");
+            activeEngineSetup.SetValue(window, null);
+
             var settingsWindow = new SettingsWindow(vm);
             settingsWindow.Show(window);
             Pump(80);

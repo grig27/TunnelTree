@@ -55,13 +55,7 @@ public partial class App : Application
             catch (Exception ex) { ApplicationJournal.Current.Failure("Sync Windows startup", ex); }
             try { _tray = new TrayIconController(this, window, vm); }
             catch (Exception ex) { ApplicationJournal.Current.Failure("Create tray icon", ex); }
-            if (OperatingSystem.IsWindows() && !vm.Settings.Tray.StartMinimized)
-                window.Opened += (_, _) => Dispatcher.UIThread.Post(async () => await window.OfferEngineSetupAsync(), DispatcherPriority.Background);
-            if (vm.Settings.Tray.StartMinimized)
-            {
-                window.Opened += (_, _) => window.HideToTray();
-                Dispatcher.UIThread.Post(() => window.HideToTray(), DispatcherPriority.Loaded);
-            }
+            window.ConfigureStartup(_tray is not null, vm.Settings.Tray.StartMinimized, OperatingSystem.IsWindows());
             window.Closed += (_, _) =>
             {
                 _tray?.Dispose();

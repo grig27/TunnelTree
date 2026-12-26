@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
@@ -27,7 +25,7 @@ internal sealed class TrayIconController : IDisposable
     private readonly EventHandler<EventArgs> _needsUpdate;
     private TrayStatusKind? _iconStatus;
     private string? _toolTip;
-    private long _lastClick;
+    private readonly Dictionary<NativeMenuItem, string> _localizedItems = new();
     private bool _disposed;
 
     public TrayIconController(Application app, MainWindow window, MainViewModel viewModel)
@@ -37,6 +35,7 @@ internal sealed class TrayIconController : IDisposable
         _viewModel = viewModel;
         _profilesMenu = new NativeMenu();
         _stopAll = new NativeMenuItem { Header = LocalizationService.Get("Tray_StopAll") };
+        _localizedItems.Add(_stopAll, "Tray_StopAll");
         _stopAll.Click += async (_, _) => await _viewModel.StopAllProfilesAsync();
         _menu = BuildMenu();
         _menu.NeedsUpdate += _needsUpdate = (_, _) => RefreshMenu();
@@ -74,17 +73,26 @@ internal sealed class TrayIconController : IDisposable
     private NativeMenu BuildMenu()
     {
         var menu = new NativeMenu();
-        menu.Add(Item(LocalizationService.Get("Tray_OpenApplication"), () => _window.RestoreFromTray()));
-        menu.Add(new NativeMenuItem { Header = LocalizationService.Get("Tray_Profiles"), Menu = _profilesMenu });
+        menu.Add(LocalizedItem("Tray_OpenApplication", () => _window.RestoreFromTray()));
+        var profiles = new NativeMenuItem { Header = LocalizationService.Get("Tray_Profiles"), Menu = _profilesMenu };
+        _localizedItems.Add(profiles, "Tray_Profiles");
+        menu.Add(profiles);
         menu.Add(_stopAll);
         menu.Add(new NativeMenuItemSeparator());
-        menu.Add(Item(LocalizationService.Get("Tray_Connections"), () => _window.ShowConnectionsFromTray()));
-        menu.Add(Item(LocalizationService.Get("Tray_Logs"), () => _window.ShowLogsFromTray()));
-        menu.Add(Item(LocalizationService.Get("Tray_Diagnostics"), () => _window.ShowDiagnosticsFromTray()));
-        menu.Add(Item(LocalizationService.Get("Tray_Settings"), () => _window.ShowSettingsFromTray()));
+        menu.Add(LocalizedItem("Tray_Connections", () => _window.ShowConnectionsFromTray()));
+        menu.Add(LocalizedItem("Tray_Logs", () => _window.ShowLogsFromTray()));
+        menu.Add(LocalizedItem("Tray_Diagnostics", () => _window.ShowDiagnosticsFromTray()));
+        menu.Add(LocalizedItem("Tray_Settings", () => _window.ShowSettingsFromTray()));
         menu.Add(new NativeMenuItemSeparator());
-        menu.Add(Item(LocalizationService.Get("Tray_Exit"), () => _window.RequestExit()));
+        menu.Add(LocalizedItem("Tray_Exit", () => _window.RequestExit()));
         return menu;
+    }
+
+    private NativeMenuItem LocalizedItem(string key, Action action)
+    {
+        var item = Item(LocalizationService.Get(key), action);
+        _localizedItems.Add(item, key);
+        return item;
     }
 
     private static NativeMenuItem Item(string header, Action action)
@@ -97,30 +105,12 @@ internal sealed class TrayIconController : IDisposable
     private void OnLanguageChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() =>
     {
         if (_disposed) return;
-        _stopAll.Header = LocalizationService.Get("Tray_StopAll");
-        foreach (var item in _menu.Items.OfType<NativeMenuItem>())
-        {
-            if (item.Menu == _profilesMenu) item.Header = LocalizationService.Get("Tray_Profiles");
-        }
-        RebuildTopMenuHeaders();
+        foreach (var (item, key) in _localizedItems)
+            item.Header = LocalizationService.Get(key);
         _toolTip = null;
         RefreshStatus();
         RefreshMenu();
     }, DispatcherPriority.Background);
-
-    private void RebuildTopMenuHeaders()
-    {
-        var items = _menu.Items.OfType<NativeMenuItem>().ToArray();
-        if (items.Length < 8) return;
-        items[0].Header = LocalizationService.Get("Tray_OpenApplication");
-        items[1].Header = LocalizationService.Get("Tray_Profiles");
-        items[2].Header = LocalizationService.Get("Tray_StopAll");
-        items[4].Header = LocalizationService.Get("Tray_Connections");
-        items[5].Header = LocalizationService.Get("Tray_Logs");
-        items[6].Header = LocalizationService.Get("Tray_Diagnostics");
-        items[7].Header = LocalizationService.Get("Tray_Settings");
-        items[9].Header = LocalizationService.Get("Tray_Exit");
-    }
 
     private void RefreshStatus()
     {
@@ -192,14 +182,11 @@ internal sealed class TrayIconController : IDisposable
         return icon;
     }
 
-    private void OnClicked(object? sender, EventArgs e)
-    {
-        long now = Environment.TickCount64;
-        uint interval = OperatingSystem.IsWindows() ? GetDoubleClickTime() : 500;
-        if (_lastClick != 0 && now - _lastClick <= interval) _window.RestoreFromTray();
-        _lastClick = now;
-    }
-
-    [DllImport("user32.dll")]
-    private static extern uint GetDoubleClickTime();
+    // A single native tray activation is enough. Windows/Avalonia can coalesce
+    // a double-click into one Clicked event; never require two events.
+    private void OnClicked(object? sender, EventArgs e) =>
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!_disposed) _window.RestoreFromTray();
+        });
 }

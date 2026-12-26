@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Input;
@@ -16,6 +17,11 @@ public partial class MainWindow : Window
     private SchemaInspectorWindow? _schemaInspector;
     private DiagnosticsWindow? _diagnostics;
     private ProfileEditorWindow? _profileEditor;
+    private SettingsWindow? _settingsWindow;
+    private EngineSetupWindow? _engineSetup;
+    private bool _trayAvailable;
+    private bool _startupHidePending;
+    private bool _restoringFromTray;
     private bool _panelExpanded = true;
     private GridLength _panelHeight = new(270);
     private bool _allowClose;
@@ -61,24 +67,82 @@ public partial class MainWindow : Window
     internal bool ExitRequested => _exitRequested;
     internal bool AllowClose => _allowClose;
 
+    // The Opened event can fire again when a hidden Avalonia window is shown.
+    // Startup preferences must be consumed exactly once, never on a tray restore.
+    internal void ConfigureStartup(bool trayAvailable, bool startMinimized, bool offerEngineSetup)
+    {
+        _trayAvailable = trayAvailable;
+        _startupHidePending = trayAvailable && startMinimized;
+        EventHandler? opened = null;
+        opened = (_, _) =>
+        {
+            Opened -= opened;
+            if (_startupHidePending)
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (!_startupHidePending) return;
+                    _startupHidePending = false;
+                    HideToTray();
+                }, DispatcherPriority.Background);
+            }
+            else if (offerEngineSetup)
+                Dispatcher.UIThread.Post(async () => await OfferEngineSetupAsync(), DispatcherPriority.Background);
+        };
+        Opened += opened;
+    }
+
+    private Window? BlockingDialog => (Window?)_engineSetup ?? (Window?)_settingsWindow ?? _profileEditor;
+
+    // Bring an active modal (and its own modal child, if any) forward rather
+    // than trying to activate the disabled owner.
+    private void ActivateCurrentWindow()
+    {
+        Window target = BlockingDialog ?? this;
+        while (target != this && target.OwnedWindows.LastOrDefault(w => w.IsVisible) is Window child)
+            target = child;
+        if (target.WindowState == WindowState.Minimized) target.WindowState = WindowState.Normal;
+        target.Activate();
+    }
+
     internal void HideToTray()
     {
-        if (_exitRequested || _allowClose) return;
-        _restoreMaximized = WindowState == WindowState.Maximized || _restoreMaximized && WindowState == WindowState.Minimized;
+        if (!_trayAvailable || _exitRequested || _allowClose || _hiddenToTray ||
+            _restoringFromTray || !IsVisible || BlockingDialog is not null) return;
+        if (WindowState != WindowState.Minimized) _restoreMaximized = WindowState == WindowState.Maximized;
         _hiddenToTray = true;
         UpdateWorkspace();
         ShowInTaskbar = false;
         Hide();
+        ApplicationJournal.Current.Write("window", "Main window hidden to tray.");
     }
 
     internal void RestoreFromTray()
     {
-        _hiddenToTray = false;
-        ShowInTaskbar = true;
-        Show();
-        WindowState = _restoreMaximized ? WindowState.Maximized : WindowState.Normal;
-        UpdateWorkspace();
-        if (_profileEditor is { } editor) editor.Activate(); else Activate();
+        // A user activation supersedes any deferred startup hide.
+        _startupHidePending = false;
+        if (_exitRequested || _allowClose || _restoringFromTray) return;
+        _restoringFromTray = true;
+        try
+        {
+            bool restoring = _hiddenToTray || !IsVisible || WindowState == WindowState.Minimized;
+            _hiddenToTray = false;
+            ShowInTaskbar = true;
+            // Do not Show() a still-minimized window: Windows may immediately
+            // report Minimized again and re-enter the hide handler.
+            var targetState = _restoreMaximized ? WindowState.Maximized : WindowState.Normal;
+            if (restoring) WindowState = targetState;
+            if (!IsVisible) Show();
+            if (WindowState == WindowState.Minimized) WindowState = targetState;
+            UpdateWorkspace();
+            ActivateCurrentWindow();
+            if (restoring) ApplicationJournal.Current.Write("window", "Main window restored from tray.");
+        }
+        catch (Exception ex) { ApplicationJournal.Current.Failure("Restore main window", ex); }
+        finally
+        {
+            Dispatcher.UIThread.Post(() => _restoringFromTray = false, DispatcherPriority.Background);
+        }
     }
 
     internal void RequestExit()
@@ -90,7 +154,7 @@ public partial class MainWindow : Window
     internal void ShowConnectionsFromTray()
     {
         RestoreFromTray();
-        if (_profileEditor is not null) return;
+        if (BlockingDialog is not null) return;
         MainTabs.SelectedItem = ProfilesTab;
         SetPanelExpanded(true);
         BottomTabs.SelectedItem = ConnectionsTab;
@@ -99,7 +163,7 @@ public partial class MainWindow : Window
     internal void ShowLogsFromTray()
     {
         RestoreFromTray();
-        if (_profileEditor is not null) return;
+        if (BlockingDialog is not null) return;
         MainTabs.SelectedItem = ProfilesTab;
         SetPanelExpanded(true);
         BottomTabs.SelectedItem = LogTab;
@@ -119,9 +183,23 @@ public partial class MainWindow : Window
 
     private void OnWindowPropertyChanged(object? sender, Avalonia.AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property != WindowStateProperty || DataContext is not MainViewModel vm) return;
-        if (WindowState == WindowState.Minimized && WindowClosePolicy.ShouldHideOnMinimize(vm.Settings.Tray.MinimizeToTray, _exitRequested))
-            HideToTray();
+        if (e.Property != WindowStateProperty || DataContext is not MainViewModel vm ||
+            _hiddenToTray || _restoringFromTray || !IsVisible) return;
+        if (WindowState != WindowState.Minimized)
+        {
+            _restoreMaximized = WindowState == WindowState.Maximized;
+            return;
+        }
+        if (_trayAvailable && BlockingDialog is null &&
+            WindowClosePolicy.ShouldHideOnMinimize(vm.Settings.Tray.MinimizeToTray, _exitRequested))
+        {
+            // Let the platform finish its state transition; a restore may
+            // already have happened by the time the queued callback runs.
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (WindowState == WindowState.Minimized) HideToTray();
+            }, DispatcherPriority.Background);
+        }
     }
 
     private void RefreshVisibleLog()
@@ -158,7 +236,7 @@ public partial class MainWindow : Window
 
     private async void OnEditProfileClick(object? sender, RoutedEventArgs e)
     {
-        if (_profileEditor is not null) { _profileEditor.Activate(); return; }
+        if (BlockingDialog is not null) { ActivateCurrentWindow(); return; }
         if (DataContext is not MainViewModel vm || !vm.CanChangeDnsStrategy) return;
         var editor = new ProfileEditorWindow(vm);
         _profileEditor = editor;
@@ -257,14 +335,15 @@ public partial class MainWindow : Window
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
         if (_allowClose) return;
-        var tray = DataContext is MainViewModel vmSettings ? vmSettings.Settings.Tray.CloseToTray : false;
+        var tray = _trayAvailable && DataContext is MainViewModel vmSettings && vmSettings.Settings.Tray.CloseToTray;
         var action = WindowClosePolicy.Decide(tray, _exitRequested,
             e.CloseReason == WindowCloseReason.OSShutdown,
             e.CloseReason == WindowCloseReason.ApplicationShutdown);
         if (action == WindowCloseAction.HideToTray)
         {
             e.Cancel = true;
-            HideToTray();
+            if (BlockingDialog is not null) ActivateCurrentWindow();
+            else HideToTray();
             return;
         }
 
@@ -288,12 +367,13 @@ public partial class MainWindow : Window
 
     internal async System.Threading.Tasks.Task OfferEngineSetupAsync()
     {
-        if (DataContext is not MainViewModel vm || !vm.CanChangeSettings || !IsVisible) return;
+        if (DataContext is not MainViewModel vm || !vm.CanChangeSettings || !IsVisible || _hiddenToTray || _exitRequested || BlockingDialog is not null) return;
         try
         {
             var path = SingBoxEngineLocator.Resolve(vm.Settings);
             if (path is not null && System.IO.File.Exists(path)) return;
             var setup = new EngineSetupWindow(true, () => vm.CanChangeSettings && !vm.HasActiveProfiles);
+            _engineSetup = setup;
             var selection = await setup.ShowDialog<string?>(this);
             if (selection is null || vm.IsShuttingDown) return;
             var old = vm.Settings;
@@ -303,18 +383,24 @@ public partial class MainWindow : Window
                 vm.Status = error;
         }
         catch (Exception ex) { ApplicationJournal.Current.Failure("Initial engine setup", ex); }
+        finally { _engineSetup = null; }
     }
 
     private async void OnSettingsClick(object? sender, RoutedEventArgs e)
     {
-        if (_profileEditor is not null) { _profileEditor.Activate(); return; }
+        if (BlockingDialog is not null) { ActivateCurrentWindow(); return; }
         if (DataContext is MainViewModel vm && vm.CanChangeSettings)
-            await new SettingsWindow(vm).ShowDialog<bool?>(this);
+        {
+            var settings = new SettingsWindow(vm);
+            _settingsWindow = settings;
+            try { await settings.ShowDialog<bool?>(this); }
+            finally { _settingsWindow = null; }
+        }
     }
 
     private void OnDiagnosticsClick(object? sender, RoutedEventArgs e)
     {
-        if (_profileEditor is not null) { _profileEditor.Activate(); return; }
+        if (BlockingDialog is not null) { ActivateCurrentWindow(); return; }
         if (_diagnostics is not null)
         {
             if (_diagnostics.WindowState == WindowState.Minimized) _diagnostics.WindowState = WindowState.Normal;
