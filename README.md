@@ -1,18 +1,147 @@
 # TunnelTree
 
-Исследовательский настольный менеджер VPN и прокси на C# / .NET / Avalonia.
+[English](README.md) · [Русский](README.ru.md) · [Download releases](https://github.com/grig27/TunnelTree/releases)
 
-Цель — изучать современный .NET на реальном проекте и постепенно создать портативный клиент с несколькими одновременными подключениями и деревом каскадных туннелей. Сетевые протоколы реализует готовое ядро sing-box; собственный драйвер или реализация VPN-протоколов не входят в первоначальную задачу.
+**Visual multi-tunnel network manager for Windows, powered by sing-box.**
 
-## Состояние
+TunnelTree lets you create a tree of VPN and proxy connections, choose independent or cascaded exits, and route traffic from different applications and destinations through different branches. Instead of manually assembling a large sing-box configuration, you can configure and monitor your network topology in a desktop interface.
 
-Рабочий прототип: дерево подключений, каталог VPN, редакторы JSON/по схеме/WireGuard INI, запуск и диагностика sing-box. TUN для Windows добавлен экспериментально; проверка реальной маршрутизации ещё необходима.
+Built with C#, .NET and Avalonia. Network protocols are provided by the official [sing-box](https://github.com/SagerNet/sing-box) engine; TunnelTree does not implement its own VPN protocols or drivers.
 
-## Сборка
+## Why TunnelTree?
 
-- .NET SDK 10.0.405 (исходный проверенный SDK).
-- Avalonia 12.2.2 (версии закреплены в проекте).
-- Windows x64 — первая целевая платформа. Другие ОС пока не проверены.
+A single VPN endpoint is not always enough. You may need to reach a private office network and a home network at the same time, send selected traffic through an internet exit, and connect to a second VPN through the first without redirecting everything else.
+
+For example, one TUN profile could contain the following topology:
+
+```text
+Computer (one TUN session)
+├── Home VPN (WireGuard)        → home network
+├── Office VPN (WireGuard)      → office network
+├── Amsterdam (WireGuard)      → selected applications and domains
+│   └── Singapore (WireGuard)  → a different set of applications and domains
+└── Direct                     → remaining traffic
+```
+
+The same Amsterdam node can be both an exit for application traffic and the transport for its Singapore child. Configure the routing rules to select either exit. Direct is a routing action, not an additional VPN node. This is an example of a configuration, not a supplied server or VPN service.
+
+## Features
+
+- **Visual topology editor:** independent roots, nested connections, move and delete branches, explicit connection paths, reusable connection catalog.
+- **One TUN session, multiple exits:** connect several branches in a single sing-box process and route to any node, including an intermediate node.
+- **Policy-based routing:** exact domains, domain suffixes, IP/CIDR ranges, process names and executable paths; prioritized groups and rules with a direct or VPN default exit; text-based lists.
+- **DNS configuration:** detect the system DNS before TUN starts, set bootstrap and application DNS independently, use a selected WireGuard DNS server, or split DNS according to domain rules.
+- **Connection editors:** dedicated WireGuard form with INI import/export, a universal JSON Schema-driven form and a JSON editor sharing the same draft.
+- **Monitoring:** active connections, current upload/download rates, total traffic, visual links between nodes, per-profile totals and estimated per-node traffic.
+- **Diagnostics:** sing-box and application logs, engine information, masked configuration previews, configuration checks and network diagnostics.
+- **Edit while connected:** saved changes do not replace the running configuration until you reconnect; the UI indicates when a reconnect is needed.
+- **Portable Windows x64 builds:** Native AOT application, optional bundled sing-box, verified engine download if missing, system tray and English/Russian UI.
+
+## Download and run
+
+Go to [Releases](https://github.com/grig27/TunnelTree/releases) and download one of the Windows x64 archives:
+
+| File | Contents |
+| --- | --- |
+| `TunnelTree-win-x64.zip` | Native AOT application without the engine |
+| `TunnelTree-win-x64-full.zip` | Application with the pinned, verified official sing-box engine |
+| `SHA256SUMS.txt` | SHA-256 checksums for both archives |
+
+Extract the **entire** archive to a separate directory and start `TunnelTree.App.exe`. No separate .NET runtime installation is needed for the Native AOT package. If sing-box is missing, the application offers to download its pinned version or lets you select your own executable. It never silently installs an unverified update.
+
+Run as administrator to use Windows TUN mode. Proxy mode can be used without establishing a system TUN.
+
+The current target is **Windows x64**, and releases are pre-release builds. Other operating systems have not been verified. See [Current limitations](#current-limitations) before using TunnelTree for sensitive network workloads.
+
+## Quick start
+
+1. Open **Edit → Settings → Engine** and check the location and version of sing-box. With no explicit path, the application looks for `engine/sing-box.exe` next to the executable and the pinned development engine in `artifacts/sing-box/`. The system PATH is not used.
+2. Open **Connection catalog**, add your own VPN or proxy settings and create a profile. For WireGuard, you can paste or import an INI configuration.
+3. Open **Configure profile**. Select a catalog entry and add an independent connection (root), or select an existing node as the transport and add a new exit through that node (child). The preview shows the resulting chain from the computer to the exit.
+4. For multiple branches, open **Routing / priorities**, enable explicit routing, choose the default exit and assign rules to individual nodes or Direct.
+5. Use **Generate config** to inspect the masked JSON and **Check config** to validate it with sing-box before connecting.
+6. Select Proxy or TUN mode and connect. In TUN mode, stop other profiles first, run as administrator and confirm the system route changes. A local mixed proxy remains available.
+7. Monitor the selected profile, topology, active connections and logs. A Running status only means the engine process is alive; it is not proof of working VPN connectivity.
+
+### Proxy and TUN modes
+
+- **Proxy:** separate profiles may run at the same time using their own loopback ports. TunnelTree does not automatically change the Windows system proxy.
+- **TUN:** one active TUN profile may contain several independent roots and cascades in one sing-box process. Configure interface addresses, MTU and strict routing in **Settings → TUN**. DNS sources are configured separately in **Settings → DNS**. Use TUN for process-based routing.
+
+### Routing rules and cascades
+
+Create groups and rules in **Routing / priorities**. Lower priority numbers are checked first: groups, then rules within each group. Equal priorities preserve list order. Use the drag handles, arrows, numeric priorities or sorting button to rearrange them. Disable a rule or group without deleting VPN nodes.
+
+Supported condition types are IP/CIDR, exact domain, domain suffix, process name and executable path. Multiple values in a rule are alternatives (OR). You can enter values separated by commas or newlines. Each rule selects any configured exit, including an intermediate node, or Direct. For other traffic, explicitly choose the default exit.
+
+Example rules:
+
+| Match | Exit |
+| --- | --- |
+| `192.168.10.0/24` | Home VPN |
+| `192.168.20.0/24` | Office VPN |
+| `editor.exe` | Amsterdam |
+| `example.com` (domain suffix) | Singapore via Amsterdam |
+| Everything else | Direct |
+
+To reuse an existing WireGuard node as transport, select that node and add a child. Do not duplicate its WireGuard client identity unnecessarily: two instances using the same peer credentials may interfere with each other. TunnelTree warns before adding another instance of the same WireGuard catalog entry.
+
+Moving an existing branch preserves node IDs and routing references. Deleting a branch referenced by rules or a default exit requires an explicit decision about affected references; the catalog entry itself is retained. Removing rules may cause traffic to match a later rule or the default exit.
+
+Tree and DNS edits are saved immediately in the profile editor; closing that editor does not undo them. The routing rule editor uses a draft with Save/Cancel. Changes saved while connected are staged for a subsequent reconnect; the active branch set is not changed in place.
+
+## DNS
+
+Bootstrap DNS (for establishing VPN connections) and application DNS are independent.
+
+- **System DNS:** captures a suitable DNS address from the active physical/network interface before TUN starts, excluding TunnelTree's own TUN. The first eligible address is used. If detection fails, an explicit error is shown; there is no silent fallback to a public resolver.
+- **Manual DNS:** use a directly reachable resolver or route the application resolver through the default exit.
+- **WireGuard DNS:** choose a specific WireGuard node for all application DNS queries.
+- **Split DNS:** matching exact-domain and domain-suffix rules select the DNS of the corresponding WireGuard exit, using routing priorities. Other domains use the common DNS. IP and process rules do not select a DNS server.
+- **DNS strategy:** select the preferred or exclusive address family independently of WireGuard interface addresses.
+
+Existing manual DNS settings retain their previous meaning. Optional network monitoring detects changes to the underlying network and flags affected profiles for reconnecting; it does not rewrite a live configuration.
+
+When using WireGuard, the `DNS = IP[, IP...]` line in an INI file is stored as catalog metadata (`_tt_wireguard_dns`) and restored on export. The first DNS address is used; automatic fallback and DNS search suffixes are not implemented. A WireGuard DNS server must be reachable through the selected peer's AllowedIPs.
+
+The sing-box `domain_resolver` field identifies the resolver used to establish a connection, not the DNS server reachable inside that connection. A literal resolver IP is converted into a named UDP resolver using the underlying transport (direct for a root, its parent for a child). Do not point a connection's bootstrap resolver at a DNS server that only becomes available through that same connection. Instead, use a suitable bootstrap resolver and select the WireGuard node as the application DNS source.
+
+TUN DNS settings do not intercept application DNS in Proxy mode. A configured dialer resolver is handled separately.
+
+## Monitoring and diagnostics
+
+The main **Profiles** view displays the selected profile and its topology. The connection catalog has a separate tab. Active connections, sing-box logs, application logs and JSON previews are available in the collapsible lower panel.
+
+- A green link represents observed download traffic, a blue link upload traffic, and a gray link no observed traffic or no data. Arrows describe the configured connection path from the computer to an exit, not a measured physical packet route.
+- Profile totals use sing-box counters, including closed connections. Rates are averaged over the actual polling interval (approximately one second).
+- Node counters marked with `≈` are estimates based on samples of active connections and their routes/detours. Short-lived connections can be missed; physical interface traffic and encapsulation overhead are not measured. Do not add the values of nodes in the same chain to calculate total traffic.
+- After disconnecting, the final snapshot is retained in memory. A new engine session starts new counters. Unavailable API data is marked stale.
+
+**Tools → sing-box diagnostics** provides process status, PID, memory, CPU time, API data, logs, configuration check results, masked runtime JSON, and on-demand inspection of interfaces and routing tables. API availability alone does not establish tunnel connectivity.
+
+The sing-box log supports follow/pause and copying the retained buffer. Logs are bounded to 1,000 lines and 100 KB per profile (up to 64 profiles), and the list refreshes at most twice a second. Diagnostics polls the API only for the selected tab; large responses have a limited preview and can be copied in full.
+
+The separate application log records version/commit, executable and settings paths, engine location, selected routing/DNS exits, process status and errors. The file is in `data/logs/application-*.log`; background logging is bounded to two 1 MiB files per session and keeps up to ten recent logs at startup. Open logs belonging to other processes are not removed. Raw configuration, passwords, private keys and the engine's stdout/stderr are not intentionally written to the application log. Local paths and identifiers may still be sensitive: always review exported logs before sharing.
+
+### Edit while running
+
+Settings, the catalog, rules and topology can be edited while a profile is running. Saving changes does not stop the engine. If the effective configuration differs, the application marks the profile as needing a reconnect.
+
+Saved and active configurations can be inspected separately as masked JSON; the main topology and counters belong to the running session. Reconnect validates the new JSON with sing-box before stopping the old process. A successful check does not guarantee that the new connection will start or work; automatic rollback is not implemented. Deleting an active profile and downloading/replacing the engine while processes are running remain prohibited.
+
+### Connection settings
+
+**Node settings** shows the JSON of the selected node, with secrets masked by default. Choose **Edit connection** to change its catalog entry. The WireGuard editor, universal schema form and JSON editor work on a shared draft. Invalid input prevents switching to another representation; Cancel leaves the catalog unchanged. Updating a shared catalog entry affects all nodes that reference it. The editing form can contain real private keys.
+
+### System tray and languages
+
+**Settings → General → System Tray** enables minimize/close to tray by default. Start minimized and Start with Windows are opt-in. Hiding the window does not stop the engine or statistics. A click on the tray icon restores the same window; if tray registration fails, the taskbar window remains available. The tray menu can open the window, connections, logs, diagnostics and settings, or start/stop profiles. Exit stops the application-owned engine processes. A second launch activates the existing instance. Windows autostart does not automatically connect VPN profiles.
+
+The UI supports English, Russian and the system language selection. Switch via **Settings → General → Language** without restarting the VPN session. English is the fallback language; JSON, WireGuard INI and identifiers are culture-independent.
+
+## Build from source
+
+Pinned development versions: .NET SDK 10.0.405, Avalonia 12.2.2. Windows x64 is the primary target.
 
 ```powershell
 dotnet restore
@@ -20,107 +149,60 @@ dotnet build
 dotnet run --project src/TunnelTree.App
 ```
 
-Рабочая ветка — `develop`. Основную ветку `main` сохраняем как стабильную.
+The working development branch is `develop`; `main` is the published stable branch. Consult [AGENTS.md](AGENTS.md), [TODO.md](TODO.md) and [RESEARCH.md](RESEARCH.md) (Russian) for development rules, roadmap, experiments and validation history.
 
-- [TODO.md](TODO.md) — план и текущие задачи.
-- [RESEARCH.md](RESEARCH.md) — эксперименты, результаты и ограничения.
-- [AGENTS.md](AGENTS.md) — правила для разработчиков и агентов.
+Console and headless GUI tests:
 
-Репозиторий публичный. Не добавляйте реальные ключи, пароли, токены и VPN-конфигурации.
+```powershell
+dotnet run --project tests/TunnelTree.Schema.Tests -c Release
+dotnet run --project tests/TunnelTree.Gui.Tests -c Release
+```
 
-### Работа с обновлённым интерфейсом
+### Native AOT (Windows x64)
 
-В главном окне **Профили** — мониторинг выбранного профиля и его топологии. Каталог вынесен в отдельную вкладку, активные соединения и журналы — в общую сворачиваемую нижнюю панель. Цветные нити показывают оценочную скорость по существующим снимкам: зелёная — приём, синяя — отправка, серая — нет трафика или данных. Стрелка показывает направление настроенного подключения от компьютера к выходу, а не физический маршрут пакета.
-
-**Настроить профиль** открывает отдельный редактор профиля. Выберите запись каталога и узел схемы: «Независимое подключение» добавит корень, «Подключить через выбранный узел» — дочерний узел. Полная цепочка и предварительный путь видны перед операцией. Изменения дерева и DNS сохраняются сразу, как раньше; кнопка «Закрыть» не отменяет их. Диалог правил маршрутизации по-прежнему редактирует черновик с Save/Cancel.
-
-1. В Edit → Settings → Engine выберите `sing-box.exe` (относительный путь вычисляется от папки приложения). При пустом поле сначала проверяется `engine/sing-box.exe` рядом с приложением, затем закреплённый `artifacts/sing-box/sing-box-1.15.0-beta.4-windows-amd64/sing-box.exe` в папке приложения и её родительских папках. Если ядро не найдено, при первом показе главного окна предлагается скачать проверенную версию, выбрать собственный файл или отложить установку. Явно заданный путь меняется только при подтверждённом выборе; PATH не используется. В Settings → Engine доступно управление ядром.
-2. На вкладке Proxy настройте тип и начальный loopback-порт, на Logging — уровень `debug` или `trace`.
-3. Добавьте VPN в Connection catalog и создайте профиль. Откройте «Настроить профиль» и добавьте узел из выбранного VPN; «Подключить через выбранный узел» означает подключение через родительский VPN. Одиночный лист работает как раньше. Для нескольких ветвей откройте Routing / priorities и явно укажите выход по умолчанию и правила.
-4. Generate config — маскированный JSON. Check config — проверка движком без запуска. Connect — отдельный экземпляр на профиль, адрес и порт справа.
-5. В нижней вкладке **sing-box log** виден stdout/stderr и результат проверки выбранного профиля; Follow — прокрутка к концу. Running означает живой процесс, не доказанное соединение. **Application log** — отдельный, общий для всех профилей журнал приложения: версия/commit запущенного EXE, путь приложения и настроек, источник и абсолютный путь sing-box, итоговый выход и DNS-выход, состояние/PID/ExitCode сессий, ошибки операций. Копирование и пауза независимы от журнала ядра; полный текущий файл находится в `data/logs/application-*.log` рядом с приложением (Copy path). Фоновая запись ограничена двумя файлами по 1 MiB на сессию; при запуске сохраняются до десяти недавних журналов, открытые другими процессами не удаляются. Сырые JSON, пароли, ключи и stdout/stderr ядра в файл приложения не записываются; локальные пути и ID могут быть чувствительными, проверяйте перед отправкой.
-6. В режиме **Proxy** другие профили могут быть запущены через собственные loopback-порты. Системный прокси автоматически не меняется.
-7. Для **TUN** в Edit → Settings → TUN настройте интерфейс, адреса, MTU и strict route; на отдельной вкладке DNS — источники резолвинга. Остановите остальные профили, запустите приложение от администратора Windows, выберите TUN на главном экране, выполните Check config, затем Connect и подтвердите изменение системных маршрутов. Локальный proxy остаётся доступен. TUN использует выбранный выход по умолчанию (у старого профиля — единственный лист); DNS-запросы перехватываются; bootstrap DNS обращается напрямую, основной DNS выбирается независимо: системный (напрямую, по умолчанию для новых настроек), ручной напрямую либо ручной через выход по умолчанию. Старые явно заданные IP сохраняются. Это не проверенная защита от утечек/kill switch.
-8. **Tools → sing-box diagnostics** (или кнопка Diagnostics): отдельное окно с выбором профиля, текущим состоянием процесса, PID, памятью, временем CPU, API-данными о трафике/соединениях/маршрутах, журналом, результатом check, маскированным runtime JSON и ручным чтением параметров интерфейсов/таблицы маршрутизации. Доступность API не означает установленный VPN.
-9. Вкладка **Node settings** показывает JSON выбранного узла (маскированный по умолчанию); Edit connection открывает настройки каталога. В редакторе переключайтесь между специализированной формой WireGuard (включая INI), универсальной по схеме и JSON. Все представления используют один черновик; неверный ввод блокирует переход, Cancel не меняет каталог. Изменение общего подключения влияет на все узлы, ссылающиеся на него. JSON редактора содержит реальные ключи.
-
-Перед запуском TUN системный DNS определяется по действующему сетевому интерфейсу, исключая собственный TUN. На вкладке DNS отображаются найденный интерфейс и адреса; используется первый подходящий DNS, без скрытого перехода на внешний публичный резолвер. Bootstrap и прикладной DNS настраиваются отдельно. При Split DNS внутренние домены используют DNS соответствующего WG, остальные — общий DNS. При отсутствии подходящего DNS автоматическая конфигурация сообщает об ошибке. Опциональный мониторинг обнаруживает изменение адресов сети и помечает затронутые профили для переподключения; не меняет запущенную конфигурацию автоматически.
-
-Настройки, каталог, правила и дерево теперь можно редактировать при работающем профиле. Сохранение не останавливает ядро; если эффективная конфигурация изменилась, появится предупреждение «Настройки изменились» и команда переподключения. В JSON доступны сохранённая и реально запущенная конфигурации (секреты скрыты); топология и трафик главного окна относятся к работающей сессии. Перед остановкой при переподключении выполняется sing-box check. Успешный check не гарантирует доступность сети или запуск, автоматического отката нет. Удаление активного профиля и загрузка/замена ядра при активных процессах по-прежнему запрещены.
-
-В WireGuard INI `DNS = IP[, IP...]` хранится как метаданные каталога `_tt_wireguard_dns` и возвращается при экспорте INI. Список сохраняется, используется первый IP; автоматический fallback и поиск по DNS-суффиксам пока не реализованы. При выборе DNS конкретного WG его адрес должен входить в AllowedIPs одного из peer. В JSON ядра DNS создаётся в `dns.servers` с detour на тег экземпляра WG, а метаданные удаляются. Чтобы разрешить hostname VPN-сервера до подключения, используйте отдельный прямой bootstrap DNS; `domain_resolver` — тег резолвера установления соединения, не DNS внутри WG. IP в `domain_resolver` преобразуется в именованный UDP-резолвер, доступный напрямую для корня или через родителя для дочернего узла. Если адрес доступен только внутри самого WG, очистите `domain_resolver` и выберите WG как источник DNS профиля. Старые импорты, где DNS был отброшен, требуют повторно ввести DNS в INI/форме. В Proxy выбор источника DNS TUN не влияет на DNS приложений; явный dialer resolver обрабатывается отдельно.
-10. **Системный трей.** В Edit → Settings → General → System Tray: Minimize to tray и Close to tray по умолчанию включены, Start minimized и Start with Windows выключены. Скрытие окна не останавливает sing-box, TUN и сбор статистики. Один щелчок по значку восстанавливает то же главное окно. Start minimized выполняется только при первом открытии. Если иконку трея не удалось зарегистрировать, окно остаётся доступным на панели задач, независимо от настроек сворачивания. Открытый модальный диалог не прячется в трей вместе с владельцем. Меню трея открывает окно, Connections, журнал, диагностику и Settings, запускает и останавливает профили с теми же ограничениями, что и главное окно. Exit останавливает собственные процессы sing-box и завершает приложение. Повторный запуск активирует уже работающий экземпляр. Автозапуск записывается в автозагрузку текущего пользователя и не стартует VPN-профили; для TUN по-прежнему нужны права администратора.
-
-### Язык интерфейса
-
-Интерфейс использует стандартные `.resx` и `ResourceManager`. Файлы: `src/TunnelTree.App/Resources/Strings.resx` (английский, резервный) и `Strings.ru.resx`. Ключи стабильные (`Common_Save`, `Main_Profiles`), исходный английский текст ключом не служит. MSBuild при сборке генерирует публичный класс `TunnelTree.App.Resources.Strings`; Visual Studio для этого не нужен.
-
-В Edit → Settings → General параметр **Language**: System default, English, Русский. Значение хранится в существующем поле `language` файла настроек как `system`, `en` или `ru`. Старые `en-US` и `ru-RU` читаются как `en` и `ru`. Если поля нет или значение неизвестно, используется язык системы; неподдерживаемый язык системы заменяется английским. Отсутствующий перевод берётся из `Strings.resx`.
-
-Язык применяется до создания главного окна и переключается без перезапуска: подписи AXAML обновляются через `Loc`, окна, собранные в коде, и меню трея подписаны на смену языка. Смена языка не останавливает sing-box, не пересоздаёт менеджер подключений и не меняет системный прокси. JSON sing-box, INI WireGuard и идентификаторы сериализуются независимо от культуры.
-
-Подписи полей JSON Schema остаются в `Localization/en-US.json` и `ru-RU.json`. Каталог схемы следует выбранному языку интерфейса: `ru` → `ru-RU`, иначе `en-US`.
-
-Новый язык: добавить `Strings.<culture>.resx` с теми же ключами, включить культуру в `SatelliteResourceLanguages` проекта приложения и добавить пункт в `LocalizationService`. Полноту переводов проверяет `R034Tests`: отсутствующие и лишние ключи, пустые строки и совпадение плейсхолдеров `{n}`.
-
-Для Native AOT русский текст попадает в спутниковую сборку `ru/TunnelTree.App.resources.dll` рядом с EXE. Портативный комплект должен включать эту папку вместе с остальными файлами публикации. `InvariantGlobalization` не включается.
-
-Данные по умолчанию в `data/settings.json` и `data/configuration.json`; прежние установки могут хранить preferences в `settings.json` рядом с приложением. Каталог сохраняется сразу после успешных изменений. Файлы JSON и временные файлы содержат реальные секреты: не добавлять в Git и не пересылать без ручной проверки. Локальный журнал маскирует известные секреты, но не гарантирует безопасный экспорт.
-
-### Трафик и журнал
-
-В списке профилей и в карточках топологии отображаются Total (общий объём за текущий запуск ядра) и Speed (байты в секунду, усреднение за фактический интервал опроса около секунды), отдельно ↑ отправлено и ↓ принято. Профиль показывает счётчики sing-box, включая закрытые соединения. У узлов знак ≈ обозначает расчётную статистику логического трафика по снимкам активных соединений и их маршрутам/настроенным detour; короткие соединения между снимками могут не учитываться, расходы на инкапсуляцию/физические интерфейсы не измеряются. Узлы одной цепочки не суммировать. После остановки сохраняется последний снимок в памяти, при новом запуске счётчики начинают новую сессию. При недоступности API скорость отмечается как stale.
-
-Журнал хранится отдельно от UI, ограничен 1000 строками и 100 КБ на профиль (до 64 профилей). Обновление списка не чаще двух раз в секунду; Live / follow можно выключить для чтения, Copy log копирует весь сохранённый буфер, Clear очищает выбранный профиль. В окне диагностики опрашиваются только API выбранной вкладки, большие ответы имеют ограниченное отображение; Copy tab копирует полный полученный ответ.
-
-### Один TUN — несколько ветвей с приоритетами
-
-1. Создайте общий профиль, добавьте отдельные корни для удалённых сетей и корень с дочерним узлом для интернет-каскада. Настройки подключений используются из общего каталога.
-2. Откройте «Настроить профиль», выберите профиль или его узел и нажмите **Routing / priorities…**. Включите Explicit routing; выберите Everything else — конкретный узел или Direct (явный прямой выход).
-3. Создайте группы и правила. IP / CIDR, Domain (exact), Domain suffix, Process name, Executable path; в одном правиле значения через запятую или новую строку (логическое ИЛИ). Каждому правилу назначьте любой узел, в том числе промежуточный, либо Direct. Для выбранного узла есть + Rule for selected node.
-4. Меньшее число приоритета проверяется первым: сначала группы, затем правила внутри группы. При одинаковых числах сохраняется порядок списка. Перетаскивание за ↕ и стрелки меняют порядок и перенумеровывают соответствующий уровень (10, 20, 30…). Ручные числа сортируются при сохранении или кнопкой Sort by priority. Флажки исключают правила/группы из маршрутизации, но не удаляют VPN-узлы.
-5. Например, группа LAN (10): IP 192.168.1.0/24 → Direct, 192.168.2.0/24 → первый WG, 192.168.3.0/24 → второй WG; группа Internet (20): Cursor.exe и chatgpt.com отдельными правилами → последний узел цепочки. Everything else → Direct. Перед Connect выполните Check config. Если нужен режим по процессам, используйте TUN.
-6. Редактируйте при остановленном профиле. Для каскада выберите существующий транспорт на схеме и новый выход в каталоге. Чтобы изменить родителя уже существующего узла, выберите «Перенести ветвь…» — ID узлов и ссылки правил сохраняются. Повторное добавление одной записи WireGuard в профиль требует подтверждения. При удалении ветви, на которую ссылаются правила или конечный маршрут, редактор предложит явно выбрать новый выход и/или удалить затронутые правила. При удалении правил трафик может перейти на другие правила или выход по умолчанию. Записи каталога сохраняются. Сохранение атомарное, Cancel не меняет профиль. Прежние профили без routing продолжают работать, если имеют один лист.
-
-Все ветви этого общего профиля работают в единственном процессе с одним TUN. Отдельные Proxy-профили по-прежнему запускаются независимо. Объединение нескольких уже сохранённых профилей в одну TUN-сессию и изменение активного набора ветвей без остановки пока не реализованы. Правила DNS intercept и sniff (при правилах доменов) ставятся перед пользовательскими; DNS reverse mapping включается для доменных правил. Источник DNS задаётся отдельно от выхода трафика в «Настроить профиль → Настройки → Источник DNS (TUN)»: общий DNS приложения (прежнее поведение), DNS выбранного WG для всех прикладных запросов либо Split DNS по активным доменным правилам и их приоритету. В Split DNS правила IP и процессов не определяют резолвер; остальные домены используют общий DNS. Реальный трафик TUN на Windows необходимо проверить.
-
-
-### Нативная публикация Windows x64 (Native AOT)
-
-Обычные Debug/Release остаются без изменений в способе запуска. Для нативной публикации
-потребуются .NET SDK 10 и Visual Studio Build Tools с компонентами «Разработка классических приложений на C++», MSVC x64 и Windows SDK.
+Install .NET SDK 10 and Visual Studio Build Tools with Desktop development with C++, MSVC x64 and the Windows SDK.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Publish-NativeAot.ps1
 ```
 
-В VS Code: Ctrl+Shift+B → TunnelTree: Publish Native AOT (Windows x64).
-Результат: `artifacts/publish/native-aot/win-x64/TunnelTree.App.exe`.
-Копируйте всю папку публикации, а не только EXE: Avalonia может иметь отдельные
-нативные библиотеки, а русский интерфейс — файл `ru/TunnelTree.App.resources.dll`.
-`sing-box.exe` можно установить при первом запуске или взять из полного portable-архива (папка `engine`).
-Скрипт проверяет, что динамическая генерация кода недоступна, JSON маршрутизации
-читается/пишется, идентификатор сборки доступен и встроенная схема доступна. Это не проверка GUI или VPN.
-Профили и настройки в отдельной папке публикации не копируются из обычной сборки автоматически.
+The output is `artifacts/publish/native-aot/win-x64/TunnelTree.App.exe`. In VS Code, use Ctrl+Shift+B → TunnelTree: Publish Native AOT (Windows x64).
 
-### Portable-релизы Windows x64
+Copy the entire output directory, including native Avalonia dependencies and `ru/TunnelTree.App.resources.dll`. The native self-check verifies configuration serialization, build identity and embedded schema access with dynamic code generation unavailable; it does not test the GUI or real VPN connectivity.
+
+For localization, the UI uses .resx/ResourceManager, with English resources in `src/TunnelTree.App/Resources/Strings.resx` and Russian in `Strings.ru.resx`. Schema field translations reside in `Localization/en-US.json` and `ru-RU.json`. To add a language, create a matching `Strings.<culture>.resx`, update `SatelliteResourceLanguages` and add a language option to `LocalizationService`. Follow the existing resource-key and placeholder conventions; localization tests check coverage. `InvariantGlobalization` remains disabled.
+
+### Build portable release packages
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Release.ps1 -Version 0.1.0-alpha.1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Release.ps1 -Version 0.1.0-alpha.5
 ```
 
-Сборка идёт в новом временном каталоге, не из установленного приложения. Результат в `artifacts/release/dist/`: `TunnelTree-win-x64.zip` (без ядра), `TunnelTree-win-x64-full.zip` (с проверенным официальным ядром) и `SHA256SUMS.txt`. Если каталог назначения не пуст, используйте новое имя через `-OutputDirectory`. Архивы проверяются на наличие EXE и языковых ресурсов, отсутствие managed EXE DLL и пользовательских настроек. Распакуйте в отдельную папку, запускайте `TunnelTree.App.exe`; для TUN нужны права администратора. Перенос собственного каталога data между версиями выполняйте отдельно, с резервной копией.
+The packages and their checksums appear in `artifacts/release/dist/`. The script uses a clean temporary directory; use `-OutputDirectory` for a new destination if the default directory is not empty. It checks for the executable and language resources and excludes managed application EXE DLLs and user configurations. Keep a backup before migrating your own `data` folder.
 
-Проверенная версия и SHA-256 исходного ZIP находятся в `scripts/engine-package.json`, который встроен в приложение. При отсутствии ядра в обычном видимом запуске предложение установки открывается один раз, с возможностью отказаться; при старте свёрнутым его можно открыть через Settings. Никаких фоновых загрузок при наличии ядра. Скачивание официального ZIP асинхронно, с прогрессом и отменой; после SHA-256 проверяются структура архива и `sing-box version`, затем заменяется только выделенная папка engine. Старая папка сохраняется как `engine.backup-*`; сбой до замены не трогает старое ядро. Загрузить ядро можно и при отмене последующего окна Settings, но выбор пути в Settings сохраняется только по OK. Проверка релизов GitHub информационная: неподтверждённая новая версия никогда не устанавливается автоматически. Полный архив сохраняет исходные файлы ядра и содержит ссылку на его исходный код и текст GPL.
+The pinned engine version and source ZIP SHA-256 are in `scripts/engine-package.json`. The download is asynchronous and cancelable; the checksum, ZIP structure and `sing-box version` are checked before replacing only the engine directory. The old engine directory is kept as an `engine.backup-*` backup. Release availability checks are informational. The full archive includes the original engine files, its source-code reference and GPL text.
 
-После проверки ветки для публикации достаточно поставить тег, например:
+The GitHub Actions release workflow builds Release, runs console/headless GUI tests, performs Native AOT publication and self-check, packages both ZIP files and publishes checksums with the release. Push a new `v*` tag on a verified commit **without `[skip ci]`**. A suffix such as `-alpha.5` creates a pre-release. Do not create the release manually before this workflow publishes it. Manual workflow dispatch builds artifacts only; it does not publish a release.
 
-```powershell
-git tag v0.1.0-alpha.1
-git push origin v0.1.0-alpha.1
-```
+For startup measurements, pass the published executable to `scripts/Measure-Startup.ps1 -Executable`. Compare startup time, memory and total publication size on the same machine and with the same methodology.
 
-`release.yml` запускает Windows Release, консольные и headless GUI-тесты, сборку NativeAOT с самопроверкой, упаковку и публикацию обоих ZIP и SHA256SUMS в GitHub Releases. Теги с суффиксом `-...` публикуются как pre-release. Ручной запуск workflow только строит артефакты, не создаёт релиз. Не ставьте тег до проверки CI и своего VPN-профиля. Тег должен указывать на коммит без `[skip ci]`.
+## Current limitations
 
-Для измерений можно передать EXE в `scripts/Measure-Startup.ps1 -Executable`.
-Сравнение времени, памяти и размера с обычной Release-сборкой выполняется на одной машине.
+- Windows x64 is the verified build target. Other operating systems and all network configurations have not been tested.
+- One active TUN profile is supported; several branches can share it. Multiple independent simultaneous TUN profiles, merging separate saved profiles into a TUN session and live in-place topology updates are not implemented.
+- Traffic per node is an estimate, not physical WireGuard interface accounting.
+- System DNS detection uses the first suitable address; complete Windows multi-interface/NRPT behavior, resolver failover and DNS search suffixes are not implemented.
+- No verified kill switch, comprehensive DNS-leak protection or automatic rollback after a failed reconnect is claimed. Validate your own tunnels and fallback routes before relying on them.
+- [Windows CI for the application code in alpha.5](https://github.com/grig27/TunnelTree/actions/runs/52244517682) passed 510 console tests and 141 headless GUI tests in each build configuration, including a real local proxy-process test. Native AOT and portable archive generation also passed. This is not a comprehensive real-world TUN, Wi-Fi transition or leak test.
+
+## Data and privacy
+
+Default configuration and settings are stored in `data/configuration.json` and `data/settings.json` next to the application. Older installations may store preferences in a separate `settings.json`. Different publication directories do not automatically share profiles.
+
+Configuration and temporary files may contain real secrets. Do not commit credentials, private keys, passwords, VPN configurations or unreviewed diagnostic logs. Masking known secrets in logs does not guarantee that all exported information is safe to share.
+
+## Feedback
+
+Have an unusual topology or a routing scenario that existing clients make difficult? Open an [issue](https://github.com/grig27/TunnelTree/issues) with a simplified example, reproduction steps and masked diagnostics.
+
+TunnelTree started as a real-world experiment in learning modern .NET and building a more intuitive tool for complex network routing. See the [Russian documentation](README.ru.md) for additional background and detailed development notes.
