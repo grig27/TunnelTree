@@ -60,13 +60,14 @@ internal static class NativeAotCheck
     {
         string[] addresses = ["172.19.0.1/30", "fd00::1/64"];
         var settings = new ApplicationSettings(singBoxPath: "engine/sing-box.exe",
-            baseSettings: new SingBoxBaseSettings(tun: new TunSettings(address: addresses)),
+            baseSettings: new SingBoxBaseSettings(tun: new TunSettings(address: addresses, dnsMode: PrimaryDnsMode.System, bootstrapDnsAutomatic: true)),
             tray: new TraySettings(false, true, true, false));
         string json = settings.WriteJson().ToJsonString(TunnelTreeJson.Indented);
         var read = ApplicationSettings.TryRead(JsonNode.Parse(json) as JsonObject);
         var legacy = ApplicationSettings.TryRead(JsonNode.Parse("""{"version":2,"storageDirectory":"data","singBox":{}}""") as JsonObject);
         return read.Succeeded && read.Settings?.SingBoxPath == settings.SingBoxPath &&
             read.Settings.BaseSettings.Tun!.Address.SequenceEqual(addresses) &&
+            read.Settings.BaseSettings.Tun.DnsMode == PrimaryDnsMode.System && read.Settings.BaseSettings.Tun.BootstrapDnsAutomatic &&
             read.Settings.Tray.MinimizeToTray == false && read.Settings.Tray.StartMinimized &&
             legacy.Succeeded && legacy.Settings?.Tray.MinimizeToTray == true && legacy.Settings.Tray.CloseToTray &&
             !legacy.Settings.Tray.StartMinimized && !legacy.Settings.Tray.StartWithWindows &&

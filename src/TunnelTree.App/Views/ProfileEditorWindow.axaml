@@ -12,6 +12,12 @@
         <StackPanel Spacing="4">
             <TextBlock Text="{Binding SelectedProfileName}" FontSize="20" FontWeight="SemiBold"/>
             <TextBlock Text="{Binding [Topology_ImmediateSave], Source={x:Static l:Loc.Current}}" Opacity=".8" TextWrapping="Wrap"/>
+            <Border IsVisible="{Binding HasPendingChanges}" BorderBrush="#C88B31" BorderThickness="1" CornerRadius="5" Padding="8">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{Binding [Pending_Reconnect], Source={x:Static l:Loc.Current}}" Command="{Binding ReconnectCommand}" Margin="8,0,0,0"/>
+                    <TextBlock Text="{Binding PendingSettingsText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
         </StackPanel>
         <TabControl Grid.Row="1">
             <TabItem Header="{Binding [Topology_Title], Source={x:Static l:Loc.Current}}">
@@ -75,7 +81,14 @@
                         <Button Content="{Binding [Main_GenerateConfig], Source={x:Static l:Loc.Current}}" Command="{Binding GenerateConfigCommand}" Margin="0,0,4,0" ToolTip.Tip="{Binding Actions.Generate.Hint}" ToolTip.ShowOnDisabled="True"/>
                         <Button Content="{Binding [Main_CheckConfig], Source={x:Static l:Loc.Current}}" Command="{Binding CheckConfigCommand}" ToolTip.Tip="{Binding Actions.Check.Hint}" ToolTip.ShowOnDisabled="True"/>
                     </WrapPanel>
-                    <TextBox Grid.Row="1" Text="{Binding GeneratedConfigPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/>
+                    <TabControl Grid.Row="1">
+                        <TabItem Header="{Binding [Pending_SavedJson], Source={x:Static l:Loc.Current}}">
+                            <TextBox Text="{Binding GeneratedConfigPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/>
+                        </TabItem>
+                        <TabItem Header="{Binding [Pending_RunningJson], Source={x:Static l:Loc.Current}}">
+                            <TextBox Text="{Binding RunningConfigPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/>
+                        </TabItem>
+                    </TabControl>
                 </Grid>
             </TabItem>
             <TabItem Header="{Binding [Main_CheckResult], Source={x:Static l:Loc.Current}}">

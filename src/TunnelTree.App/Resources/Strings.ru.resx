@@ -842,7 +842,7 @@
     <value>Остановите все профили перед изменением настроек.</value>
   </data>
   <data name="Hint_Cmd_Settings" xml:space="preserve">
-    <value>Изменить настройки приложения, движка, прокси и TUN.</value>
+    <value>Изменить настройки приложения, движка, прокси, TUN и DNS. Сетевые изменения применяются при переподключении.</value>
   </data>
   <data name="Hint_Cmd_AddProfile" xml:space="preserve">
     <value>Создать пустой VPN-профиль.</value>
@@ -1184,7 +1184,7 @@
     <value>Добавить Peer</value>
   </data>
   <data name="Wg_DnsNote" xml:space="preserve">
-    <value>DNS из INI сохраняется в каталоге. Выберите этот узел или Split DNS в настройках профиля TUN.</value>
+    <value>DNS из INI не применяется к endpoint sing-box. Настраивается отдельно.</value>
   </data>
   <data name="Wg_CidrPlaceholder" xml:space="preserve">
     <value>IP/CIDR через запятую</value>
@@ -1244,7 +1244,7 @@
     <value>Интервал keepalive в секундах; 0 отключает.</value>
   </data>
   <data name="Hint_Wg_Dns" xml:space="preserve">
-    <value>DNS-серверы внутри туннеля, через запятую. Первый IP используется как основной; domain_resolver — отдельный DNS для подключения к серверу VPN.</value>
+    <value>DNS из INI не применяется автоматически к endpoint.</value>
   </data>
   <data name="Hint_Wg_Mtu" xml:space="preserve">
     <value>Максимальный размер пакета в байтах.</value>
@@ -1343,7 +1343,7 @@
     <value>Явная маршрутизация (несколько ветвей / правил)</value>
   </data>
   <data name="Routing_Help" xml:space="preserve">
-    <value>Меньший приоритет проверяется первым. Перетащите ↕ или используйте стрелки; ручные числа сортируются при сохранении. Правило совпадает с любым из своих значений. «…» открывает текстовое редактирование правила, включая префиксы. «Текст» переключает группу между списком и смешанной или расширенной текстовой формой. «+ List» добавляет правила из текста. Источник DNS выбирается отдельно в настройках профиля.</value>
+    <value>Меньший приоритет проверяется первым. Перетащите ↕ или используйте стрелки; ручные числа сортируются при сохранении. Правило совпадает с любым из своих значений. «…» открывает текстовое редактирование правила, включая префиксы. «Текст» переключает группу между списком и смешанной или расширенной текстовой формой. «+ List» добавляет правила из текста. Общий DNS TUN следует выходу по умолчанию.</value>
   </data>
   <data name="Routing_EverythingElse" xml:space="preserve">
     <value>Остальной трафик →</value>
@@ -1793,7 +1793,7 @@
     <value>Не удалось загрузить настройки: </value>
   </data>
   <data name="Error_SettingsBlocked" xml:space="preserve">
-    <value>Конфигурация недоступна или профили ещё активны. Остановите все профили перед изменением настроек.</value>
+    <value>Конфигурация недоступна или приложение завершает работу.</value>
   </data>
   <data name="Error_DestinationCatalog" xml:space="preserve">
     <value>В каталоге назначения уже есть данные. Выберите пустой каталог.</value>
@@ -2059,7 +2059,7 @@
     <value>Источник DNS (TUN)</value>
   </data>
   <data name="DnsSource_Application" xml:space="preserve">
-    <value>Общий DNS приложения (через конечный выход)</value>
+    <value>Основной DNS (общие настройки)</value>
   </data>
   <data name="DnsSource_Split" xml:space="preserve">
     <value>По доменным правилам (Split DNS)</value>
@@ -2069,5 +2069,76 @@
   </data>
   <data name="DnsSource_Hint" xml:space="preserve">
     <value>Выберите общий DNS, конкретный узел WireGuard для всех запросов или Split DNS по правилам доменов/суффиксов. DNS для установки VPN (bootstrap) остаётся отдельным. Правила IP и процессов не определяют DNS-сервер.</value>
+  </data>
+  <data name="Settings_Dns" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="Dns_ModeSystem" xml:space="preserve">
+    <value>Автоматически — DNS текущей сети (напрямую)</value>
+  </data>
+  <data name="Dns_ModeDirect" xml:space="preserve">
+    <value>Ручной DNS — напрямую</value>
+  </data>
+  <data name="Dns_ModeDefaultExit" xml:space="preserve">
+    <value>Ручной DNS — через выход по умолчанию</value>
+  </data>
+  <data name="Dns_BootstrapTitle" xml:space="preserve">
+    <value>Bootstrap DNS</value>
+  </data>
+  <data name="Dns_BootstrapAutomatic" xml:space="preserve">
+    <value>Использовать DNS текущей сети</value>
+  </data>
+  <data name="Dns_BootstrapNote" xml:space="preserve">
+    <value>Разрешает имена серверов VPN до подключения. Всегда напрямую; в ручном режиме укажите один unicast IP.</value>
+  </data>
+  <data name="Dns_PrimaryTitle" xml:space="preserve">
+    <value>Основной DNS (TUN)</value>
+  </data>
+  <data name="Dns_PrimaryNote" xml:space="preserve">
+    <value>Профиль может переопределить этот DNS узлом WireGuard или Split DNS. Системный DNS идёт напрямую, даже если выход по умолчанию — VPN.</value>
+  </data>
+  <data name="Dns_DetectedTitle" xml:space="preserve">
+    <value>Обнаруженные системные DNS</value>
+  </data>
+  <data name="Dns_Detected" xml:space="preserve">
+    <value>Интерфейс: {0}
+Доступны: {1}
+Выбран основной: {2}</value>
+  </data>
+  <data name="Dns_NoneDetected" xml:space="preserve">
+    <value>Системный DNS не найден. Подключитесь к сети или выберите ручной DNS.</value>
+  </data>
+  <data name="Dns_Refresh" xml:space="preserve">
+    <value>Обновить системный DNS</value>
+  </data>
+  <data name="Dns_Monitor" xml:space="preserve">
+    <value>Отслеживать изменения DNS сети</value>
+  </data>
+  <data name="Dns_MonitorNote" xml:space="preserve">
+    <value>DNS сети определяется перед каждым подключением. При изменении сети может потребоваться переподключение; автоматического отключения нет. Пока используется первый подходящий DNS-адрес.</value>
+  </data>
+  <data name="Pending_Settings" xml:space="preserve">
+    <value>Изменения сохранены. Активное подключение использует прежнюю конфигурацию. Переподключитесь для применения.</value>
+  </data>
+  <data name="Pending_Short" xml:space="preserve">
+    <value>Требуется переподключение</value>
+  </data>
+  <data name="Pending_Reconnect" xml:space="preserve">
+    <value>Переподключить</value>
+  </data>
+  <data name="Pending_SavedJson" xml:space="preserve">
+    <value>Сохранённая / следующее подключение</value>
+  </data>
+  <data name="Pending_RunningJson" xml:space="preserve">
+    <value>Активная конфигурация</value>
+  </data>
+  <data name="Pending_PreflightFailed" xml:space="preserve">
+    <value>Проверка новой конфигурации не прошла. Активное подключение не остановлено; см. результат проверки.</value>
+  </data>
+  <data name="Pending_ChangedDuringCheck" xml:space="preserve">
+    <value>Конфигурация или сеть изменилась во время переподключения. Проверьте сохранённую конфигурацию и повторите попытку.</value>
+  </data>
+  <data name="Hint_StopProfileBeforeDelete" xml:space="preserve">
+    <value>Отключите профиль перед удалением. Редактирование разрешено во время подключения.</value>
   </data>
 </root>

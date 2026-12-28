@@ -53,6 +53,12 @@
                             </DockPanel>
                             <StackPanel Grid.Row="1" Spacing="3">
                                 <TextBlock Text="{Binding ProcessStateText}" TextWrapping="Wrap" Opacity=".85"/>
+                                <Border IsVisible="{Binding HasPendingChanges}" BorderBrush="#C88B31" BorderThickness="1" CornerRadius="5" Padding="8">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="{Binding [Pending_Reconnect], Source={x:Static l:Loc.Current}}" Command="{Binding ReconnectCommand}" Margin="8,0,0,0"/>
+                                        <TextBlock Text="{Binding PendingSettingsText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </Border>
                                 <WrapPanel>
                                     <TextBlock Text="{Binding SelectedProfileItem.TrafficRate}" FontSize="17" FontWeight="SemiBold" Margin="0,0,16,0"/>
                                     <TextBlock Text="{Binding SelectedProfileItem.TrafficTotal}" VerticalAlignment="Center" Opacity=".8"/>
@@ -64,10 +70,10 @@
                                 <TextBlock Text="{Binding [Topology_Title], Source={x:Static l:Loc.Current}}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
                             </DockPanel>
                             <Border Grid.Row="3" BorderBrush="#708090" BorderThickness="1" CornerRadius="8" Padding="4">
-                                <ui:TopologyView x:Name="ProfileTopology" Root="{Binding SelectedProfileItem}" SelectedItem="{Binding SelectedTreeItem, Mode=TwoWay}"/>
+                                <ui:TopologyView x:Name="ProfileTopology" Root="{Binding MonitoringRoot}" SelectedItem="{Binding MonitoringSelection, Mode=TwoWay}"/>
                             </Border>
                             <StackPanel Grid.Row="4" Spacing="2">
-                                <TextBlock Text="{Binding SelectedTopologyPath}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SelectedTopologyPath}"/>
+                                <TextBlock Text="{Binding MonitoringPath}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding MonitoringPath}"/>
                                 <TextBlock Text="{Binding [Topology_TrafficLegend], Source={x:Static l:Loc.Current}}" FontSize="11" Opacity=".8" TextWrapping="Wrap"/>
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Content="{Binding [Topology_TogglePanel], Source={x:Static l:Loc.Current}}" Click="OnTogglePanel" ToolTip.Tip="{Binding [Topology_TogglePanelHint], Source={x:Static l:Loc.Current}}"/>
@@ -169,7 +175,14 @@
                     </Grid>
                 </TabItem>
                 <TabItem Header="{Binding [Main_GeneratedJson], Source={x:Static l:Loc.Current}}">
-                    <TextBox Text="{Binding GeneratedConfigPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap" ToolTip.Tip="{Binding [Hint_Main_GeneratedJson], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                    <TabControl>
+                        <TabItem Header="{Binding [Pending_SavedJson], Source={x:Static l:Loc.Current}}">
+                            <TextBox Text="{Binding GeneratedConfigPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/>
+                        </TabItem>
+                        <TabItem Header="{Binding [Pending_RunningJson], Source={x:Static l:Loc.Current}}">
+                            <TextBox Text="{Binding RunningConfigPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="NoWrap"/>
+                        </TabItem>
+                    </TabControl>
                 </TabItem>
                 <TabItem Header="{Binding [Main_CheckResult], Source={x:Static l:Loc.Current}}">
                     <TextBox Text="{Binding CheckConfigResult, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" TextWrapping="Wrap" ToolTip.Tip="{Binding [Hint_Main_CheckResult], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>

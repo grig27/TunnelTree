@@ -14,6 +14,7 @@ public static class SingBoxRuntimePolicy
 {
     internal const string TunTag = "tt-tun";
     internal const string RemoteDnsTag = "tt-dns-tunnel";
+    internal const string DirectDnsTag = "tt-dns-direct";
     internal const string BootstrapDnsTag = "tt-dns-bootstrap";
     private const string WireGuardDnsPrefix = "tt-dns-wg-";
     private const string ResolverDnsPrefix = "tt-dns-resolver-";
@@ -28,6 +29,23 @@ public static class SingBoxRuntimePolicy
     ];
 
     public static TunSettings DefaultTunSettings => new(false, "TunnelTree", new[] { "172.19.0.1/30", "fdfe:dcba:9876::1/126" }, 1500, true, true);
+
+    public static TunSettings AutomaticTunSettings => new(false, "TunnelTree", DefaultTunSettings.Address, 1500, true, true,
+        dnsMode: PrimaryDnsMode.System, bootstrapDnsAutomatic: true);
+
+    /// <summary>Resolve automatic DNS from a caller-supplied pre-TUN snapshot. Never fall back to a public resolver.</summary>
+    public static SingBoxBaseSettings ResolveSystemDns(SingBoxBaseSettings source, SystemDnsSnapshot snapshot)
+    {
+        var tun = source.Tun ?? DefaultTunSettings;
+        if (tun.DnsMode != PrimaryDnsMode.System && !tun.BootstrapDnsAutomatic) return source;
+        var address = snapshot.Primary;
+        if (!IsDnsAddress(address))
+            throw new InvalidOperationException("No usable system DNS on the active underlay. Connect to a network or configure DNS manually.");
+        return source.WithTun(new TunSettings(tun.Enabled, tun.InterfaceName, tun.Address, tun.Mtu, tun.AutoRoute, tun.StrictRoute,
+            tun.DnsMode == PrimaryDnsMode.System ? address : tun.DnsServer,
+            tun.BootstrapDnsAutomatic ? address : tun.BootstrapDnsServer,
+            tun.DnsMode == PrimaryDnsMode.System ? PrimaryDnsMode.Direct : tun.DnsMode, false, tun.MonitorSystemDns));
+    }
 
     public static SingBoxBaseSettings CreateLoopbackOnlySettings(SingBoxBaseSettings? source = null, int? port = null)
     {
@@ -49,15 +67,18 @@ public static class SingBoxRuntimePolicy
         var tun = source?.Tun ?? DefaultTunSettings;
         var name = string.IsNullOrWhiteSpace(tun.InterfaceName) ? DefaultTunSettings.InterfaceName : tun.InterfaceName;
         var addresses = tun.Address.Count == 0 ? DefaultTunSettings.Address : tun.Address;
-        if (!IsDnsAddress(tun.DnsServer) || !IsDnsAddress(tun.BootstrapDnsServer))
+        if ((tun.DnsMode != PrimaryDnsMode.System && !IsDnsAddress(tun.DnsServer)) ||
+            (!tun.BootstrapDnsAutomatic && !IsDnsAddress(tun.BootstrapDnsServer)))
             throw new InvalidOperationException("TUN DNS and bootstrap DNS must be non-loopback unicast IP addresses.");
         return new SingBoxBaseSettings(loopback.Logging, loopback.LocalProxy, loopback.SystemProxy,
-            new TunSettings(true, name, addresses, tun.Mtu ?? 1500, true, tun.Address.Count == 0 ? true : tun.StrictRoute, tun.DnsServer, tun.BootstrapDnsServer));
+            new TunSettings(true, name, addresses, tun.Mtu ?? 1500, true, tun.Address.Count == 0 ? true : tun.StrictRoute, tun.DnsServer, tun.BootstrapDnsServer, tun.DnsMode, tun.BootstrapDnsAutomatic, tun.MonitorSystemDns));
     }
 
     public static JsonObject BuildRuntime(VpnProfile profile, IReadOnlyDictionary<string, VpnConnection> catalog,
-        SingBoxBaseSettings source, int port, SingBoxRuntimeMode mode)
+        SingBoxBaseSettings source, int port, SingBoxRuntimeMode mode, SystemDnsSnapshot? systemDns = null)
     {
+        if (mode == SingBoxRuntimeMode.Tun && source.Tun is { } configured && (configured.DnsMode == PrimaryDnsMode.System || configured.BootstrapDnsAutomatic))
+            source = ResolveSystemDns(source, systemDns ?? SystemDnsSnapshot.Capture([configured.InterfaceName ?? "TunnelTree"]));
         var settings = mode == SingBoxRuntimeMode.Tun ? CreateTunSettings(source, port) : CreateLoopbackOnlySettings(source, port);
         var config = SingBoxConfigBuilder.Build(profile, catalog, settings);
         if (mode == SingBoxRuntimeMode.Tun)
@@ -76,10 +97,11 @@ public static class SingBoxRuntimePolicy
             if (domainRules) rules.Add(new JsonObject { ["action"] = "sniff" });
             foreach (var rule in userRules) rules.Add(rule?.DeepClone());
             route["rules"] = rules;
+            string applicationTag = settings.Tun!.DnsMode == PrimaryDnsMode.Direct ? DirectDnsTag : RemoteDnsTag;
             var servers = new JsonArray(
                 CreateDnsServer(BootstrapDnsTag, settings.Tun!.BootstrapDnsServer),
-                CreateFinalDnsServer(config, final, settings.Tun.DnsServer));
-            var dns = new JsonObject { ["servers"] = servers, ["final"] = RemoteDnsTag };
+                applicationTag == DirectDnsTag ? CreateDnsServer(applicationTag, settings.Tun.DnsServer) : CreateFinalDnsServer(config, final, settings.Tun.DnsServer));
+            var dns = new JsonObject { ["servers"] = servers, ["final"] = applicationTag };
             var wgDns = GetWireGuardDns(profile, catalog);
             if (profile.DnsSource == VpnProfile.SplitDns)
             {
@@ -90,7 +112,7 @@ public static class SingBoxRuntimePolicy
                     string? kind = rule.ContainsKey("domain") ? "domain" : rule.ContainsKey("domain_suffix") ? "domain_suffix" : null;
                     if (kind is null) continue;
                     string target = rule["outbound"]!.GetValue<string>();
-                    string dnsTag = RemoteDnsTag;
+                    string dnsTag = applicationTag;
                     if (wgDns.TryGetValue(target, out var address))
                     {
                         dnsTag = WireGuardDnsPrefix + target;
@@ -119,7 +141,14 @@ public static class SingBoxRuntimePolicy
         }
         // Explicit dialer resolvers are underlay DNS, never the WireGuard client DNS.
         // IPs entered in the editor are translated into actual DNS server tags.
-        ConfigureDialerResolvers(config, source.Tun?.BootstrapDnsServer ?? DefaultTunSettings.BootstrapDnsServer);
+        string bootstrap = source.Tun?.BootstrapDnsServer ?? DefaultTunSettings.BootstrapDnsServer;
+        if (mode == SingBoxRuntimeMode.Proxy && source.Tun is { BootstrapDnsAutomatic: true } proxyTun &&
+            RuntimeNodes(config).Any(n => ReadResolver(n) is not null))
+        {
+            bootstrap = (systemDns ?? SystemDnsSnapshot.Capture([proxyTun.InterfaceName ?? "TunnelTree"])).Primary ??
+                throw new InvalidOperationException("No usable system DNS on the active underlay. Connect to a network or configure DNS manually.");
+        }
+        ConfigureDialerResolvers(config, bootstrap);
         ValidateRuntimeConfig(config, mode);
         return config;
     }
@@ -367,12 +396,15 @@ public static class SingBoxRuntimePolicy
         var nodes = RuntimeNodes(config).ToDictionary(n => n["tag"]!.GetValue<string>(), StringComparer.Ordinal);
         if (!tun && !nodes.Values.Any(node => ReadResolver(node) is not null)) throw new InvalidOperationException(message);
         var serverTags = new HashSet<string>(StringComparer.Ordinal) { BootstrapDnsTag };
+        string applicationTag = RemoteDnsTag;
         if (tun)
         {
             string final = route["final"]?.GetValue<string>() ?? throw new InvalidOperationException(message);
-            if (!nodes.ContainsKey(final) || !ValidDns(servers[1], address => CreateFinalDnsServer(config, final, address)))
+            if (servers[1]?["tag"]?.ToString() == DirectDnsTag) applicationTag = DirectDnsTag;
+            if (!nodes.ContainsKey(final) || !ValidDns(servers[1], address => applicationTag == DirectDnsTag
+                    ? CreateDnsServer(DirectDnsTag, address) : CreateFinalDnsServer(config, final, address)))
                 throw new InvalidOperationException(message);
-            serverTags.Add(RemoteDnsTag);
+            serverTags.Add(applicationTag);
         }
 
         for (int i = tun ? 2 : 1; i < servers.Count; i++)
@@ -400,7 +432,7 @@ public static class SingBoxRuntimePolicy
         }
         string? dnsFinal = dns["final"]?.ToString();
         if (dnsFinal is null || !serverTags.Contains(dnsFinal) ||
-            (tun ? dnsFinal != RemoteDnsTag && !dnsFinal.StartsWith(WireGuardDnsPrefix, StringComparison.Ordinal) : dnsFinal != BootstrapDnsTag))
+            (tun ? dnsFinal != applicationTag && !dnsFinal.StartsWith(WireGuardDnsPrefix, StringComparison.Ordinal) : dnsFinal != BootstrapDnsTag))
             throw new InvalidOperationException(message);
         // Only direct bootstrap and the resolver for this node's parent are valid dialer resolvers.
         // A resolver using the node itself or a descendant would require the node to be connected first.
@@ -411,14 +443,14 @@ public static class SingBoxRuntimePolicy
 
         if (dns.ContainsKey("rules"))
         {
-            if (dnsFinal != RemoteDnsTag || dns["rules"] is not JsonArray rules) throw new InvalidOperationException(message);
+            if (dnsFinal != applicationTag || dns["rules"] is not JsonArray rules) throw new InvalidOperationException(message);
             var expected = new JsonArray();
             foreach (var rule in (route["rules"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
             {
                 string? kind = rule.ContainsKey("domain") ? "domain" : rule.ContainsKey("domain_suffix") ? "domain_suffix" : null;
                 if (kind is null) continue;
                 string tag = WireGuardDnsPrefix + rule["outbound"]!.GetValue<string>();
-                expected.Add(new JsonObject { [kind] = rule[kind]!.DeepClone(), ["action"] = "route", ["server"] = serverTags.Contains(tag) ? tag : RemoteDnsTag });
+                expected.Add(new JsonObject { [kind] = rule[kind]!.DeepClone(), ["action"] = "route", ["server"] = serverTags.Contains(tag) ? tag : applicationTag });
             }
             if (!JsonNode.DeepEquals(rules, expected)) throw new InvalidOperationException(message);
         }

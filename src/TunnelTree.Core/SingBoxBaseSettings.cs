@@ -54,6 +54,8 @@ public sealed class SystemProxySettings
     }
 }
 
+public enum PrimaryDnsMode { DefaultExit, Direct, System }
+
 public sealed class TunSettings
 {
     public bool Enabled { get; }
@@ -64,8 +66,12 @@ public sealed class TunSettings
     public bool StrictRoute { get; }
     public string DnsServer { get; }
     public string BootstrapDnsServer { get; }
+    public PrimaryDnsMode DnsMode { get; }
+    public bool BootstrapDnsAutomatic { get; }
+    public bool MonitorSystemDns { get; }
 
-    public TunSettings(bool enabled = false, string? interfaceName = null, IReadOnlyList<string>? address = null, int? mtu = null, bool autoRoute = false, bool strictRoute = false, string? dnsServer = null, string? bootstrapDnsServer = null)
+    public TunSettings(bool enabled = false, string? interfaceName = null, IReadOnlyList<string>? address = null, int? mtu = null, bool autoRoute = false, bool strictRoute = false, string? dnsServer = null, string? bootstrapDnsServer = null, PrimaryDnsMode dnsMode = PrimaryDnsMode.DefaultExit,
+        bool bootstrapDnsAutomatic = false, bool monitorSystemDns = true)
     {
         Enabled = enabled;
         InterfaceName = interfaceName;
@@ -75,6 +81,10 @@ public sealed class TunSettings
         StrictRoute = strictRoute;
         DnsServer = dnsServer ?? "1.1.1.1";
         BootstrapDnsServer = bootstrapDnsServer ?? "1.1.1.1";
+        if (!Enum.IsDefined(dnsMode)) throw new ArgumentException("Unknown DNS mode.");
+        DnsMode = dnsMode;
+        BootstrapDnsAutomatic = bootstrapDnsAutomatic;
+        MonitorSystemDns = monitorSystemDns;
     }
 }
 
@@ -121,6 +131,9 @@ public sealed class SingBoxBaseSettings
         Experimental = experimental?.DeepClone() as JsonObject;
     }
 
+    public SingBoxBaseSettings WithTun(TunSettings tun) => new(Logging, LocalProxy, SystemProxy, tun,
+        Log, Dns, Inbounds, Outbounds, Route, Experimental);
+
     public JsonObject WriteJson()
     {
         var json = new JsonObject();
@@ -133,7 +146,8 @@ public sealed class SingBoxBaseSettings
             // Add(JsonNode) avoids the reflection-based generic Add<T> overload under NativeAOT.
             foreach (var address in tun.Address) addresses.Add((JsonNode?)JsonValue.Create(address));
             json["tun"] = new JsonObject { ["enabled"] = tun.Enabled, ["interfaceName"] = tun.InterfaceName, ["address"] = addresses,
-                ["mtu"] = tun.Mtu is int mtu ? JsonValue.Create(mtu) : null, ["autoRoute"] = tun.AutoRoute, ["strictRoute"] = tun.StrictRoute, ["dnsServer"] = tun.DnsServer, ["bootstrapDnsServer"] = tun.BootstrapDnsServer };
+                ["mtu"] = tun.Mtu is int mtu ? JsonValue.Create(mtu) : null, ["autoRoute"] = tun.AutoRoute, ["strictRoute"] = tun.StrictRoute, ["dnsServer"] = tun.DnsServer, ["bootstrapDnsServer"] = tun.BootstrapDnsServer,
+                ["dnsMode"] = tun.DnsMode.ToString(), ["bootstrapDnsAutomatic"] = tun.BootstrapDnsAutomatic, ["monitorSystemDns"] = tun.MonitorSystemDns };
         }
         if (Log is not null) json["log"] = Log.DeepClone();
         if (Dns is not null) json["dns"] = Dns.DeepClone();
@@ -188,7 +202,10 @@ public sealed class SingBoxBaseSettings
                 if (t["address"] is JsonArray items)
                     foreach (var item in items) addresses.Add(item?.GetValue<string>() ?? throw new ArgumentException("Invalid TUN address."));
                 tun = new TunSettings(t["enabled"]?.GetValue<bool>() ?? false, t["interfaceName"]?.GetValue<string>(), addresses,
-                    t["mtu"]?.GetValue<int>(), t["autoRoute"]?.GetValue<bool>() ?? false, t["strictRoute"]?.GetValue<bool>() ?? false, t["dnsServer"]?.GetValue<string>(), t["bootstrapDnsServer"]?.GetValue<string>());
+                    t["mtu"]?.GetValue<int>(), t["autoRoute"]?.GetValue<bool>() ?? false, t["strictRoute"]?.GetValue<bool>() ?? false, t["dnsServer"]?.GetValue<string>(), t["bootstrapDnsServer"]?.GetValue<string>(),
+                    Enum.Parse<PrimaryDnsMode>(t["dnsMode"]?.GetValue<string>() ?? (t["dnsServer"] is null ? "System" : "DefaultExit"), true),
+                    t["bootstrapDnsAutomatic"]?.GetValue<bool>() ?? (t["bootstrapDnsServer"] is null),
+                    t["monitorSystemDns"]?.GetValue<bool>() ?? true);
             }
             foreach (var key in new[] { "logging", "localProxy", "systemProxy", "tun", "log", "dns", "route", "experimental" })
                 if (json[key] is not null and not JsonObject) throw new ArgumentException($"'{key}' must be an object.");

@@ -26,6 +26,11 @@ public sealed record ThemeOption(string Id, string DisplayName)
     public override string ToString() => DisplayName;
 }
 
+public sealed record PrimaryDnsOption(PrimaryDnsMode Id, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
+
 public sealed partial class SettingsWindowViewModel : ViewModelBase
 {
     private readonly SettingsWindow _window;
@@ -65,6 +70,19 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
     [ObservableProperty] private string _tunAddresses = "172.19.0.1/30, fdfe:dcba:9876::1/126";
     [ObservableProperty] private int _tunMtu = 1500;
     [ObservableProperty] private bool _tunStrictRoute = true;
+    public PrimaryDnsOption[] PrimaryDnsOptions { get; } =
+    [
+        new(PrimaryDnsMode.System, LocalizationService.Get("Dns_ModeSystem")),
+        new(PrimaryDnsMode.Direct, LocalizationService.Get("Dns_ModeDirect")),
+        new(PrimaryDnsMode.DefaultExit, LocalizationService.Get("Dns_ModeDefaultExit"))
+    ];
+    [ObservableProperty] private PrimaryDnsOption? _selectedPrimaryDns;
+    [ObservableProperty] private bool _bootstrapAutomatic;
+    [ObservableProperty] private bool _monitorSystemDns = true;
+    [ObservableProperty] private string _detectedDns = "";
+    public bool ManualPrimaryDns => SelectedPrimaryDns?.Id != PrimaryDnsMode.System;
+    public bool ManualBootstrapDns => !BootstrapAutomatic;
+    public bool CanManageEngine => !_main.HasActiveProfiles;
     [ObservableProperty] private string _tunDns = "1.1.1.1";
     [ObservableProperty] private string _tunBootstrapDns = "1.1.1.1";
     [ObservableProperty] private bool _minimizeToTray = true;
@@ -90,12 +108,15 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
         LoggingEnabled = _original.Logging?.Enabled ?? true;
         LoggingLevel = _original.Logging?.Level == "warning" ? "warn" : _original.Logging?.Level ?? "info";
         LoggingTimestamp = _original.Logging?.Timestamp ?? true;
-        var tun = _original.Tun ?? SingBoxRuntimePolicy.DefaultTunSettings;
+        var tun = _original.Tun ?? SingBoxRuntimePolicy.AutomaticTunSettings;
         TunDefault = tun.Enabled;
         TunName = tun.InterfaceName ?? SingBoxRuntimePolicy.DefaultTunSettings.InterfaceName!;
         TunAddresses = string.Join(", ", tun.Address.Count == 0 ? SingBoxRuntimePolicy.DefaultTunSettings.Address : tun.Address);
         TunMtu = tun.Mtu ?? 1500;
         TunStrictRoute = tun.Address.Count == 0 || tun.StrictRoute;
+        SelectedPrimaryDns = PrimaryDnsOptions.Single(x => x.Id == tun.DnsMode);
+        BootstrapAutomatic = tun.BootstrapDnsAutomatic;
+        MonitorSystemDns = tun.MonitorSystemDns;
         TunDns = tun.DnsServer;
         TunBootstrapDns = tun.BootstrapDnsServer;
         MinimizeToTray = settings.Tray.MinimizeToTray;
@@ -103,6 +124,7 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
         StartMinimized = settings.Tray.StartMinimized;
         StartWithWindows = settings.Tray.StartWithWindows;
         _initializing = false;
+        RefreshSystemDns();
         UpdatePreview();
     }
 
@@ -120,6 +142,20 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
     partial void OnTunStrictRouteChanged(bool value) => UpdatePreview();
     partial void OnTunDnsChanged(string value) => UpdatePreview();
     partial void OnTunBootstrapDnsChanged(string value) => UpdatePreview();
+    partial void OnSelectedPrimaryDnsChanged(PrimaryDnsOption? value) { OnPropertyChanged(nameof(ManualPrimaryDns)); UpdatePreview(); }
+    partial void OnBootstrapAutomaticChanged(bool value) { OnPropertyChanged(nameof(ManualBootstrapDns)); UpdatePreview(); }
+
+    [RelayCommand]
+    private void RefreshSystemDns()
+    {
+        try
+        {
+            var snapshot = _main.ReadSystemDns(TunName);
+            DetectedDns = snapshot.Primary is null ? LocalizationService.Get("Dns_NoneDetected") :
+                LocalizationService.Format("Dns_Detected", snapshot.InterfaceName, string.Join(", ", snapshot.Servers), snapshot.Primary);
+        }
+        catch (Exception ex) { DetectedDns = UiText.Exception(ex); }
+    }
 
     private SingBoxBaseSettings BuildSettings()
     {
@@ -129,7 +165,8 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
             throw new InvalidOperationException(LocalizationService.Get("Error_TunNameAddresses"));
         var tun = new TunSettings(TunDefault, TunName.Trim(),
             TunAddresses.Split(new[] { ',', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-            TunMtu, true, TunStrictRoute, TunDns.Trim(), TunBootstrapDns.Trim());
+            TunMtu, true, TunStrictRoute, TunDns.Trim(), TunBootstrapDns.Trim(),
+            SelectedPrimaryDns?.Id ?? PrimaryDnsMode.System, BootstrapAutomatic, MonitorSystemDns);
         return new SingBoxBaseSettings(new LoggingSettings(LoggingEnabled, LoggingLevel, LoggingTimestamp), new LocalProxySettings(true, type, ProxyListenAddress, ProxyListenPort),
             new SystemProxySettings(false), tun,
             _original.Log, _original.Dns, _original.Inbounds, _original.Outbounds, _original.Route, _original.Experimental);
@@ -165,7 +202,7 @@ public sealed partial class SettingsWindowViewModel : ViewModelBase
     [RelayCommand]
     private async Task ManageEngineAsync()
     {
-        if (!_main.CanChangeSettings) return;
+        if (!_main.CanChangeSettings || _main.HasActiveProfiles) return;
         try
         {
             var setup = new EngineSetupWindow(false, () => _main.CanChangeSettings && !_main.HasActiveProfiles);

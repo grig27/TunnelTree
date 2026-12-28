@@ -42,14 +42,15 @@ internal static class R025Tests
         check(State(profile, root, unused).DeleteConnection.Enabled, "Unused connection can be deleted");
         var running = new SingBoxProcessInfo(profile.Id, SingBoxProcessState.Running, 42, null, null, null);
         var active = State(profile, root, used, [running]);
-        check(!active.EditConnection.Enabled && !active.EditInspectedConnection.Enabled && !active.Settings.Enabled &&
-            !active.DeleteNode.Enabled && !active.Connect.Enabled && active.Disconnect.Enabled,
-            "Active profile protects its tree and shared connection");
+        check(active.EditConnection.Enabled && active.EditInspectedConnection.Enabled && active.Settings.Enabled &&
+            active.DeleteNode.Enabled && active.EditRouting.Enabled && active.AddRoot.Enabled &&
+            !active.DeleteProfile.Enabled && !active.Connect.Enabled && active.Disconnect.Enabled,
+            "Active profile allows desired edits but protects deletion and duplicate starts");
         var independent = State(separate, separate.RootNodes[0], unused, [running], other);
         check(independent.Connect.Enabled && independent.EditInspectedConnection.Enabled && independent.DeleteConnection.Enabled,
             "An independent proxy profile and unused catalog entries remain available");
         var sharedActive = State(shared, shared.RootNodes[0], unused, [running], used);
-        check(sharedActive.EditConnection.Enabled && !sharedActive.EditInspectedConnection.Enabled,
+        check(sharedActive.EditConnection.Enabled && sharedActive.EditInspectedConnection.Enabled,
             "Catalog selection and inspected node have independent command states");
         check(!State(empty, null, unused).Connect.Enabled && !State(empty, null, unused).Generate.Enabled &&
             State(empty, null, unused).AddRoot.Enabled, "Empty profile allows a root but cannot start or generate");
@@ -59,7 +60,8 @@ internal static class R025Tests
         var tun = new SingBoxProcessInfo(profile.Id, SingBoxProcessState.Starting, null, null, null, null, SingBoxRuntimeMode.Tun);
         check(!State(separate, null, other, [tun]).Connect.Enabled, "Starting TUN blocks another proxy session");
         var retained = new SingBoxProcessInfo(profile.Id, SingBoxProcessState.Failed, 42, null, null, "retained process");
-        check(!State(shared, null, used, [retained]).EditConnection.Enabled && State(profile, root, used, [retained]).Disconnect.Enabled,
+        check(State(shared, null, used, [retained]).EditConnection.Enabled && State(profile, root, used, [retained]).Disconnect.Enabled &&
+            !State(profile, root, used, [retained]).DeleteProfile.Enabled,
             "Failed session with retained PID is still active");
         check(!State(profile, root, used, loaded: false).AddConnection.Enabled &&
             !State(profile, root, used, [running], closing: true).Disconnect.Enabled, "Unavailable configuration and closing are protected");

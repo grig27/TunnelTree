@@ -76,6 +76,12 @@ public sealed partial class MainViewModel : ViewModelBase
     private VpnConnection? _previewConnection;
     private bool _previewShowsSecrets;
     private readonly Dictionary<string, int> _ports = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, RunningConfiguration> _running = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ProfileTreeItem> _runningTrees = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _pending = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _restarting = new(StringComparer.Ordinal);
+    private SystemDnsSnapshot _systemDns = SystemDnsSnapshot.Empty;
+    private DateTimeOffset _nextDnsCheck;
     private readonly ProfileLogBuffer _logs = new();
     private readonly Dictionary<string, SingBoxTrafficSnapshot> _traffic = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _trafficErrors = new(StringComparer.Ordinal);
@@ -196,7 +202,27 @@ public sealed partial class MainViewModel : ViewModelBase
                 SelectedTreeItem = value;
         }
     }
+    // Monitoring uses the immutable running tree. The editor always uses the saved tree.
+    public ProfileTreeItem? MonitoringRoot => SelectedProfile is { } p && _runningTrees.TryGetValue(p.Id, out var running)
+        ? running : SelectedProfileItem;
+    public ProfileTreeItem? MonitoringSelection
+    {
+        get => MonitoringRoot is { } root ? FindItem(root, SelectedTreeItem?.Node?.Id) ?? root : null;
+        set
+        {
+            if (_rebuilding || value is null || SelectedProfileItem is not { } saved || value.Profile.Id != saved.Profile.Id) return;
+            var target = FindItem(saved, value.Node?.Id) ?? saved;
+            if (!ReferenceEquals(target, SelectedTreeItem)) SelectedTreeItem = target;
+        }
+    }
+    public string MonitoringPath => MonitoringSelection?.FullPath ?? "";
     public string SelectedTopologyPath => SelectedTreeItem?.FullPath ?? "";
+    public bool HasPendingChanges => SelectedProfile is { } p && _pending.Contains(p.Id);
+    public bool HasRunningConfiguration => SelectedProfile is { } p && _running.ContainsKey(p.Id);
+    public string PendingSettingsText => LocalizationService.Get("Pending_Settings");
+    public string RunningConfigTitle => LocalizationService.Get("Pending_RunningJson");
+    public string DesiredConfigTitle => LocalizationService.Get("Pending_SavedJson");
+    [ObservableProperty] private string _runningConfigPreview = "";
     public string EditorParentPath => LocalizationService.Format("Topology_ParentPath", SelectedTopologyPath);
     public string EditorCatalogConnection => LocalizationService.Format("Topology_SelectedCatalog", SelectedConnection?.Name ?? LocalizationService.Get("Hint_SelectConnection"));
     public string ProposedTopologyPath => SelectedConnection is { } connection && SelectedTreeItem is { } item
@@ -235,13 +261,16 @@ public sealed partial class MainViewModel : ViewModelBase
                 (rules.Length == 0 ? LocalizationService.Get("Status_NoNodeRules") : string.Join("\n", rules));
         }
     }
-    public string ProxyAddress => SelectedTreeItem is { } item && _ports.TryGetValue(item.Profile.Id, out int port)
-        ? $"{_settings.BaseSettings.LocalProxy?.Type.ToString() ?? "Mixed"} {_settings.BaseSettings.LocalProxy?.ListenAddress ?? "127.0.0.1"}:{port}" : LocalizationService.Get("Status_AssignedOnConnect");
+    public string ProxyAddress => SelectedProfile is { } p && _running.TryGetValue(p.Id, out var running)
+        ? $"{running.ProxyType} {running.ListenAddress}:{running.Port}" : LocalizationService.Get("Status_AssignedOnConnect");
     private VpnProfile? SelectedProfile => SelectedTreeItem?.Profile;
     private bool AnyActive => _processManager.GetAllStates().Any(Active);
     private static bool Active(SingBoxProcessInfo info) => MainCommandState.IsActive(info);
     private bool CanEdit => _loaded && !_closing;
     private bool CanEditProfile => Actions?.RenameProfile.Enabled == true;
+    private bool CanDeleteProfile => Actions?.DeleteProfile.Enabled == true;
+    private bool CanReconnect => SelectedProfile is { } p && HasPendingChanges && !_closing &&
+        !_restarting.Contains(p.Id) && _processManager.GetState(p.Id).State == SingBoxProcessState.Running;
     private bool _syncingDnsStrategy;
     private bool CanEditInspectedConnection => Actions?.EditInspectedConnection.Enabled == true;
     private bool CanEditConnection => Actions?.EditConnection.Enabled == true;
@@ -250,7 +279,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private bool CanEditNode => Actions?.DeleteNode.Enabled == true;
     private bool CanAddChild => Actions?.AddChild.Enabled == true;
     private bool CanGenerate => Actions?.Generate.Enabled == true;
-    private bool CanConnect => Actions?.Connect.Enabled == true;
+    private bool CanConnect => Actions?.Connect.Enabled == true && (SelectedProfile is not { } p || !_restarting.Contains(p.Id));
     private bool CanDisconnect => Actions?.Disconnect.Enabled == true;
 
     public MainViewModel()
@@ -263,7 +292,13 @@ public sealed partial class MainViewModel : ViewModelBase
             Dispatcher.UIThread.Post(() =>
             {
                 var current = _processManager.GetState(info.ProfileId);
-                if (!Active(current)) _ports.Remove(info.ProfileId);
+                if (!Active(current))
+                {
+                    _ports.Remove(info.ProfileId);
+                    _running.Remove(info.ProfileId);
+                    _runningTrees.Remove(info.ProfileId);
+                    _pending.Remove(info.ProfileId);
+                }
                 if (_traffic.TryGetValue(info.ProfileId, out var previous) &&
                     (current.State == SingBoxProcessState.Starting || current.StartedAtUtc != previous.StartedAtUtc))
                     _traffic.Remove(info.ProfileId);
@@ -318,12 +353,18 @@ public sealed partial class MainViewModel : ViewModelBase
             ApplicationJournal.Current.Failure("Load settings/catalog", ex);
         }
         Rebuild();
-        _trafficTimer.Tick += async (_, _) => await RefreshTrafficAsync();
+        _trafficTimer.Tick += async (_, _) =>
+        {
+            MonitorNetworkDns();
+            await RefreshTrafficAsync();
+        };
         _trafficTimer.Start();
     }
 
     private void RefreshLocalizedUi()
     {
+        foreach (var (id, running) in _running)
+            _runningTrees[id] = new ProfileTreeItem(running.Profile, null, running.Catalog);
         OnPropertyChanged(nameof(DnsStrategyOptions));
         OnPropertyChanged(nameof(SelectedDnsStrategy));
         OnPropertyChanged(nameof(ModeHint));
@@ -342,7 +383,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public bool ApplySettings(ApplicationSettings settings, out string error)
     {
         error = "";
-        if (!CanEdit || AnyActive) { error = LocalizationService.Get("Error_SettingsBlocked"); return false; }
+        if (!CanEdit) { error = LocalizationService.Get("Error_SettingsBlocked"); return false; }
         try
         {
             var oldPath = SettingsIntegration.ConfigurationPath(_settings);
@@ -353,16 +394,23 @@ public sealed partial class MainViewModel : ViewModelBase
                 TunnelTreeConfigurationStorage.Save(_configuration, newPath);
             }
             ApplicationSettingsStorage.Save(settings, _settingsPath);
-            try { Services.WindowsStartupRegistration.Apply(settings.Tray.StartWithWindows); }
-            catch (Exception ex) { ApplicationJournal.Current.Failure("Apply Windows startup", ex); }
+            if (_settings.Tray.StartWithWindows != settings.Tray.StartWithWindows)
+            {
+                try { Services.WindowsStartupRegistration.Apply(settings.Tray.StartWithWindows); }
+                catch (Exception ex) { ApplicationJournal.Current.Failure("Apply Windows startup", ex); }
+            }
             _settings = settings;
             LocalizationService.Apply(settings.Language);
             _rebuilding = true;
             try { SelectedMode = settings.BaseSettings.Tun?.Enabled == true ? SingBoxRuntimeMode.Tun : SingBoxRuntimeMode.Proxy; }
             finally { _rebuilding = false; }
-            _ports.Clear(); _previews.Clear(); _checks.Clear();
+            foreach (var id in _ports.Keys.Where(id => !Active(_processManager.GetState(id))).ToArray()) _ports.Remove(id);
+            _previews.Clear(); _checks.Clear();
+            if (AnyActive) CaptureSystemDns();
+            RefreshPendingConfigurations();
             ApplyTheme();
-            Status = LocalizationService.Format("Status_SettingsSaved", newPath);
+            Status = LocalizationService.Format("Status_SettingsSaved", newPath) +
+                (_pending.Count > 0 ? " | " + LocalizationService.Get("Pending_Settings") : "");
             ApplicationJournal.Current.Write("storage", $"Settings saved; catalog={newPath}");
             LogEngineSelection("Settings saved");
             RefreshState();
@@ -386,6 +434,8 @@ public sealed partial class MainViewModel : ViewModelBase
             _previews.Clear(); _checks.Clear();
             Status = LocalizationService.Get("Status_Saved");
             ApplicationJournal.Current.Write("storage", $"Catalog saved; profiles={updated.Profiles.Count}; connections={updated.Connections.Count}");
+            RefreshPendingConfigurations();
+            if (_pending.Count > 0) Status += " | " + LocalizationService.Get("Pending_Settings");
             Rebuild(profileId, nodeId, connectionId);
             NotifyTrayStatus();
             return true;
@@ -483,6 +533,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(SelectedProfileName));
         OnPropertyChanged(nameof(SelectedProfileItem));
+        NotifyMonitoringSelection();
         OnPropertyChanged(nameof(SelectedTopologyPath));
         OnPropertyChanged(nameof(EditorParentPath));
         OnPropertyChanged(nameof(EditorCatalogConnection));
@@ -495,6 +546,13 @@ public sealed partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedDnsStrategy));
         _syncingDnsStrategy = false;
         OnPropertyChanged(nameof(CanChangeDnsStrategy));
+    }
+
+    private void NotifyMonitoringSelection()
+    {
+        OnPropertyChanged(nameof(MonitoringRoot));
+        OnPropertyChanged(nameof(MonitoringSelection));
+        OnPropertyChanged(nameof(MonitoringPath));
     }
 
     // Full tree refresh only on load/save/settings/close, never on a selection or config preview.
@@ -512,8 +570,14 @@ public sealed partial class MainViewModel : ViewModelBase
     private void UpdateProfileRuntime(ProfileTreeItem item, SingBoxProcessInfo state)
     {
         item.Detail = TrayPresentation.ProcessStateText(state.State) + (Active(state) ? " " + state.Mode : "") +
-            (_ports.TryGetValue(item.Profile.Id, out int port) ? $" :{port}" : "");
+            (_ports.TryGetValue(item.Profile.Id, out int port) ? $" :{port}" : "") +
+            (_pending.Contains(item.Profile.Id) ? " | " + LocalizationService.Get("Pending_Short") : "");
         UpdateTrafficTree(item, state);
+        if (_runningTrees.TryGetValue(item.Profile.Id, out var runningTree) && !ReferenceEquals(item, runningTree))
+        {
+            runningTree.Detail = item.Detail;
+            UpdateTrafficTree(runningTree, state);
+        }
     }
 
     private void RefreshProfileRuntime(string id, SingBoxProcessInfo? state = null)
@@ -521,7 +585,11 @@ public sealed partial class MainViewModel : ViewModelBase
         state ??= _processManager.GetState(id);
         if (!Active(state)) _ports.Remove(id);
         if (_profileItems.TryGetValue(id, out var item)) UpdateProfileRuntime(item, state);
-        if (SelectedProfile?.Id == id) RefreshSelectedRuntime(state);
+        if (SelectedProfile?.Id == id)
+        {
+            NotifyMonitoringSelection();
+            RefreshSelectedRuntime(state);
+        }
         RefreshActions();
         NotifyTrayStatus();
     }
@@ -537,7 +605,13 @@ public sealed partial class MainViewModel : ViewModelBase
             (info.LastError is null ? "" : " | " + info.LastError);
         GeneratedConfigPreview = p is not null && _previews.TryGetValue(p.Id, out var preview) ? preview : "";
         CheckConfigResult = p is not null && _checks.TryGetValue(p.Id, out var check) ? check : "";
+        RunningConfigPreview = p is not null && _running.TryGetValue(p.Id, out var running)
+            ? (_processManager.RuntimePreview(p.Id) is { Length: > 0 } actual ? actual : running.RedactedPreview) : "";
         OnPropertyChanged(nameof(ProxyAddress));
+        OnPropertyChanged(nameof(HasPendingChanges));
+        OnPropertyChanged(nameof(HasRunningConfiguration));
+        OnPropertyChanged(nameof(PendingSettingsText));
+        ReconnectCommand.NotifyCanExecuteChanged();
     }
 
     private void RefreshActions()
@@ -577,16 +651,16 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private bool CanMutateProfileNow(string id)
     {
-        if (CanEdit && !Active(_processManager.GetState(id))) return true;
-        Status = LocalizationService.Get("Hint_StopProfileBeforeEdit");
+        if (CanEdit && _configuration.Profiles.Any(p => p.Id == id)) return true;
+        Status = LocalizationService.Get("Hint_NotLoaded");
         RefreshActions();
         return false;
     }
 
     private bool CanMutateConnectionNow(string id)
     {
-        if (CanEdit && !_index.References(id).Any(p => Active(_processManager.GetState(p.Id)))) return true;
-        Status = LocalizationService.Get("Hint_StopProfilesUsingConnection");
+        if (CanEdit && _index.Connections.ContainsKey(id)) return true;
+        Status = LocalizationService.Get("Hint_NotLoaded");
         RefreshActions();
         return false;
     }
@@ -613,12 +687,12 @@ public sealed partial class MainViewModel : ViewModelBase
         if (!string.IsNullOrWhiteSpace(value)) ReplaceProfile(p.WithName(value.Trim()));
     }
 
-    [RelayCommand(CanExecute = nameof(CanEditProfile))]
+    [RelayCommand(CanExecute = nameof(CanDeleteProfile))]
     private async Task DeleteProfileAsync()
     {
         if (SelectedProfile is not { } p || Owner is not { } owner) return;
         if (await new ConfirmWindow(LocalizationService.Get("Dialog_DeleteProfile"), LocalizationService.Format("Dialog_DeleteNamed", p.Name)).ShowDialogAndGetResult(owner) != true) return;
-        if (!CanMutateProfileNow(p.Id)) return;
+        if (!CanMutateProfileNow(p.Id) || Active(_processManager.GetState(p.Id)) || _restarting.Contains(p.Id)) return;
         Commit(new(TunnelTreeConfiguration.FormatVersion, _configuration.Connections, _configuration.Profiles.Where(x => x.Id != p.Id).ToArray()));
     }
 
@@ -762,9 +836,12 @@ public sealed partial class MainViewModel : ViewModelBase
     private static IReadOnlyList<VpnNode> Rewrite(IEnumerable<VpnNode> nodes, string target, Func<VpnNode, VpnNode?> replace) =>
         nodes.Select(n => n.Id == target ? replace(n) : new VpnNode(n.Id, n.ConnectionId, Rewrite(n.Children, target, replace))).OfType<VpnNode>().ToArray();
 
-    private int GetPort(string id)
+    private int GetPort(string id, bool forRestart = false)
     {
-        if (_ports.TryGetValue(id, out int port)) return port;
+        if (_ports.TryGetValue(id, out int port) && (!forRestart ||
+            _running.TryGetValue(id, out var running) &&
+            running.ConfiguredPort == ConfiguredProxyPort &&
+            running.ListenAddress == (_settings.BaseSettings.LocalProxy?.ListenAddress ?? "127.0.0.1"))) return port;
         int first = _settings.BaseSettings.LocalProxy?.ListenPort ?? 2080;
         if (first is < 1 or > 65535) throw new InvalidOperationException(LocalizationService.Get("Error_InvalidProxyPort"));
         for (int candidate = first; candidate <= 65535; candidate++)
@@ -782,8 +859,101 @@ public sealed partial class MainViewModel : ViewModelBase
         return Active(info) ? info.Mode : SelectedMode;
     }
 
+    private int ConfiguredProxyPort => _settings.BaseSettings.LocalProxy?.ListenPort ?? 2080;
+
+    public SystemDnsSnapshot ReadSystemDns(string? editedTunName = null)
+    {
+        var excluded = _running.Values.Select(r => r.TunInterface).OfType<string>()
+            .Append(_settings.BaseSettings.Tun?.InterfaceName ?? "TunnelTree");
+        if (!string.IsNullOrWhiteSpace(editedTunName)) excluded = excluded.Append(editedTunName);
+        return SystemDnsSnapshot.Capture(excluded, _systemDns.InterfaceName);
+    }
+
+    private SystemDnsSnapshot CaptureSystemDns() => _systemDns = ReadSystemDns();
+
+    private void MonitorNetworkDns()
+    {
+        if (_closing || !AnyActive || _settings.BaseSettings.Tun is not { MonitorSystemDns: true } tun ||
+            (tun.DnsMode != PrimaryDnsMode.System && !tun.BootstrapDnsAutomatic) ||
+            DateTimeOffset.UtcNow < _nextDnsCheck) return;
+        _nextDnsCheck = DateTimeOffset.UtcNow.AddSeconds(5);
+        var old = _systemDns;
+        var current = CaptureSystemDns();
+        if (old.InterfaceName == current.InterfaceName && old.Servers.SequenceEqual(current.Servers)) return;
+        ApplicationJournal.Current.Write("dns", $"System DNS changed; interface={current.InterfaceName}; servers={string.Join(", ", current.Servers)}");
+        RefreshPendingConfigurations();
+        RefreshState();
+    }
+
     private JsonObject Build(VpnProfile profile, int port, SingBoxRuntimeMode mode) =>
-        SingBoxRuntimePolicy.BuildRuntime(profile, _index.Connections, _settings.BaseSettings, port, mode);
+        SingBoxRuntimePolicy.BuildRuntime(profile, _index.Connections, _settings.BaseSettings, port, mode, _systemDns);
+
+    private void RefreshPendingConfigurations()
+    {
+        // Called only on saves/network changes (not on traffic samples).
+        // Build against the current catalog, even before Rebuild refreshes the UI index.
+        var catalog = _configuration.Connections.ToDictionary(c => c.Id, StringComparer.Ordinal);
+        if (_running.Count == 0) return;
+        string? enginePath;
+        try { enginePath = SingBoxEngineLocator.Resolve(_settings); }
+        catch (Exception) { enginePath = null; }
+        foreach (var (id, running) in _running)
+        {
+            if (!Active(_processManager.GetState(id))) continue;
+            var profile = _configuration.Profiles.FirstOrDefault(p => p.Id == id);
+            if (profile is null) continue;
+            bool changed;
+            try
+            {
+                var config = SingBoxRuntimePolicy.BuildRuntime(profile, catalog, _settings.BaseSettings, GetPort(id, true), running.Mode, _systemDns);
+                changed = !running.Matches(enginePath, ConfiguredProxyPort, config);
+                _previews[id] = SingBoxDiagnostics.Redact(config)!.ToJsonString(PreviewOptions);
+            }
+            catch (Exception ex)
+            {
+                changed = true;
+                _previews[id] = LocalizationService.Format("Status_GenerateError", UiText.Exception(ex));
+            }
+            bool wasPending = _pending.Contains(id);
+            if (changed) _pending.Add(id); else _pending.Remove(id);
+            if (wasPending != changed)
+                ApplicationJournal.Current.Write("config", $"Profile={id}; pending restart={changed}");
+        }
+    }
+
+    private RunningConfiguration PrepareRunning(VpnProfile profile, string engine, SingBoxRuntimeMode mode, int port)
+    {
+        var config = Build(profile, port, mode);
+        LogConfiguration("Connect", profile, mode, config);
+        return new RunningConfiguration(profile, _index.Connections, engine, mode, port, ConfiguredProxyPort, config);
+    }
+
+    private async Task StartPreparedAsync(RunningConfiguration snapshot)
+    {
+        string id = snapshot.Profile.Id;
+        if (Active(_processManager.GetState(id))) return;
+        _ports[id] = snapshot.Port;
+        _running[id] = snapshot;
+        _runningTrees[id] = new ProfileTreeItem(snapshot.Profile, null, snapshot.Catalog);
+        _pending.Remove(id);
+        _previews[id] = snapshot.RedactedPreview;
+        AppendLog(id, "manager", LocalizationService.Format("Status_StartingMode", snapshot.Mode, snapshot.Port));
+        try
+        {
+            await _processManager.StartAsync(id, snapshot.EnginePath, snapshot.CreateRuntimeJson(), mode: snapshot.Mode, enableDiagnostics: true);
+        }
+        finally
+        {
+            if (!Active(_processManager.GetState(id)))
+            {
+                _ports.Remove(id);
+                _running.Remove(id);
+                _runningTrees.Remove(id);
+                _pending.Remove(id);
+            }
+            RefreshProfileRuntime(id);
+        }
+    }
 
     private void LogEngineSelection(string operation)
     {
@@ -805,10 +975,11 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         var final = config["route"]?["final"]?.ToString() ?? "-";
         var dnsFinal = config["dns"]?["final"]?.ToString();
-        var dns = (config["dns"]?["servers"] as JsonArray)?.OfType<JsonObject>()
-            .FirstOrDefault(server => server["tag"]?.ToString() == dnsFinal);
+        var servers = (config["dns"]?["servers"] as JsonArray)?.OfType<JsonObject>().ToArray() ?? [];
+        var dns = servers.FirstOrDefault(server => server["tag"]?.ToString() == dnsFinal);
+        var bootstrap = servers.FirstOrDefault(server => server["tag"]?.ToString() == "tt-dns-bootstrap")?["server"]?.ToString() ?? "-";
         string dnsExit = dns is null ? "n/a" : dns["detour"]?.ToString() ?? "direct (no detour)";
-        ApplicationJournal.Current.Write("config", $"{operation}; profile={profile.Id}; mode={mode}; final={final}; primary DNS exit={dnsExit}; DNS source={profile.DnsSource ?? "application"}; DNS rules={(config["dns"]?["rules"] as JsonArray)?.Count ?? 0}");
+        ApplicationJournal.Current.Write("config", $"{operation}; profile={profile.Id}; mode={mode}; final={final}; bootstrap DNS={bootstrap}; primary DNS={dns?["server"]?.ToString() ?? "-"}; primary DNS exit={dnsExit}; DNS source={profile.DnsSource ?? "application"}; DNS rules={(config["dns"]?["rules"] as JsonArray)?.Count ?? 0}");
     }
 
     [RelayCommand(CanExecute = nameof(CanGenerate))]
@@ -818,7 +989,9 @@ public sealed partial class MainViewModel : ViewModelBase
         try
         {
             var mode = ModeFor(p);
-            var config = Build(p, GetPort(p.Id), mode);
+            CaptureSystemDns();
+            if (AnyActive) RefreshPendingConfigurations();
+            var config = Build(p, GetPort(p.Id, Active(_processManager.GetState(p.Id))), mode);
             _previews[p.Id] = SingBoxDiagnostics.Redact(config)!.ToJsonString(PreviewOptions);
             LogConfiguration("Generate", p, mode, config);
         }
@@ -833,7 +1006,9 @@ public sealed partial class MainViewModel : ViewModelBase
         try
         {
             var mode = ModeFor(p);
-            var config = Build(p, GetPort(p.Id), mode);
+            CaptureSystemDns();
+            if (AnyActive) RefreshPendingConfigurations();
+            var config = Build(p, GetPort(p.Id, Active(_processManager.GetState(p.Id))), mode);
             var engine = ResolveEngineForOperation("Check configuration");
             LogConfiguration("Check", p, mode, config);
             var check = await _processManager.CheckAsync(engine, config.ToJsonString(TunnelTree.Core.TunnelTreeJson.Compact), mode: mode);
@@ -863,13 +1038,12 @@ public sealed partial class MainViewModel : ViewModelBase
                 if (await confirm.ShowDialogAndGetResult(owner) != true) return;
                 if (AnyActive) throw new InvalidOperationException(LocalizationService.Get("Error_StopOthersForTun"));
             }
-            int port = GetPort(p.Id);
-            var config = Build(p, port, mode);
-            _ports[p.Id] = port;
-            _previews[p.Id] = SingBoxDiagnostics.Redact(config)!.ToJsonString(PreviewOptions);
-            LogConfiguration("Connect", p, mode, config);
-            AppendLog(p.Id, "manager", LocalizationService.Format("Status_StartingMode", mode, port));
-            await _processManager.StartAsync(p.Id, engine, config.ToJsonString(TunnelTree.Core.TunnelTreeJson.Compact), mode: mode, enableDiagnostics: true);
+            if (Active(_processManager.GetState(p.Id)) || _restarting.Contains(p.Id)) return;
+            p = _configuration.Profiles.FirstOrDefault(x => x.Id == p.Id) ?? throw new InvalidOperationException("Profile no longer exists.");
+            CaptureSystemDns();
+            ApplicationJournal.Current.Write("dns", $"System DNS before start; interface={_systemDns.InterfaceName}; servers={string.Join(", ", _systemDns.Servers)}");
+            if (AnyActive) RefreshPendingConfigurations();
+            await StartPreparedAsync(PrepareRunning(p, engine, mode, GetPort(p.Id)));
         }
         catch (Exception ex) { Status = LocalizationService.Format("Status_ConnectFailed", UiText.Exception(ex)); AppendLog(p.Id, "manager", Status); ApplicationJournal.Current.Failure("Connect", ex); }
         RefreshProfileRuntime(p.Id);
@@ -915,6 +1089,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 else _trafficErrors[sample.ProfileId] = sample.Error ?? LocalizationService.Get("Status_TrafficUnavailable");
                 ApplyConnectionSample(sample, state);
                 if (_profileItems.TryGetValue(sample.ProfileId, out var item)) UpdateTrafficTree(item, state);
+                if (_runningTrees.TryGetValue(sample.ProfileId, out var runningTree)) UpdateTrafficTree(runningTree, state);
             }
             _connectionMonitor.RetainProfiles(active.Select(s => s.ProfileId).ToHashSet(StringComparer.Ordinal));
             ProjectConnections();
@@ -930,6 +1105,7 @@ public sealed partial class MainViewModel : ViewModelBase
                     _trafficErrors[state.ProfileId] = LocalizationService.Get("Status_TrafficRefreshFailed");
                     _connectionMonitor.ApplyFailure(state.ProfileId, LocalizationService.Get("Status_TrafficRefreshFailed"));
                     if (_profileItems.TryGetValue(state.ProfileId, out var item)) UpdateTrafficTree(item, _processManager.GetState(state.ProfileId));
+                    if (_runningTrees.TryGetValue(state.ProfileId, out var runningTree)) UpdateTrafficTree(runningTree, _processManager.GetState(state.ProfileId));
                 }
             if (!_closing) ProjectConnections();
             if (!_closing) NotifyTrayStatus();
@@ -981,11 +1157,12 @@ public sealed partial class MainViewModel : ViewModelBase
             _connectionMonitor.ApplyFailure(sample.ProfileId, sample.Error ?? LocalizationService.Get("Status_ConnectionsStale"));
             return;
         }
-        var profile = _configuration.Profiles.FirstOrDefault(p => p.Id == sample.ProfileId);
+        var running = _running.GetValueOrDefault(sample.ProfileId);
+        var profile = running?.Profile ?? _configuration.Profiles.FirstOrDefault(p => p.Id == sample.ProfileId);
         string name = profile?.Name ?? sample.ProfileId;
-        var tags = profile is null
+        var tags = running?.Tags ?? (profile is null
             ? new Dictionary<string, string>(StringComparer.Ordinal)
-            : SingBoxConnections.MapTags(profile, _index.Connections);
+            : SingBoxConnections.MapTags(profile, _index.Connections));
         double monotonic = sample.MonotonicSeconds ?? sample.CapturedAtUtc.ToUnixTimeMilliseconds() / 1000d;
         _connectionMonitor.ApplySuccess(sample.ProfileId, name, sample.StartedAtUtc ?? state.StartedAtUtc,
             sample.ActiveConnections, tags, monotonic, sample.CapturedAtUtc);
@@ -1009,10 +1186,10 @@ public sealed partial class MainViewModel : ViewModelBase
     public Task<SingBoxDiagnosticSnapshot> GetDiagnosticsAsync(string id, CancellationToken token, IReadOnlyList<string>? endpoints = null) =>
         _processManager.GetDiagnosticsAsync(id, token, endpoints);
     public string DiagnosticLog(string id) => _logs.Text(id);
-    public string DiagnosticPreview(string id) => _previews.TryGetValue(id, out var preview) ? preview : "";
+    public string DiagnosticPreview(string id) => _running.TryGetValue(id, out var running) ? running.RedactedPreview : _previews.GetValueOrDefault(id) ?? "";
     public string DiagnosticCheck(string id) => _checks.TryGetValue(id, out var result) ? result : "";
     public string DiagnosticEnginePath => SingBoxEngineLocator.Resolve(_settings) ?? LocalizationService.Get("Status_NotConfigured");
-    public string DiagnosticProxy(string id) => _ports.TryGetValue(id, out int port) ? $"{_settings.BaseSettings.LocalProxy?.ListenAddress ?? "127.0.0.1"}:{port}" : LocalizationService.Get("Status_NotAssigned");
+    public string DiagnosticProxy(string id) => _running.TryGetValue(id, out var running) ? $"{running.ListenAddress}:{running.Port}" : LocalizationService.Get("Status_NotAssigned");
 
     public async Task StopOwnedProcessesAsync()
     {
@@ -1066,12 +1243,63 @@ public sealed partial class MainViewModel : ViewModelBase
         if (DisconnectCommand.CanExecute(null)) await DisconnectAsync();
     }
 
-    internal async Task RestartProfileAsync(string profileId)
+    [RelayCommand(CanExecute = nameof(CanReconnect))]
+    private async Task ReconnectAsync()
     {
-        if (ProfileEditorOwner is { } editor) { editor.Activate(); return; }
+        if (SelectedProfile is { } p) await RestartProfileAsync(p.Id, fromEditor: true);
+    }
+
+    internal async Task RestartProfileAsync(string profileId, bool fromEditor = false)
+    {
+        if (!fromEditor && ProfileEditorOwner is { } editor) { editor.Activate(); return; }
         SelectProfile(profileId);
-        if (DisconnectCommand.CanExecute(null)) await DisconnectAsync();
-        if (ConnectCommand.CanExecute(null)) await ConnectAsync();
+        var initial = _processManager.GetState(profileId);
+        if (!Active(initial))
+        {
+            if (ConnectCommand.CanExecute(null)) await ConnectAsync();
+            return;
+        }
+        if (_closing || initial.State != SingBoxProcessState.Running || !_restarting.Add(profileId)) return;
+        ReconnectCommand.NotifyCanExecuteChanged();
+        ConnectCommand.NotifyCanExecuteChanged();
+        try
+        {
+            var profile = _configuration.Profiles.First(p => p.Id == profileId);
+            CaptureSystemDns();
+            var engine = ResolveEngineForOperation("Reconnect");
+            var snapshot = PrepareRunning(profile, engine, initial.Mode, GetPort(profileId, true));
+            var check = await _processManager.CheckAsync(engine, snapshot.CreateRuntimeJson(), mode: initial.Mode);
+            _checks[profileId] = $"ExitCode={check.ExitCode}\n{check.Output}\n{check.Error}";
+            if (check.ExitCode != 0)
+                throw new InvalidOperationException(LocalizationService.Get("Pending_PreflightFailed"));
+            // Never interrupt the old connection if the saved configuration changed during preflight.
+            var latest = _configuration.Profiles.FirstOrDefault(p => p.Id == profileId);
+            if (_closing || !ReferenceEquals(initial, _processManager.GetState(profileId)) || latest is null ||
+                !snapshot.Matches(SingBoxEngineLocator.Resolve(_settings), ConfiguredProxyPort,
+                    Build(latest, snapshot.Port, initial.Mode)))
+                throw new InvalidOperationException(LocalizationService.Get("Pending_ChangedDuringCheck"));
+            await _processManager.StopAsync(profileId);
+            if (_closing || Active(_processManager.GetState(profileId))) return;
+            CaptureSystemDns();
+            latest = _configuration.Profiles.FirstOrDefault(p => p.Id == profileId);
+            if (latest is null || !snapshot.Matches(SingBoxEngineLocator.Resolve(_settings), ConfiguredProxyPort,
+                Build(latest, snapshot.Port, initial.Mode)))
+                throw new InvalidOperationException(LocalizationService.Get("Pending_ChangedDuringCheck"));
+            await StartPreparedAsync(snapshot);
+        }
+        catch (Exception ex)
+        {
+            Status = LocalizationService.Format("Status_ConnectFailed", UiText.Exception(ex));
+            AppendLog(profileId, "manager", Status);
+            ApplicationJournal.Current.Failure("Reconnect", ex);
+        }
+        finally
+        {
+            _restarting.Remove(profileId);
+            ConnectCommand.NotifyCanExecuteChanged();
+            RefreshPendingConfigurations();
+            RefreshProfileRuntime(profileId);
+        }
     }
 
     internal async Task StopAllProfilesAsync()

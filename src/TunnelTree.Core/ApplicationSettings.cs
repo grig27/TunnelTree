@@ -79,6 +79,7 @@ public sealed class ApplicationSettings
         BaseSettings = baseSettings ?? new SingBoxBaseSettings(
             logging: new LoggingSettings(true, "info", true),
             localProxy: new LocalProxySettings(true));
+        if (BaseSettings.Tun is null) BaseSettings = BaseSettings.WithTun(SingBoxRuntimePolicy.AutomaticTunSettings);
         Tray = tray ?? TraySettings.Default;
         LegacyConnections = legacyConnections ?? Array.Empty<VpnConnection>();
         RequiresMigration = requiresMigration;

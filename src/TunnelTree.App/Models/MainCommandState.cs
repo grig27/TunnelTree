@@ -66,15 +66,14 @@ public sealed record MainCommandState(
         }
         bool profileActive = profile is not null && active.Contains(profile.Id);
         string? edit = closing ? LocalizationService.Get("Hint_Closing") : !loaded ? LocalizationService.Get("Hint_NotLoaded") : null;
-        string? profileEdit = edit ?? (profile is null ? LocalizationService.Get("Hint_SelectProfile") :
-            profileActive ? LocalizationService.Get("Hint_StopProfileBeforeEdit") : null);
+        string? profileEdit = edit ?? (profile is null ? LocalizationService.Get("Hint_SelectProfile") : null);
+        string? deleteProfile = profileEdit ?? (profileActive ? LocalizationService.Get("Hint_StopProfileBeforeDelete") : null);
         var references = selectedConnection is null ? Array.Empty<VpnProfile>() : index.References(selectedConnection.Id);
-        string? ConnectionEdit(VpnConnection? connection, IReadOnlyList<VpnProfile> refs) => edit ??
-            (connection is null ? LocalizationService.Get("Hint_SelectConnection") :
-             refs.Any(p => active.Contains(p.Id)) ? LocalizationService.Get("Hint_StopProfilesUsingConnection") : null);
-        string? catalogEdit = ConnectionEdit(selectedConnection, references);
+        string? ConnectionEdit(VpnConnection? connection) => edit ??
+            (connection is null ? LocalizationService.Get("Hint_SelectConnection") : null);
+        string? catalogEdit = ConnectionEdit(selectedConnection);
         string? inspectedEdit = ReferenceEquals(inspectedConnection, selectedConnection) ? catalogEdit :
-            ConnectionEdit(inspectedConnection, inspectedConnection is null ? Array.Empty<VpnProfile>() : index.References(inspectedConnection.Id));
+            ConnectionEdit(inspectedConnection);
         string? deleteConnection = edit ?? (selectedConnection is null ? LocalizationService.Get("Hint_SelectCatalogConnection") :
             references.Count > 0 ? LocalizationService.Format("Hint_UsedByRemoveNodes", string.Join(", ", references.Select(p => p.Name))) : null);
         string? nodeEdit = profileEdit ?? (node is null ? LocalizationService.Get("Hint_SelectNode") : null);
@@ -88,10 +87,10 @@ public sealed record MainCommandState(
         string? disconnect = closing ? LocalizationService.Get("Hint_Closing") : !profileActive ? LocalizationService.Get("Hint_SelectActiveProfile") : null;
         static CommandAvailability A(string description, string? blocked) => CommandAvailability.From(description, blocked);
         return new(
-            A(LocalizationService.Get("Hint_Cmd_Settings"), edit ?? (active.Count > 0 ? LocalizationService.Get("Hint_StopAllBeforeSettings") : null)),
+            A(LocalizationService.Get("Hint_Cmd_Settings"), edit),
             A(LocalizationService.Get("Hint_Cmd_AddProfile"), edit),
             A(LocalizationService.Get("Hint_Cmd_RenameProfile"), profileEdit),
-            A(LocalizationService.Get("Hint_Cmd_DeleteProfile"), profileEdit),
+            A(LocalizationService.Get("Hint_Cmd_DeleteProfile"), deleteProfile),
             A(LocalizationService.Get("Hint_Cmd_AddConnection"), edit),
             A(LocalizationService.Get("Hint_Cmd_EditConnection"), catalogEdit),
             A(LocalizationService.Get("Hint_Cmd_DeleteConnection"), deleteConnection),

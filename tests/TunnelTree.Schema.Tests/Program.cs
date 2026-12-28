@@ -139,6 +139,7 @@ TunnelTree.Schema.Tests.R032Tests.Run(Check);
 TunnelTree.Schema.Tests.R033Tests.Run(Check);
 TunnelTree.Schema.Tests.R034Tests.Run(Check);
 TunnelTree.Schema.Tests.R042Tests.Run(Check);
+TunnelTree.Schema.Tests.R045Tests.Run(Check);
 Console.WriteLine($"PASS: {passed} schema and presentation assertions");
 
 void Check(bool condition, string name)

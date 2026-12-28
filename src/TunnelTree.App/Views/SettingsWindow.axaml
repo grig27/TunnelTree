@@ -47,7 +47,7 @@
                         <TextBox Text="{Binding SingBoxPath}" ToolTip.Tip="{Binding [Hint_Settings_SingBoxPath], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
                         <Button Grid.Column="1" Content="{Binding [Common_Browse], Source={x:Static l:Loc.Current}}" Command="{Binding BrowseSingBoxCommand}" Margin="8,0,0,0" ToolTip.Tip="{Binding [Hint_Settings_BrowseEngine], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
                     </Grid>
-                    <Button Content="{Binding [Engine_ManageButton], Source={x:Static l:Loc.Current}}" Command="{Binding ManageEngineCommand}"
+                    <Button Content="{Binding [Engine_ManageButton], Source={x:Static l:Loc.Current}}" Command="{Binding ManageEngineCommand}" IsEnabled="{Binding CanManageEngine}"
                             ToolTip.Tip="{Binding [Engine_InstallNote], Source={x:Static l:Loc.Current}}"/>
                     <Button Content="{Binding [Settings_DetectVersion], Source={x:Static l:Loc.Current}}" Command="{Binding DetectVersionCommand}" ToolTip.Tip="{Binding [Hint_Settings_DetectVersion], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
                     <ScrollViewer MaxHeight="240"><TextBlock Text="{Binding SingBoxVersion}" TextWrapping="Wrap" FontFamily="Consolas"/></ScrollViewer>
@@ -75,11 +75,32 @@
                         <TextBlock Text="{Binding [Settings_Mtu], Source={x:Static l:Loc.Current}}"/>
                         <NumericUpDown Minimum="1280" Maximum="1500" Value="{Binding TunMtu}" Increment="10" ToolTip.Tip="{Binding [Hint_Settings_Mtu], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
                         <CheckBox Content="{Binding [Settings_StrictRoute], Source={x:Static l:Loc.Current}}" IsChecked="{Binding TunStrictRoute}" ToolTip.Tip="{Binding [Hint_Settings_StrictRoute], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
-                        <TextBlock Text="{Binding [Settings_TunDns], Source={x:Static l:Loc.Current}}"/>
-                        <TextBox Text="{Binding TunDns}" ToolTip.Tip="{Binding [Hint_Settings_TunDns], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
-                        <TextBlock Text="{Binding [Settings_BootstrapDns], Source={x:Static l:Loc.Current}}"/>
-                        <TextBox Text="{Binding TunBootstrapDns}" ToolTip.Tip="{Binding [Hint_Settings_BootstrapDns], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
                         <TextBlock Text="{Binding [Settings_TunNote], Source={x:Static l:Loc.Current}}" TextWrapping="Wrap" Opacity=".75"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="{Binding [Settings_Dns], Source={x:Static l:Loc.Current}}">
+                <ScrollViewer>
+                    <StackPanel Margin="10" Spacing="8">
+                        <TextBlock Text="{Binding [Dns_BootstrapTitle], Source={x:Static l:Loc.Current}}" FontWeight="SemiBold"/>
+                        <CheckBox Content="{Binding [Dns_BootstrapAutomatic], Source={x:Static l:Loc.Current}}" IsChecked="{Binding BootstrapAutomatic}"/>
+                        <TextBox Text="{Binding TunBootstrapDns}" IsEnabled="{Binding ManualBootstrapDns}" ToolTip.Tip="{Binding [Hint_Settings_BootstrapDns], Source={x:Static l:Loc.Current}}" ToolTip.ShowOnDisabled="True"/>
+                        <TextBlock Text="{Binding [Dns_BootstrapNote], Source={x:Static l:Loc.Current}}" TextWrapping="Wrap" Opacity=".8"/>
+                        <TextBlock Text="{Binding [Dns_PrimaryTitle], Source={x:Static l:Loc.Current}}" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                        <ComboBox ItemsSource="{Binding PrimaryDnsOptions}" SelectedItem="{Binding SelectedPrimaryDns}" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PrimaryDnsOption">
+                                    <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap"/>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBox Text="{Binding TunDns}" IsEnabled="{Binding ManualPrimaryDns}"/>
+                        <TextBlock Text="{Binding [Dns_PrimaryNote], Source={x:Static l:Loc.Current}}" TextWrapping="Wrap" Opacity=".8"/>
+                        <TextBlock Text="{Binding [Dns_DetectedTitle], Source={x:Static l:Loc.Current}}" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                        <TextBlock Text="{Binding DetectedDns}" TextWrapping="Wrap" FontFamily="Consolas"/>
+                        <Button Content="{Binding [Dns_Refresh], Source={x:Static l:Loc.Current}}" Command="{Binding RefreshSystemDnsCommand}"/>
+                        <CheckBox Content="{Binding [Dns_Monitor], Source={x:Static l:Loc.Current}}" IsChecked="{Binding MonitorSystemDns}"/>
+                        <TextBlock Text="{Binding [Dns_MonitorNote], Source={x:Static l:Loc.Current}}" TextWrapping="Wrap" Opacity=".8"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

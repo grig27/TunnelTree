@@ -69,6 +69,9 @@ internal static class Program
                     ])
                 ]), DnsQueryStrategy.Ipv4Only);
             TunnelTreeConfigurationStorage.Save(new TunnelTreeConfiguration(1,[connection,ams,sg],[p,q,deleteProfile,cascadeProfile,moveProfile]),Path.Combine(folder,"configuration.json"));
+            ApplicationSettingsStorage.Save(new ApplicationSettings(baseSettings: new SingBoxBaseSettings(
+                tun: new TunSettings(dnsServer: "192.0.2.53", bootstrapDnsServer: "192.0.2.54"))),
+                Path.Combine(folder, "settings.json"));
             AppBuilder.Configure<TTApp>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
             var window=new MainWindow();var vm=(MainViewModel)window.DataContext!;
             var configureStartup = typeof(MainWindow).GetMethod("ConfigureStartup", BindingFlags.NonPublic | BindingFlags.Instance)!;
@@ -744,6 +747,17 @@ internal static class Program
                     items.Cast<object>().Any(i => i.ToString() == "English") &&
                     items.Cast<object>().Any(i => i.ToString() == "Русский")),
                 "Settings General contains the Language selector with native language names");
+            var settingsTabs = settingsWindow.GetVisualDescendants().OfType<TabControl>().Single();
+            settingsTabs.SelectedItem = settingsTabs.Items.OfType<TabItem>().Single(t => Equals(t.Header, "DNS"));
+            Pump(80);
+            var dnsVm = (SettingsWindowViewModel)settingsWindow.DataContext!;
+            Check(settingsWindow.GetVisualDescendants().OfType<CheckBox>().Any(c => Equals(c.Content, "Use DNS of current network")) &&
+                settingsWindow.GetVisualDescendants().OfType<CheckBox>().Any(c => Equals(c.Content, "Monitor network DNS changes")),
+                "Separate DNS tab contains automatic bootstrap and monitoring switches");
+            Check(dnsVm.ManualBootstrapDns && dnsVm.ManualPrimaryDns, "Legacy manual DNS remains editable");
+            dnsVm.BootstrapAutomatic = true;
+            dnsVm.SelectedPrimaryDns = dnsVm.PrimaryDnsOptions.Single(x => x.Id == PrimaryDnsMode.System);
+            Check(!dnsVm.ManualBootstrapDns && !dnsVm.ManualPrimaryDns, "Automatic sources disable the corresponding manual fields");
             settingsWindow.Close();
 
             TunnelTree.App.Localization.LocalizationService.Apply("ru");
@@ -755,6 +769,64 @@ internal static class Program
             Pump(80);
             Check(window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Topology"),
                 "Switching back to English restores the main window labels");
+
+            // A real loopback-only process, if the pinned Windows test engine is installed.
+            // No TUN, system proxy or external network traffic is started.
+            var testEngine = Environment.GetEnvironmentVariable("TUNNELTREE_TEST_ENGINE");
+            if (string.IsNullOrEmpty(testEngine))
+            {
+                for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+                {
+                    var candidate = Path.Combine(dir.FullName, "artifacts", "sing-box", "sing-box-1.15.0-beta.4-windows-amd64", "sing-box.exe");
+                    if (File.Exists(candidate)) { testEngine = candidate; break; }
+                }
+            }
+            if (!string.IsNullOrEmpty(testEngine) && File.Exists(testEngine))
+            {
+                var oldSettings = vm.Settings;
+                ApplicationSettings WithLog(string level)
+                {
+                    var b = oldSettings.BaseSettings;
+                    return new ApplicationSettings(oldSettings.StorageDirectory, "en", oldSettings.Theme, testEngine,
+                        new SingBoxBaseSettings(new LoggingSettings(true, level, true), b.LocalProxy, b.SystemProxy,
+                            b.Tun, b.Log, b.Dns, b.Inbounds, b.Outbounds, b.Route, b.Experimental), tray: oldSettings.Tray);
+                }
+                var baseline = WithLog("info");
+                var modified = WithLog("debug");
+                void WaitSession(Func<bool> done, string name)
+                {
+                    var timer = System.Diagnostics.Stopwatch.StartNew();
+                    while (!done() && timer.Elapsed < TimeSpan.FromSeconds(20)) Pump(30);
+                    Check(done(), name + " (" + vm.ProcessStateText + ")");
+                }
+                Check(vm.ApplySettings(baseline, out _), "Prepare isolated loopback engine settings");
+                vm.SelectedTreeItem = vm.Profiles.Single(item => item.Profile.Id == q.Id);
+                vm.SelectedMode = SingBoxRuntimeMode.Proxy;
+                try
+                {
+                    vm.ConnectCommand.Execute(null);
+                    WaitSession(() => vm.HasRunningConfiguration && vm.ProcessStateText.StartsWith("Running"), "Loopback test session starts");
+                    var actual = vm.RunningConfigPreview;
+                    var address = vm.ProxyAddress;
+                    Check(vm.CanChangeSettings && vm.ApplySettings(modified, out _), "Settings save while loopback session is running");
+                    Check(vm.HasPendingChanges && vm.RunningConfigPreview == actual && vm.ProxyAddress == address &&
+                        vm.GeneratedConfigPreview.Contains("debug") && vm.ReconnectCommand.CanExecute(null),
+                        "Pending changes preserve the actual session JSON and port until reconnect");
+                    Check(vm.ApplySettings(baseline, out _) && !vm.HasPendingChanges, "Reverting settings clears pending changes");
+                    Check(vm.ApplySettings(modified, out _) && vm.HasPendingChanges, "Changes can be staged again");
+                    vm.ReconnectCommand.Execute(null);
+                    WaitSession(() => vm.HasRunningConfiguration && !vm.HasPendingChanges &&
+                        vm.ProcessStateText.StartsWith("Running") && vm.RunningConfigPreview.Contains("debug"),
+                        "Explicit reconnect launches the saved configuration after preflight");
+                }
+                finally
+                {
+                    if (vm.DisconnectCommand.CanExecute(null)) vm.DisconnectCommand.Execute(null);
+                    WaitSession(() => !vm.HasRunningConfiguration, "Loopback test session stops");
+                    vm.ApplySettings(oldSettings, out _);
+                }
+            }
+            else Console.WriteLine("SKIP: live-edit loopback integration (pinned engine missing)");
 
             var stop=vm.StopOwnedProcessesAsync();while(!stop.IsCompleted)Pump(10);stop.GetAwaiter().GetResult();
             Check(shuttingDown.GetValue(vm) is true, "Explicit shutdown stops owned sessions");

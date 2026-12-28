@@ -68,6 +68,7 @@ public static class UiText
         ["Число выходит за границы minimum/maximum."] = "Error_SchemaMinMax",
         ["Введите корректное JSON-значение."] = "Error_SchemaJson",
         ["Invalid local proxy port."] = "Error_InvalidProxyPort",
+        ["No usable system DNS on the active underlay. Connect to a network or configure DNS manually."] = "Dns_NoneDetected",
         ["TUN DNS and bootstrap DNS must be non-loopback unicast IP addresses."] = "Error_TunDnsUnicast",
         ["At least one loopback inbound is required."] = "Error_LoopbackInbound",
         ["Only local loopback proxy inbounds are permitted in proxy mode."] = "Error_ProxyLoopbackOnly",

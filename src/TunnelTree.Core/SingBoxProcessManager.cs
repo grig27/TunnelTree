@@ -34,6 +34,11 @@ public sealed class SingBoxProcessManager : IDisposable, IAsyncDisposable
         lock (_gate) return _sessions.TryGetValue(profileId, out var s) ? s.Info : new(profileId, SingBoxProcessState.Stopped, null, null, null, null);
     }
 
+    public string RuntimePreview(string profileId)
+    {
+        lock (_gate) return _sessions.TryGetValue(profileId, out var s) ? s.RuntimeJson : "";
+    }
+
     public IReadOnlyList<SingBoxProcessInfo> GetAllStates()
     {
         lock (_gate) return _sessions.Values.Select(s => s.Info).ToArray();
